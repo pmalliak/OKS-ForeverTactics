@@ -236,7 +236,9 @@ def main(path):
             pick[int(t["PickpocketLootId"])].append(e)
     add_table("skinning_loot_template", "s", skin)
     add_table("pickpocketing_loot_template", "p", pick)
-    fish_ids = {int(r["entry"]) for r in rows(sql, "fishing_loot_template", key=None)}
+    # Fishing tables are keyed by area, not map: drop the raid areas by hand.
+    raid_areas = {1977, 2717, 2677, 2159, 3428, 3429, 3456, 2597, 3277, 3358}  # ZG, MC, BWL, Ony, AQ40, AQ20, Naxx, AV, WSG, AB
+    fish_ids = {int(r["entry"]) for r in rows(sql, "fishing_loot_template", key=None)} - raid_areas
     add_table("fishing_loot_template", "f", {a: [a] for a in fish_ids})
 
     gobs = rows(sql, "gameobject_template", key="entry")
