@@ -19,7 +19,7 @@ read_globals = {
   "EJ_SelectTier", "GetBuildInfo", "GetInstanceInfo", "InCombatLockdown", "TargetFrame",
   "UIParent", "UnitAffectingCombat", "UnitClassification", "UnitExists", "UnitGUID",
   "UnitIsPlayer", "UnitLevel", "UnitName", "date", "issecretvalue", "strsplit", "strtrim",
-  "unpack", "wipe", "GameTooltip", "IsShiftKeyDown", "tinsert",
+  "unpack", "wipe", "GetTime", "GameTooltip", "IsShiftKeyDown", "tinsert",
   "IsControlKeyDown", "IsAltKeyDown", "TooltipDataProcessor", "Enum", "C_Item", "GetItemIcon",
   "TSM_API", "Auctionator", "GetItemInfo", "CreateVector2D", "UnitPosition", "GetRealZoneText", "ItemRefTooltip",
 }

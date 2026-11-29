@@ -360,24 +360,40 @@ function ns.AddSourceLines(tt, itemID)
   if o.f then
     any = true
     Header(tt, "Fishing", "chance per catch")
-    -- Whole zones (they carry the skill level) first, then smaller areas.
-    local list, seen = {}, {}
+    -- One line per zone, with the smaller fishing spots inside it below.
+    local zones, list = {}, {}
     for _, e in ipairs(o.f) do
-      local name = AreaName(e.id)
-      if name and not seen[name] then
-        seen[name] = true
-        list[#list + 1] = { name = name, pct = e.pct, skill = FishingSkill(e.id) }
+      local zoneID = (ns.Loot.zoneOf and ns.Loot.zoneOf[e.id]) or e.id
+      local zname = AreaName(zoneID)
+      if zname then
+        local z = zones[zname]
+        if not z then
+          z = { name = zname, pct = e.pct, skill = FishingSkill(e.id), subs = {}, seen = {} }
+          zones[zname] = z
+          list[#list + 1] = z
+        end
+        z.pct = math.max(z.pct, e.pct)
+        if zoneID ~= e.id then
+          local sub = AreaName(e.id)
+          if sub and not z.seen[sub] then z.seen[sub] = true; z.subs[#z.subs + 1] = sub end
+        elseif FishingSkill(e.id) then
+          z.skill = FishingSkill(e.id)
+        end
       end
     end
     table.sort(list, function(a, b)
-      if (a.skill ~= nil) ~= (b.skill ~= nil) then return a.skill ~= nil end
       if a.pct ~= b.pct then return a.pct > b.pct end
       return a.name < b.name
     end)
     for i = 1, math.min(#list, max) do
-      local e = list[i]
-      tt:AddDoubleLine(e.name, ns.LootChanceText(e), 1, 1, 1, 1, 1, 1)
-      if e.skill then tt:AddLine("   " .. Grey(e.skill)) end
+      local z = list[i]
+      tt:AddDoubleLine(z.name, ns.LootChanceText(z), 1, 1, 1, 1, 1, 1)
+      if z.skill then tt:AddLine("   " .. Grey(z.skill)) end
+      if #z.subs > 0 then
+        local subs = table.concat(z.subs, ", ", 1, math.min(#z.subs, 5))
+        if #z.subs > 5 then subs = subs .. string.format(" and %d more", #z.subs - 5) end
+        tt:AddLine("   " .. Grey("at " .. subs), 1, 1, 1, true)
+      end
     end
     if #list > max then More(tt, #list - max, "places") end
   end
@@ -431,7 +447,8 @@ local function OnItemTooltip(tt, data)
   if (tt ~= GameTooltip and tt ~= ItemRefTooltip) or not ns.SrcKeyDown() then return end
   local id = data and data.id
   if type(id) ~= "number" or IsSecret(id) then return end
-  ns.AddSourceLines(tt, id)
+  local key = "i" .. id .. (FullDown() and "f" or "")
+  ns.CachedLines(tt, key, function(rec) ns.AddSourceLines(rec, id) end)
 end
 
 ns.On("PLAYER_LOGIN", function()

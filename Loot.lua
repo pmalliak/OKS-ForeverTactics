@@ -257,6 +257,30 @@ GuessLoot = function(tt)
   return true
 end
 
+-- Tooltips get rebuilt many times a second while you hover. Work out the
+-- lines once, keep them for a few seconds, and replay them on each rebuild.
+local lineCache, lineCount = {}, 0
+local recorder = {}
+recorder.__index = recorder
+function recorder:AddLine(...) self[#self + 1] = { 1, ... } end
+function recorder:AddDoubleLine(...) self[#self + 1] = { 2, ... } end
+
+function ns.CachedLines(tt, key, build)
+  local now = GetTime()
+  local hit = lineCache[key]
+  if not hit or now - hit.t > 3 then
+    if lineCount > 100 then wipe(lineCache); lineCount = 0 end
+    local rec = setmetatable({}, recorder)
+    build(rec)
+    hit = { t = now, lines = rec }
+    if not lineCache[key] then lineCount = lineCount + 1 end
+    lineCache[key] = hit
+  end
+  for _, l in ipairs(hit.lines) do
+    if l[1] == 1 then tt:AddLine(unpack(l, 2)) else tt:AddDoubleLine(unpack(l, 2)) end
+  end
+end
+
 local function OnUnitTooltip(tt, data)
   if tt ~= GameTooltip or not ns.LootKeyDown() then return end
   local guid = UnitGUIDFromTooltip(tt, data)
@@ -269,7 +293,12 @@ local function OnUnitTooltip(tt, data)
     return
   end
   local npcID = ns.NpcIDFromGUID(guid)
-  if npcID then ns.AddLootLines(tt, npcID, ns.LootFullKeyDown() and 999 or nil) end
+  if npcID then
+    local full = ns.LootFullKeyDown()
+    ns.CachedLines(tt, "u" .. npcID .. (full and "f" or ""), function(rec)
+      ns.AddLootLines(rec, npcID, full and 999 or nil)
+    end)
+  end
 end
 
 -- Pressing or releasing the key while a unit tooltip is up redraws it.
