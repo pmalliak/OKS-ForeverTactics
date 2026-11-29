@@ -71,43 +71,45 @@ end
 
 local placeCache = {}
 
--- "Duskwood 45.2, 60.1" or "The Deadmines", or nil.
+-- "Duskwood 45.2, 60.1" for a world position, or the dungeon name.
+local function WorldPlace(m, x, y)
+  if m == 0 or m == 1 then
+    if swap == nil and ns.db and ns.db.mapSwap ~= nil then swap = ns.db.mapSwap end
+    local ok, uiMap, pos = pcall(C_Map.GetMapPosFromWorldPos, m, Vec(x, y))
+    if not (ok and uiMap and pos) then return nil end
+    local info = C_Map.GetMapInfoAtPosition and C_Map.GetMapInfoAtPosition(uiMap, pos:GetXY())
+    if info and info.mapID and info.mapID ~= uiMap then
+      local ok2, uiMap2, pos2 = pcall(C_Map.GetMapPosFromWorldPos, m, Vec(x, y), info.mapID)
+      if ok2 and uiMap2 and pos2 then uiMap, pos = uiMap2, pos2 end
+    end
+    local mi = C_Map.GetMapInfo(uiMap)
+    if not (mi and mi.name) then return nil end
+    local px, py = pos:GetXY()
+    if px >= 0 and px <= 1 and py >= 0 and py <= 1 then
+      return string.format("%s %.1f, %.1f", mi.name, px * 100, py * 100)
+    end
+    return mi.name
+  end
+  local key = ns.InstanceKeyByID and ns.InstanceKeyByID(m)
+  if key then return ns.Data.instances[key].name end
+  if GetRealZoneText then
+    local ok, name = pcall(GetRealZoneText, m)
+    if ok and type(name) == "string" and name ~= "" then return name end
+  end
+end
+
+-- Where a mob lives, or nil.
 local function Place(npcID)
   local hit = placeCache[npcID]
   if hit ~= nil then return hit or nil end
   local raw = ns.Loot.spawns and ns.Loot.spawns[npcID]
-  if not raw then placeCache[npcID] = false return nil end
-  local m, x, y = raw:match("^(%-?%d+),(%-?%d+),(%-?%d+)")
-  m, x, y = tonumber(m), tonumber(x), tonumber(y)
   local text
   local npc = ns.Data.npcs[npcID]
   if npc and npc.instance and ns.Data.instances[npc.instance] then
     text = ns.Data.instances[npc.instance].name
-  elseif m == 0 or m == 1 then
-    if swap == nil and ns.db and ns.db.mapSwap ~= nil then swap = ns.db.mapSwap end
-    local ok, uiMap, pos = pcall(C_Map.GetMapPosFromWorldPos, m, Vec(x, y))
-    if ok and uiMap and pos then
-      local info = C_Map.GetMapInfoAtPosition and C_Map.GetMapInfoAtPosition(uiMap, pos:GetXY())
-      if info and info.mapID and info.mapID ~= uiMap then
-        local ok2, uiMap2, pos2 = pcall(C_Map.GetMapPosFromWorldPos, m, Vec(x, y), info.mapID)
-        if ok2 and uiMap2 and pos2 then uiMap, pos = uiMap2, pos2 end
-      end
-      local mi = C_Map.GetMapInfo(uiMap)
-      local px, py = pos:GetXY()
-      if mi and mi.name and px >= 0 and px <= 1 and py >= 0 and py <= 1 then
-        text = string.format("%s %.1f, %.1f", mi.name, px * 100, py * 100)
-      elseif mi and mi.name then
-        text = mi.name
-      end
-    end
-  else
-    local key = ns.InstanceKeyByID and ns.InstanceKeyByID(m)
-    if key then
-      text = ns.Data.instances[key].name
-    elseif GetRealZoneText then
-      local ok, name = pcall(GetRealZoneText, m)
-      if ok and type(name) == "string" and name ~= "" then text = name end
-    end
+  elseif raw then
+    local m, x, y = raw:match("^(%-?%d+),(%-?%d+),(%-?%d+)")
+    text = WorldPlace(tonumber(m), tonumber(x), tonumber(y))
   end
   placeCache[npcID] = text or false
   return text
@@ -123,21 +125,33 @@ local function Distance(npcID, px, py, pinst)
   return math.sqrt(dx * dx + dy * dy)
 end
 
--- Sources of an item in the order picked in Options.
-function ns.ItemSources(itemID)
-  if not ns.Loot then return nil end
-  if not byItem then BuildIndex() end
-  local t = byItem[itemID]
-  if not t then return nil end
-  local list = {}
-  for i = 1, #t, 3 do
-    list[#list + 1] = { npc = t[i], pct = t[i + 1], quest = t[i + 2] }
+-- Every other source of an item, by kind letter (see tools/build_loot.py):
+-- { n = {{id, pct}, ...}, s = ..., p = ..., f = ..., o = ..., c = ..., q = ..., w = ... }
+local otherCache = {}
+function ns.ItemOther(itemID)
+  local hit = otherCache[itemID]
+  if hit ~= nil then return hit or nil end
+  local raw = ns.Loot and ns.Loot.other and ns.Loot.other[itemID]
+  if not raw then otherCache[itemID] = false return nil end
+  local t = {}
+  for k, id, c in raw:gmatch("(%a)([%d%-]+),([%d%.]+)") do
+    t[k] = t[k] or {}
+    t[k][#t[k] + 1] = { id = (k == "w") and id or tonumber(id), pct = tonumber(c) }
   end
+  otherCache[itemID] = t
+  return t
+end
+
+local function PlayerPos()
+  local ok, a, b, _, inst = pcall(UnitPosition, "player")
+  if ok and Readable(a) and Readable(b) and Readable(inst) then return a, b, inst end
+end
+
+-- Sort mob entries ({ npc, pct }) by the Options choice.
+local function SortMobs(list)
   local near = ns.db and ns.db.srcSort == "near"
-  local px, py, pinst
   if near then
-    local ok, a, b, _, inst = pcall(UnitPosition, "player")
-    if ok and Readable(a) and Readable(b) and Readable(inst) then px, py, pinst = a, b, inst end
+    local px, py, pinst = PlayerPos()
     for _, e in ipairs(list) do e.dist = Distance(e.npc, px, py, pinst) end
   end
   table.sort(list, function(a, b)
@@ -150,6 +164,26 @@ function ns.ItemSources(itemID)
     return a.npc < b.npc
   end)
   return list
+end
+
+-- Mobs that drop an item: the main loot lists plus rarer drops.
+function ns.ItemSources(itemID)
+  if not ns.Loot then return nil end
+  if not byItem then BuildIndex() end
+  local list, seen = {}, {}
+  local t = byItem[itemID]
+  if t then
+    for i = 1, #t, 3 do
+      list[#list + 1] = { npc = t[i], pct = t[i + 1], quest = t[i + 2] }
+      seen[t[i]] = true
+    end
+  end
+  local o = ns.ItemOther(itemID)
+  for _, e in ipairs(o and o.n or {}) do
+    if not seen[e.id] then list[#list + 1] = { npc = e.id, pct = e.pct } end
+  end
+  if #list == 0 then return nil end
+  return SortMobs(list)
 end
 
 -- Vendors selling an item, closest first when we know where the player is.
@@ -219,15 +253,21 @@ local function AddVendorLines(tt, itemID, max)
   return true
 end
 
-function ns.AddSourceLines(tt, itemID)
-  Calibrate()
-  local max = FullDown() and 999 or ((ns.db and ns.db.srcCount) or 5)
-  local sold = AddVendorLines(tt, itemID, max)
-  local list = ns.ItemSources(itemID)
-  if not list then return sold end
+local function More(tt, n, what)
+  local hint = ((ns.db and ns.db.srcKey) == "shift") and "" or ", hold Shift too to see all"
+  tt:AddLine(string.format("|cff888888+%d more %s%s|r", n, what, hint))
+end
+
+local function Header(tt, title, note)
   tt:AddLine(" ")
-  local sorted = (ns.db and ns.db.srcSort == "near") and "closest first" or "drop chance"
-  tt:AddLine("|cffffd100Drops from|r  |cff888888" .. sorted .. "|r")
+  tt:AddLine("|cffffd100" .. title .. "|r" .. (note and ("  |cff888888" .. note .. "|r") or ""))
+end
+
+local function Grey(text) return "|cff9d9d9d" .. text .. "|r" end
+
+local function MobSection(tt, title, list, max)
+  if not list or #list == 0 then return end
+  Header(tt, title, (ns.db and ns.db.srcSort == "near") and "closest first" or "chance")
   for i = 1, math.min(#list, max) do
     local e = list[i]
     local npc = ns.Data.npcs[e.npc]
@@ -237,15 +277,154 @@ function ns.AddSourceLines(tt, itemID)
     tt:AddDoubleLine(name, right, 1, 1, 1, 1, 1, 1)
     local place = Place(e.npc)
     if place then
-      local extra = e.dist and string.format("   %d yd", math.floor(e.dist)) or ""
-      tt:AddLine("   |cff9d9d9d" .. place .. extra .. "|r")
+      tt:AddLine("   " .. Grey(place .. (e.dist and string.format("   %d yd", math.floor(e.dist)) or "")))
     end
   end
-  if #list > max then
-    local hint = ((ns.db and ns.db.srcKey) == "shift") and "" or ", hold Shift too to see all"
-    tt:AddLine(string.format("|cff888888+%d more mobs%s|r", #list - max, hint))
+  if #list > max then More(tt, #list - max, "mobs") end
+end
+
+local function AreaName(id)
+  local info = C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(id)
+  if type(info) == "string" then return info end
+  return nil
+end
+
+local function FishingSkill(area)
+  local base = ns.Loot.fishing and ns.Loot.fishing[area]
+  if not base then return nil end
+  return string.format("skill %d, no fish get away at %d", math.max(1, base), math.max(1, base + 95))
+end
+
+local function ObjectInfo(id)
+  local raw = ns.Loot.objects and ns.Loot.objects[id]
+  if not raw then return nil end
+  local name, spots, count = raw:match("^(.-)|(.-)|(%d+)$")
+  local places, seen = {}, {}
+  for m, x, y in (spots or ""):gmatch("(%-?%d+),(%-?%d+),(%-?%d+)") do
+    local p = WorldPlace(tonumber(m), tonumber(x), tonumber(y))
+    local zone = p and p:match("^(.-) %d") or p
+    if p and not seen[zone] then seen[zone] = true; places[#places + 1] = p end
   end
-  return true
+  return name, places, tonumber(count)
+end
+
+local function ItemName(id)
+  local raw = ns.Loot.items[id]
+  if raw then return "|c" .. (ns.QUALITY_HEX[tonumber(raw:sub(1, 1))] or "ffffffff") .. raw:sub(2) .. "|r" end
+  local get = C_Item and C_Item.GetItemNameByID
+  local ok, n = pcall(get or function() end, id)
+  return ok and n or ("item " .. id)
+end
+
+function ns.AddSourceLines(tt, itemID)
+  Calibrate()
+  local max = FullDown() and 999 or ((ns.db and ns.db.srcCount) or 5)
+  local any = AddVendorLines(tt, itemID, max)
+  local o = ns.ItemOther(itemID) or {}
+
+  if o.q then
+    any = true
+    Header(tt, "Quest reward")
+    for i = 1, math.min(#o.q, max) do
+      local raw = ns.Loot.quests[o.q[i].id]
+      if raw then
+        local level, side, giver, title = raw:match("^(%-?%d+)|(%a*)|(%d+)|(.*)$")
+        local sideText = side == "A" and "  |cff4080ffAlliance|r" or side == "H" and "  |cffff4040Horde|r" or ""
+        tt:AddDoubleLine(title .. sideText, "level " .. level, 1, 1, 1, 0.7, 0.7, 0.7)
+        giver = tonumber(giver)
+        local place = giver and Place(giver)
+        tt:AddLine("   " .. Grey("from " .. NameOf(giver) .. (place and (", " .. place) or "")))
+      end
+    end
+    if #o.q > max then More(tt, #o.q - max, "quests") end
+  end
+
+  local drops = ns.ItemSources(itemID)
+  if drops then any = true; MobSection(tt, "Drops from", drops, max) end
+  if o.w then
+    any = true
+    for _, e in ipairs(o.w) do
+      Header(tt, "World drop")
+      tt:AddDoubleLine("any mob level " .. e.id, ns.LootChanceText(e), 1, 1, 1, 1, 1, 1)
+    end
+  end
+  for _, k in ipairs({ { "s", "Skinned from" }, { "p", "Pickpocketed from" } }) do
+    if o[k[1]] then
+      any = true
+      local list = {}
+      for _, e in ipairs(o[k[1]]) do list[#list + 1] = { npc = e.id, pct = e.pct } end
+      MobSection(tt, k[2], SortMobs(list), max)
+    end
+  end
+
+  if o.f then
+    any = true
+    Header(tt, "Fishing", "chance per catch")
+    -- Whole zones (they carry the skill level) first, then smaller areas.
+    local list, seen = {}, {}
+    for _, e in ipairs(o.f) do
+      local name = AreaName(e.id)
+      if name and not seen[name] then
+        seen[name] = true
+        list[#list + 1] = { name = name, pct = e.pct, skill = FishingSkill(e.id) }
+      end
+    end
+    table.sort(list, function(a, b)
+      if (a.skill ~= nil) ~= (b.skill ~= nil) then return a.skill ~= nil end
+      if a.pct ~= b.pct then return a.pct > b.pct end
+      return a.name < b.name
+    end)
+    for i = 1, math.min(#list, max) do
+      local e = list[i]
+      tt:AddDoubleLine(e.name, ns.LootChanceText(e), 1, 1, 1, 1, 1, 1)
+      if e.skill then tt:AddLine("   " .. Grey(e.skill)) end
+    end
+    if #list > max then More(tt, #list - max, "places") end
+  end
+
+  if o.o then
+    any = true
+    Header(tt, "Found in", "nodes, pools and chests")
+    -- Objects with the same name (three kinds of Copper Vein) are merged.
+    local groups, order = {}, {}
+    for _, e in ipairs(o.o) do
+      local name, places, count = ObjectInfo(e.id)
+      if name then
+        local g = groups[name]
+        if not g then
+          g = { name = name, pct = e.pct, places = {}, seen = {}, count = 0 }
+          groups[name] = g
+          order[#order + 1] = g
+        end
+        g.pct = math.max(g.pct, e.pct)
+        g.count = g.count + (count or 0)
+        for _, p in ipairs(places) do
+          local zone = p:match("^(.-) %d") or p
+          if not g.seen[zone] then g.seen[zone] = true; g.places[#g.places + 1] = p end
+        end
+      end
+    end
+    for i = 1, math.min(#order, max) do
+      local g = order[i]
+      tt:AddDoubleLine(g.name, ns.LootChanceText(g), 1, 1, 1, 1, 1, 1)
+      if #g.places > 0 then
+        local where = table.concat(g.places, ", ", 1, math.min(#g.places, 4))
+        if g.count > 1 then where = where .. string.format("  (%d spots)", g.count) end
+        tt:AddLine("   " .. Grey(where), 1, 1, 1, true)
+      end
+    end
+    if #order > max then More(tt, #order - max, "places") end
+  end
+
+  if o.c then
+    any = true
+    Header(tt, "Inside")
+    for i = 1, math.min(#o.c, max) do
+      tt:AddDoubleLine(ItemName(o.c[i].id), ns.LootChanceText(o.c[i]), 1, 1, 1, 1, 1, 1)
+    end
+    if #o.c > max then More(tt, #o.c - max, "containers") end
+  end
+  return any
 end
 
 local function OnItemTooltip(tt, data)

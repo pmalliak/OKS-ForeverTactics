@@ -20,6 +20,15 @@ Output format (kept as strings so the game only parses what you look at):
   "l" = limited stock.
   ns.Loot.buy[itemID]     = "price" or "price,count": vendor cost in copper
   (for count items when they come in a stack).
+  ns.Loot.other[itemID]   = every other known source, ";"-separated, each a
+  letter, an id and a chance: n = mob (drops not in npcs above), w = world
+  drop (id is "minlevel-maxlevel"), s = skinned from mob, p = pickpocketed
+  from mob, f = fished in area (AreaTable id), o = gathered or looted from
+  object, c = inside container item, q = quest reward (chance = count).
+  ns.Loot.objects[objID]  = "name|map,x,y;map,x,y|spawns" (up to 3 spots)
+  ns.Loot.quests[questID] = "level|side|giverNpcID|title" (side A, H or empty)
+  ns.Loot.fishing[areaID] = zone fishing base level: catches start above it,
+  no fish get away from base + 95.
   chance is the drop percent, "q" marks a quest drop.
 """
 import collections
@@ -94,8 +103,10 @@ def fmt(p):
         s = "%d" % round(p)
     elif p >= 1:
         s = "%.1f" % p
-    else:
+    elif p >= 0.01:
         s = "%.2f" % p
+    else:
+        s = "%.4f" % p
     return s.rstrip("0").rstrip(".") if "." in s else s
 
 
@@ -111,6 +122,16 @@ def typical_spawn(spawns):
     mx, my = xs[len(xs) // 2], ys[len(ys) // 2]
     x, y = min(group, key=lambda p: (p[0] - mx) ** 2 + (p[1] - my) ** 2)
     return m, round(x), round(y), len(spawns)
+
+
+def spots(points, k=3):
+    """Up to k typical spawns from different areas, as (map, x, y)."""
+    cells = collections.Counter((m, int(x // 1500), int(y // 1500)) for m, x, y in points)
+    out = []
+    for cell, _ in cells.most_common(k):
+        group = [(m, x, y) for m, x, y in points if (m, int(x // 1500), int(y // 1500)) == cell]
+        out.append(typical_spawn(group)[:3])
+    return out
 
 
 def lua_str(s):
@@ -151,6 +172,8 @@ def main(path):
 
     loot, refs = table(clt), table(rlt)
     npcs, used = {}, set()
+    extra = collections.defaultdict(dict)   # item -> {(kind, id): chance}
+    world = collections.defaultdict(list)   # item -> [(npc, chance)] from shared tables
     for entry, t in tmpl.items():
         lid = int(t.get("LootId") or 0)
         if not lid or lid not in loot:
@@ -162,6 +185,14 @@ def main(path):
             it = items.get(i)
             if it and keep(i, int(it["Quality"]), v):
                 kept.append((i, v))
+        keptids = {i for i, _ in kept}
+        for i, v in out.items():
+            if i in keptids or i not in items:
+                continue
+            if v[2]:
+                world[i].append((entry, v[0]))
+            else:
+                extra[i][("n", entry)] = v[0]
         if not kept:
             continue
         quest = [x for x in kept if x[1][1]]
@@ -169,6 +200,103 @@ def main(path):
         lst = sorted(quest + other, key=lambda x: (-x[1][0], x[0]))
         npcs[entry] = ";".join("%d,%s%s" % (i, fmt(v[0]), "q" if v[1] else "") for i, v in lst)
         used.update(i for i, _ in lst)
+
+    # Other sources ----------------------------------------------------------
+    def lvl(n):
+        t = tmpl[n]
+        return int(t["MinLevel"]), int(t["MaxLevel"])
+
+    for i, lst in world.items():
+        if len(lst) >= 10:
+            lo = min(lvl(n)[0] for n, _ in lst)
+            hi = max(lvl(n)[1] for n, _ in lst)
+            extra[i][("w", "%d-%d" % (lo, hi))] = max(c for _, c in lst)
+        else:
+            for n, c in lst:
+                extra[i][("n", n)] = c
+
+    def add_table(name, kind, ids):
+        """ids: {lootId: [source ids]}; adds kind entries for every item."""
+        t = table(rows(sql, name, key=None))
+        for lid, srcs in ids.items():
+            if lid not in t:
+                continue
+            out = {}
+            expand(t[lid], 1.0, out, refs)
+            for i, v in out.items():
+                if i in items:
+                    for src in srcs:
+                        extra[i][(kind, src)] = max(v[0], extra[i].get((kind, src), 0))
+
+    skin, pick = collections.defaultdict(list), collections.defaultdict(list)
+    for e, t in tmpl.items():
+        if int(t.get("SkinningLootId") or 0):
+            skin[int(t["SkinningLootId"])].append(e)
+        if int(t.get("PickpocketLootId") or 0):
+            pick[int(t["PickpocketLootId"])].append(e)
+    add_table("skinning_loot_template", "s", skin)
+    add_table("pickpocketing_loot_template", "p", pick)
+    fish_ids = {int(r["entry"]) for r in rows(sql, "fishing_loot_template", key=None)}
+    add_table("fishing_loot_template", "f", {a: [a] for a in fish_ids})
+
+    gobs = rows(sql, "gameobject_template", key="entry")
+    gspawns = collections.defaultdict(list)
+    for r in rows(sql, "gameobject", key=None):
+        if int(r["map"]) in maps:
+            gspawns[int(r["id"])].append((int(r["map"]), float(r["position_x"]), float(r["position_y"])))
+    glo = collections.defaultdict(list)
+    for g, t in gobs.items():
+        if int(t["type"]) in (3, 25) and int(t["data1"]) > 0 and gspawns.get(g):
+            glo[int(t["data1"])].append(g)
+    add_table("gameobject_loot_template", "o", glo)
+
+    cont = {int(r["entry"]) for r in rows(sql, "item_loot_template", key=None)}
+    add_table("item_loot_template", "c", {c: [c] for c in cont if c in items})
+
+    races_a, races_h = 1 | 4 | 8 | 64, 2 | 16 | 32 | 128
+    givers = {}
+    for r in rows(sql, "creature_questrelation", key=None):
+        if int(r["id"]) in tmpl and spawns.get(int(r["id"])):
+            givers.setdefault(int(r["quest"]), int(r["id"]))
+    quests = {}
+    for q, t in rows(sql, "quest_template", key="entry").items():
+        rewards = [(int(t["RewItemId%d" % k]), int(t["RewItemCount%d" % k])) for k in range(1, 5)]
+        rewards += [(int(t["RewChoiceItemId%d" % k]), int(t["RewChoiceItemCount%d" % k])) for k in range(1, 7)]
+        rewards = [(i, c) for i, c in rewards if i in items]
+        if not rewards or q not in givers:
+            continue
+        rr = int(t["RequiredRaces"] or 0)
+        side = "A" if rr and not rr & races_h else "H" if rr and not rr & races_a else ""
+        quests[q] = "%d|%s|%d|%s" % (int(t["QuestLevel"]), side, givers[q], t["Title"])
+        for i, c in rewards:
+            extra[i][("q", q)] = c
+
+    MAX_KIND = 15
+    other, objects = {}, set()
+    for i, src in extra.items():
+        by_kind = collections.defaultdict(list)
+        for (k, sid), c in src.items():
+            if k in "nsp" and sid not in tmpl:
+                continue
+            by_kind[k].append((sid, c))
+        parts = []
+        for k in "qwnspfoc":
+            lst = sorted(by_kind.get(k, []), key=lambda x: -x[1])[:(40 if k == "f" else MAX_KIND)]
+            for sid, c in lst:
+                if k == "q":
+                    parts.append("q%d,%d" % (sid, c))
+                elif k == "w":
+                    parts.append("w%s,%s" % (sid, fmt(c)))
+                else:
+                    parts.append("%s%d,%s" % (k, sid, fmt(c)))
+                if k == "o":
+                    objects.add(sid)
+                if k == "c":
+                    used.add(sid)
+        if parts:
+            other[i] = ";".join(parts)
+    other_npcs = {int(p[1:].split(",")[0]) for v in other.values() for p in v.split(";") if p[0] in "nsp"}
+    quest_npcs = {int(v.split("|")[2]) for v in quests.values()}
 
     # Vendors: only creatures that exist and items we know.
     vend = {}
@@ -179,13 +307,14 @@ def main(path):
             continue
         vend[i] = sellers
         used.add(i)
-    named = set(npcs) | {n for s in vend.values() for n in s}
+    named = set(npcs) | {n for s in vend.values() for n in s} | other_npcs | quest_npcs
 
     lines = [
         "-- GENERATED by tools/build_loot.py from CMaNGOS classic-db. Do not edit.",
         "local _, ns = ...",
-        "local I, N, M, S, V, B = {}, {}, {}, {}, {}, {}",
-        "ns.Loot = { items = I, npcs = N, names = M, spawns = S, vendors = V, buy = B, source = \"cmangos-classic\" }",
+        "local I, N, M, S, V, B, X, O, Q, F = {}, {}, {}, {}, {}, {}, {}, {}, {}, {}",
+        "ns.Loot = { items = I, npcs = N, names = M, spawns = S, vendors = V, buy = B,",
+        "  other = X, objects = O, quests = Q, fishing = F, source = \"cmangos-classic\" }",
     ]
     for i in sorted(used):
         it = items[i]
@@ -202,10 +331,23 @@ def main(path):
         price, count = int(items[i]["BuyPrice"]), int(items[i]["BuyCount"] or 1)
         if price > 0:
             lines.append('B[%d]="%d%s"' % (i, price, ",%d" % count if count > 1 else ""))
+    for i in sorted(other):
+        lines.append("X[%d]=%s" % (i, lua_str(other[i])))
+    for g in sorted(objects):
+        sp = ";".join("%d,%d,%d" % x for x in spots(gspawns[g]))
+        lines.append("O[%d]=%s" % (g, lua_str("%s|%s|%d" % (gobs[g]["name"], sp, len(gspawns[g])))))
+    fish_areas = {int(p[1:].split(",")[0]) for v in other.values() for p in v.split(";") if p[0] == "f"}
+    for r in rows(sql, "skill_fishing_base_level", key=None):
+        if int(r["entry"]) in fish_areas:
+            lines.append("F[%d]=%d" % (int(r["entry"]), int(r["skill"])))
+    used_q = {int(p[1:].split(",")[0]) for v in other.values() for p in v.split(";") if p[0] == "q"}
+    for q in sorted(used_q):
+        lines.append("Q[%d]=%s" % (q, lua_str(quests[q])))
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "Loot.lua").write_text("\n".join(lines) + "\n", encoding="utf-8")
     size = (OUT / "Loot.lua").stat().st_size
-    print(f"Loot.lua: {len(npcs)} creatures, {len(vend)} vendor items, {len(used)} items, {size // 1024} KB")
+    print(f"Loot.lua: {len(npcs)} creatures, {len(vend)} vendor items, {len(other)} items with other sources, "
+          f"{len(objects)} objects, {len(used_q)} quests, {len(used)} items, {size // 1024} KB")
 
 
 if __name__ == "__main__":

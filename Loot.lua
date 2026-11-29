@@ -111,6 +111,7 @@ function ns.LootChanceText(e)
   if e.quest then return "quest" end
   local p = e.pct
   if p >= 10 then return string.format("%d%%", math.floor(p + 0.5)) end
+  if p < 0.01 then return "<0.01%" end
   local t = string.format(p >= 1 and "%.1f" or "%.2f", p):gsub("0+$", ""):gsub("%.$", "")
   return t .. "%"
 end
