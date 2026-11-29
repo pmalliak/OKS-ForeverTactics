@@ -11,5 +11,6 @@ Data\Data.xml
 Data\Loot.lua
 Diag.lua
 Loot.lua
+Sources.lua
 Journal.lua
 TargetButton.lua

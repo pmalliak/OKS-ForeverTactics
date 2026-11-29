@@ -1051,7 +1051,7 @@ local function BuildOptions()
   prices:SetPoint("TOPLEFT", keyNote, "BOTTOMLEFT", -4, -10)
 
   -- Small rows of choice buttons: label, then one button per choice.
-  local function Choice(anchor, label, choices, get, set)
+  local function Choice(anchor, label, choices, get, set, offset)
     local fs = Text(p, "GameFontHighlight")
     fs:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -14)
     fs:SetText(label)
@@ -1064,7 +1064,7 @@ local function BuildOptions()
     for i, c in ipairs(choices) do
       local b = Button(p, c[2], c[3] or 80, function() set(c[1]); paintRow() end)
       b.key = c[1]
-      if i == 1 then b:SetPoint("LEFT", fs, "LEFT", 190, 0)
+      if i == 1 then b:SetPoint("LEFT", fs, "LEFT", offset or 160, 0)
       else b:SetPoint("LEFT", btns[i - 1], "RIGHT", 6, 0) end
       btns[i] = b
     end
@@ -1080,7 +1080,30 @@ local function BuildOptions()
     function() return ns.db.lootSort or "chance" end,
     function(v) ns.db.lootSort = v; if J.Refresh then J.Refresh() end end)
 
-  p:SetScript("OnShow", function() paint(); paintKeys(); paintCount(); paintSort() end)
+  -- Right column: item tooltips (where an item drops or is sold).
+  local headR = Text(p, "GameFontNormalLarge")
+  headR:SetPoint("TOPLEFT", 500, -40)
+  headR:SetText("Item tooltips: where it drops")
+  local noteR = Text(p, "GameFontDisableSmall")
+  noteR:SetPoint("TOPLEFT", headR, "BOTTOMLEFT", 0, -8)
+  noteR:SetWidth(400)
+  noteR:SetText("Shows which mobs drop an item and which vendors sell it, with zone, map coordinates and cost.")
+  local srcKey, paintSrcKey = Choice(noteR, "Show while holding",
+    { { "ctrl", "Ctrl", 48 }, { "alt", "Alt", 48 }, { "shift", "Shift", 48 }, { "always", "Always", 58 }, { "off", "Off", 40 } },
+    function() return ns.db.srcKey or "ctrl" end,
+    function(v) ns.db.srcKey = v end, 140)
+  local srcCount, paintSrcCount = Choice(srcKey, "Mobs and vendors shown",
+    { { 3, "3", 52 }, { 5, "5", 52 }, { 10, "10", 52 } },
+    function() return ns.db.srcCount or 5 end,
+    function(v) ns.db.srcCount = v end, 140)
+  local _, paintSrcSort = Choice(srcCount, "Sort mobs by",
+    { { "chance", "Drop chance", 110 }, { "near", "Closest", 110 } },
+    function() return ns.db.srcSort or "chance" end,
+    function(v) ns.db.srcSort = v end, 140)
+
+  p:SetScript("OnShow", function()
+    paint(); paintKeys(); paintCount(); paintSort(); paintSrcKey(); paintSrcCount(); paintSrcSort()
+  end)
 
   local help = Text(p, "GameFontDisableSmall")
   help:SetPoint("BOTTOMLEFT", 24, 18)
