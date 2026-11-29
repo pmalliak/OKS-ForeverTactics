@@ -36,6 +36,21 @@ MAX_PER_NPC = 20   # quest drops always kept on top of this
 MAX_DEPTH = 3      # reference tables nested deeper than this are ignored
 
 
+def forever_maps():
+    """Maps that exist in WoW Forever: the two continents and the dungeons in
+    data-src (raids, battlegrounds and anything else are left out)."""
+    import json
+    maps, npcs = {0, 1}, set()
+    for f in (ROOT / "data-src").glob("*.json"):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        inst = d.get("instance", d)
+        if inst.get("instanceID"):
+            maps.add(int(inst["instanceID"]))
+        for n in d.get("npcs", {}) if isinstance(d.get("npcs"), dict) else d.get("npcs", []):
+            npcs.add(int(n["id"]) if isinstance(n, dict) else int(n))
+    return maps, npcs
+
+
 def expand(rows_, mult, out, refs, depth=0, fromref=False):
     """Add item -> [chance %, quest, from reference] for one loot table."""
     groups = collections.defaultdict(list)
@@ -124,9 +139,15 @@ def main(path):
         vt = int(t.get("VendorTemplateId") or 0)
         for r in vtemplates.get(vt, []):
             vendors[int(r["item"])][entry] = int(r["maxcount"]) > 0
-    spawns = collections.defaultdict(list)
+    maps, journal = forever_maps()
+    spawns, elsewhere = collections.defaultdict(list), set()
     for r in rows(sql, "creature", key=None):
-        spawns[int(r["id"])].append((int(r["map"]), float(r["position_x"]), float(r["position_y"])))
+        if int(r["map"]) in maps:
+            spawns[int(r["id"])].append((int(r["map"]), float(r["position_x"]), float(r["position_y"])))
+        else:
+            elsewhere.add(int(r["id"]))
+    # Only mobs that live in Forever: a spawn on a Forever map, or a journal mob.
+    tmpl = {e: t for e, t in tmpl.items() if e in spawns or e in journal}
 
     loot, refs = table(clt), table(rlt)
     npcs, used = {}, set()
