@@ -367,12 +367,16 @@ end
 local SOURCE_TEXT = { trainer = "a trainer", vendor = "a recipe from a vendor", drop = "a recipe that drops",
   quest = "a quest", teacher = "a teacher" }
 
--- What one reagent costs to get: the vendor price when a vendor sells it,
--- the auction price, whichever is lower. Never the vendor sell price.
+-- What one reagent costs to get: the price at a vendor with unlimited stock,
+-- or the auction price, whichever is lower. Never the vendor sell price.
 local function ReagentPrice(id)
   local buy
   local raw = ns.Loot and ns.Loot.buy and ns.Loot.buy[id]
-  if raw then
+  -- Only count vendors with unlimited stock: a vendor with 1 or 2 in stock
+  -- does not make 30 Dreamfoil cost 4s each.
+  local sellers = ns.Loot and ns.Loot.vendors and ns.Loot.vendors[id]
+  local unlimited = sellers and (";" .. sellers .. ";"):find(";%d+;") ~= nil
+  if raw and unlimited then
     local p, n = raw:match("^(%d+),?(%d*)")
     buy = tonumber(p) / (tonumber(n) or 1)
   end
