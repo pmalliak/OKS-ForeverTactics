@@ -313,13 +313,116 @@ local function ItemName(id)
   if raw then return "|c" .. (ns.QUALITY_HEX[tonumber(raw:sub(1, 1))] or "ffffffff") .. raw:sub(2) .. "|r" end
   local get = C_Item and C_Item.GetItemNameByID
   local ok, n = pcall(get or function() end, id)
-  return ok and n or ("item " .. id)
+  if ok and n then return n end
+  if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+  return "item " .. id
+end
+
+-- Crafting -----------------------------------------------------------------------
+-- Recipes and reagents are read live from Naowh's Professions module when it is
+-- installed (its data is not ours to copy). Without it there is no craft info.
+
+local craftIndex
+
+local function NaowhCrafting()
+  local nf = _G.NaowhForever
+  if type(nf) ~= "table" or type(nf.RecipeData) ~= "table" then return nil end
+  local p = nf.Professions
+  if type(p) ~= "table" or type(p.RecipeReagents) ~= "table" then return nil end
+  return nf, p.RecipeReagents
+end
+
+function ns.ItemRecipes(itemID)
+  local nf, reagents = NaowhCrafting()
+  if not nf then return nil end
+  if not craftIndex then
+    craftIndex = {}
+    for _, data in pairs(nf.RecipeData) do
+      if type(data) == "table" and type(data.recipes) == "table" then
+        for _, r in ipairs(data.recipes) do
+          if type(r) == "table" and r.item and r.spell and reagents[r.spell] then
+            local t = craftIndex[r.item]
+            if not t then t = {}; craftIndex[r.item] = t end
+            t[#t + 1] = { recipe = r, prof = data.skillSpell, mats = reagents[r.spell] }
+          end
+        end
+      end
+    end
+  end
+  return craftIndex[itemID]
+end
+
+local function SpellName(id)
+  if not id then return nil end
+  if C_Spell and C_Spell.GetSpellName then
+    local ok, n = pcall(C_Spell.GetSpellName, id)
+    if ok and n then return n end
+  end
+  if GetSpellInfo then
+    local ok, n = pcall(GetSpellInfo, id)
+    if ok and n then return n end
+  end
+end
+
+local SOURCE_TEXT = { trainer = "a trainer", vendor = "a recipe from a vendor", drop = "a recipe that drops",
+  quest = "a quest", teacher = "a teacher" }
+
+-- What one reagent costs to get: the vendor price when a vendor sells it,
+-- the auction price, whichever is lower. Never the vendor sell price.
+local function ReagentPrice(id)
+  local buy
+  local raw = ns.Loot and ns.Loot.buy and ns.Loot.buy[id]
+  if raw then
+    local p, n = raw:match("^(%d+),?(%d*)")
+    buy = tonumber(p) / (tonumber(n) or 1)
+  end
+  local ah, src = ns.ItemPrice(id)
+  if src == "vendor" then ah = nil end
+  if buy and ah then return math.min(buy, ah) end
+  return buy or ah
+end
+
+local function AddCraftLines(tt, itemID)
+  local list = ns.ItemRecipes(itemID)
+  if not list then return false end
+  for n = 1, math.min(#list, 2) do
+    local c = list[n]
+    local r, mats = c.recipe, c.mats
+    local prof = SpellName(c.prof) or "Crafted"
+    Header(tt, "Crafted with " .. prof, r.skill and ("skill " .. r.skill) or nil)
+    local total, priced = 0, true
+    for i = 1, #mats, 2 do
+      local id, count = mats[i], mats[i + 1] or 1
+      local name = ItemName(id)
+      local left = "|T" .. ns.LootItemIcon(id) .. ":14:14:0:0:64:64:5:59:5:59|t " .. name .. "  |cffffffffx" .. count .. "|r"
+      local price = ReagentPrice(id)
+      local right = ""
+      if price then
+        total = total + price * count
+        right = ns.ShortMoney(price * count)
+      else
+        priced = false
+      end
+      tt:AddDoubleLine(left, right, 1, 1, 1, 1, 1, 1)
+    end
+    local made = mats.made and mats.made > 1 and mats.made or 1
+    if total > 0 then
+      local each = made > 1 and string.format("   |cffaaaaaa(%s each, makes %d)|r", ns.ShortMoney(total / made), made) or ""
+      tt:AddDoubleLine("   " .. Grey(priced and "Materials cost" or "Materials cost (some unpriced)"), ns.ShortMoney(total) .. each, 1, 1, 1, 1, 1, 1)
+    elseif made > 1 then
+      tt:AddLine("   " .. Grey("makes " .. made))
+    end
+    local src = r.source and SOURCE_TEXT[r.source]
+    if src then tt:AddLine("   " .. Grey("Learned from " .. src .. (r.cost and r.source == "trainer" and (" for " .. ns.ShortMoney(r.cost)) or ""))) end
+  end
+  return true
 end
 
 function ns.AddSourceLines(tt, itemID)
   Calibrate()
   local max = FullDown() and 999 or ((ns.db and ns.db.srcCount) or 5)
   local any = AddVendorLines(tt, itemID, max)
+  if AddCraftLines(tt, itemID) then any = true end
   local o = ns.ItemOther(itemID) or {}
 
   if o.q then

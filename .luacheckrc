@@ -21,5 +21,5 @@ read_globals = {
   "UnitIsPlayer", "UnitLevel", "UnitName", "date", "issecretvalue", "strsplit", "strtrim",
   "unpack", "wipe", "GetTime", "GameTooltip", "IsShiftKeyDown", "tinsert",
   "IsControlKeyDown", "IsAltKeyDown", "TooltipDataProcessor", "Enum", "C_Item", "GetItemIcon",
-  "TSM_API", "Auctionator", "GetItemInfo", "CreateVector2D", "UnitPosition", "GetRealZoneText", "ItemRefTooltip",
+  "TSM_API", "Auctionator", "GetItemInfo", "CreateVector2D", "UnitPosition", "GetRealZoneText", "ItemRefTooltip", "C_Spell", "GetSpellInfo",
 }
