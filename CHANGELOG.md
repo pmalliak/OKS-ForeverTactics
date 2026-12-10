@@ -1,5 +1,9 @@
 # OKS Forever Tactics
 
+## 0.9.1
+- Raid tactics can be changed in game: Edit, remove (X) and move (up/down) any line, or Add line for your own. Edits are saved for all your characters.
+- Reset boss brings back the built-in lines for one boss, Reset all for every boss. Also `/ft raid reset <boss>` and `/ft raid reset all`.
+
 ## 0.9.0
 - New Raids tab with short WoW Forever raid tactics, ready to post in raid chat: Onyxia's Lair (with the Lair Guards), the first 5 bosses of the Barrow Deeps and all 13 Hyjal Summit bosses. Each boss has 2 to 5 lines, each one chat message, split by tanks, healers and dps.
 - "Post to raid" sends all lines to raid chat (party chat in a party), "Raid warning" puts the first line up as a raid warning. Every line also has its own Post button.

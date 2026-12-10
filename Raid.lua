@@ -60,6 +60,56 @@ local function EncounterBoss()
   end
 end
 
+-- Edited lines ---------------------------------------------------------------
+-- Players can change, add and remove lines. Edits are saved per boss in
+-- ForeverTacticsDB.raidLines[bossKey]; a boss without edits uses the
+-- built-in lines.
+
+local function Store()
+  if not ns.db then return nil end
+  ns.db.raidLines = ns.db.raidLines or {}
+  return ns.db.raidLines
+end
+
+function R.Lines(boss)
+  local st = Store()
+  return (st and st[boss.key]) or boss.lines
+end
+
+function R.IsEdited(boss)
+  local st = Store()
+  return st and st[boss.key] ~= nil
+end
+
+-- Copy of the current lines, to change and save back.
+local function EditableLines(boss)
+  local out = {}
+  for i, l in ipairs(R.Lines(boss)) do out[i] = l end
+  return out
+end
+
+local function SaveLines(boss, lines)
+  local st = Store()
+  if st then st[boss.key] = lines end
+end
+
+-- Chat text cannot hold "|" (escape code) or line breaks.
+local function Clean(text)
+  text = (text or ""):gsub("[\r\n]+", " "):gsub("|", "/")
+  text = strtrim(text)
+  if #text > 255 then text = text:sub(1, 255) end
+  return text
+end
+
+function R.ResetBoss(boss)
+  local st = Store()
+  if st then st[boss.key] = nil end
+end
+
+function R.ResetAll()
+  if ns.db then ns.db.raidLines = {} end
+end
+
 -- Sending --------------------------------------------------------------------
 
 local function Send(text, channel)
@@ -99,8 +149,12 @@ function R.Post(boss, mode)
     ns.Print("Pick a boss first: /ft post <boss name>")
     return
   end
-  local lines = boss.lines
-  if type(mode) == "number" then lines = { boss.lines[mode] } end
+  local lines = R.Lines(boss)
+  if type(mode) == "number" then lines = { lines[mode] } end
+  if #lines == 0 or not lines[1] then
+    ns.Print(boss.name .. " has no lines. Add one in /ft raid or reset the boss.")
+    return
+  end
   local channel = GroupChannel()
   if not channel then
     ns.Print("You are not in a group. Preview of " .. boss.name .. ":")
@@ -214,6 +268,105 @@ local function RenderList()
   listChild:SetHeight(math.max(1, n * ROW_H))
 end
 
+-- Line editor: one box, Enter or Save keeps the text, Escape cancels.
+local editor
+local function OpenEditor(boss, index)
+  if not editor then
+    editor = CreateFrame("Frame", "ForeverTacticsRaidEditor", UIParent, "BasicFrameTemplateWithInset")
+    editor:SetSize(560, 190)
+    editor:SetPoint("CENTER", 0, 120)
+    editor:SetFrameStrata("DIALOG")
+    editor:SetToplevel(true)
+    editor:EnableMouse(true)
+    editor:SetMovable(true)
+    editor:RegisterForDrag("LeftButton")
+    editor:SetScript("OnDragStart", editor.StartMoving)
+    editor:SetScript("OnDragStop", editor.StopMovingOrSizing)
+    tinsert(UISpecialFrames, "ForeverTacticsRaidEditor")
+    if type(editor.TitleText) ~= "table" then
+      editor.TitleText = Text(editor, "GameFontNormal", "CENTER")
+      editor.TitleText:SetPoint("TOP", 0, -5)
+    end
+    local bg = editor:CreateTexture(nil, "BACKGROUND")
+    bg:SetColorTexture(0, 0, 0, 0.5)
+    bg:SetPoint("TOPLEFT", 16, -34)
+    bg:SetPoint("BOTTOMRIGHT", -16, 44)
+    local box = CreateFrame("EditBox", nil, editor)
+    box:SetMultiLine(true)
+    box:SetAutoFocus(true)
+    box:SetFontObject("ChatFontNormal")
+    box:SetMaxLetters(255)
+    box:SetPoint("TOPLEFT", 22, -40)
+    box:SetPoint("BOTTOMRIGHT", -22, 50)
+    box:SetTextInsets(2, 2, 2, 2)
+    editor.box = box
+    editor.count = Text(editor, "GameFontDisableSmall")
+    editor.count:SetPoint("BOTTOMLEFT", 20, 18)
+    box:SetScript("OnTextChanged", function(self)
+      editor.count:SetText(#(self:GetText() or "") .. " / 255 characters (one chat message)")
+    end)
+    local function Save()
+      local text = Clean(box:GetText())
+      local b, i = editor.boss, editor.index
+      local lines = EditableLines(b)
+      if text == "" then
+        if i <= #lines then table.remove(lines, i) end
+      else
+        lines[i] = text
+      end
+      SaveLines(b, lines)
+      editor:Hide()
+      R.Select(b)
+    end
+    box:SetScript("OnEnterPressed", Save)
+    box:SetScript("OnEscapePressed", function() editor:Hide() end)
+    local save = Button(editor, "Save", 90, Save)
+    save:SetPoint("BOTTOMRIGHT", -112, 14)
+    local cancel = Button(editor, "Cancel", 90, function() editor:Hide() end)
+    cancel:SetPoint("LEFT", save, "RIGHT", 6, 0)
+  end
+  editor.boss, editor.index = boss, index
+  local lines = R.Lines(boss)
+  editor.TitleText:SetText(boss.name .. ": " .. (lines[index] and ("edit line " .. index) or "new line"))
+  editor.box:SetText(lines[index] or "")
+  editor:Show()
+  editor.box:SetFocus()
+  editor.box:HighlightText()
+end
+
+local function MoveLine(boss, i, dir)
+  local lines = EditableLines(boss)
+  local j = i + dir
+  if j < 1 or j > #lines then return end
+  lines[i], lines[j] = lines[j], lines[i]
+  SaveLines(boss, lines)
+  R.Select(boss)
+end
+
+local function DeleteLine(boss, i)
+  local lines = EditableLines(boss)
+  table.remove(lines, i)
+  SaveLines(boss, lines)
+  R.Select(boss)
+end
+
+StaticPopupDialogs["FOREVERTACTICS_RESET_ALL_RAID"] = {
+  text = "Reset the tactics lines of ALL raid bosses to the built-in ones? Your edits will be lost.",
+  button1 = YES or "Yes",
+  button2 = NO or "No",
+  OnAccept = function() R.ResetAll(); R.Select(selected) end,
+  timeout = 0,
+  whileDead = true,
+  hideOnEscape = true,
+}
+
+local function SmallButton(parent, label, width, tip, onClick)
+  local b = Button(parent, label, width, onClick)
+  b:SetHeight(20)
+  if tip then Tip(b, tip) end
+  return b
+end
+
 local function GetLineFrame(i)
   local f = lineFrames[i]
   if f then return f end
@@ -222,15 +375,35 @@ local function GetLineFrame(i)
   f.bg:SetAllPoints()
   f.text = Text(f, "GameFontHighlight")
   f.text:SetPoint("TOPLEFT", 8, -6)
-  f.text:SetPoint("TOPRIGHT", -78, -6)
   f.text:SetSpacing(2)
-  f.post = Button(f, "Post", 64, function()
+  f.post = SmallButton(f, "Post", 50, "Post only this line to raid chat", function()
     if selected then R.Post(selected, i) end
   end)
   f.post:SetPoint("TOPRIGHT", -6, -4)
-  Tip(f.post, "Post this line", "Sends only this line to raid chat (party chat in a party).")
+  f.edit = SmallButton(f, "Edit", 46, "Change this line", function()
+    if selected then OpenEditor(selected, i) end
+  end)
+  f.edit:SetPoint("RIGHT", f.post, "LEFT", -2, 0)
+  f.del = SmallButton(f, "X", 26, "Remove this line", function()
+    if selected then DeleteLine(selected, i) end
+  end)
+  f.del:SetPoint("TOPRIGHT", f.post, "BOTTOMRIGHT", 0, -2)
+  f.down = SmallButton(f, "v", 24, "Move down", function()
+    if selected then MoveLine(selected, i, 1) end
+  end)
+  f.down:SetPoint("RIGHT", f.del, "LEFT", -2, 0)
+  f.up = SmallButton(f, "^", 24, "Move up", function()
+    if selected then MoveLine(selected, i, -1) end
+  end)
+  f.up:SetPoint("RIGHT", f.down, "LEFT", -2, 0)
   lineFrames[i] = f
   return f
+end
+
+local function SetButtons(on)
+  for _, b in ipairs({ page.postAll, page.postRW, page.addLine, page.resetBoss }) do
+    if on then b:Enable() else b:Disable() end
+  end
 end
 
 RenderDetail = function()
@@ -241,31 +414,34 @@ RenderDetail = function()
     subFS:SetText("Pick a boss on the left.")
     for _, f in ipairs(lineFrames) do f:Hide() end
     emptyFS:Show()
-    page.postAll:Disable()
-    page.postRW:Disable()
+    SetButtons(false)
     return
   end
   emptyFS:Hide()
-  page.postAll:Enable()
-  page.postRW:Enable()
+  SetButtons(true)
+  local lines = R.Lines(boss)
   titleFS:SetText(boss.name)
-  subFS:SetText(boss.raid.name .. " (" .. boss.raid.size .. " players)  ·  " .. #boss.lines .. " lines")
+  subFS:SetText(boss.raid.name .. " (" .. boss.raid.size .. " players)  ·  " .. #lines .. " lines"
+    .. (R.IsEdited(boss) and "  ·  |cffffd100edited|r" or ""))
+  if R.IsEdited(boss) then page.resetBoss:Enable() else page.resetBoss:Disable() end
   local y = 0
   local width = detail:GetWidth()
-  for i, l in ipairs(boss.lines) do
+  for i, l in ipairs(lines) do
     local f = GetLineFrame(i)
     f:Show()
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", 0, -y)
     f:SetWidth(width)
-    f.text:SetWidth(width - 86)
+    f.text:SetWidth(width - 120)
     f.text:SetText(l)
-    local h = math.max(30, f.text:GetStringHeight() + 14)
+    local h = math.max(52, f.text:GetStringHeight() + 14)
     f:SetHeight(h)
     f.bg:SetColorTexture(1, 1, 1, (i % 2 == 0) and 0.04 or 0.08)
+    if i == 1 then f.up:Disable() else f.up:Enable() end
+    if i == #lines then f.down:Disable() else f.down:Enable() end
     y = y + h + 4
   end
-  for i = #boss.lines + 1, #lineFrames do lineFrames[i]:Hide() end
+  for i = #lines + 1, #lineFrames do lineFrames[i]:Hide() end
 end
 
 -- Build the tab page inside the journal window.
@@ -302,12 +478,26 @@ function R.BuildPage(parent)
   page.postRW:SetPoint("RIGHT", page.postAll, "LEFT", -6, 0)
   Tip(page.postRW, "Raid warning", "First line as a raid warning (needs lead or assist), the rest to raid chat.")
 
-  local hint = Text(page, "GameFontDisableSmall", "RIGHT")
-  hint:SetPoint("TOPRIGHT", page.postAll, "BOTTOMRIGHT", 0, -8)
-  hint:SetText("Macro: /ft post <boss>   or   /ft post <boss> rw")
+  page.addLine = Button(page, "Add line", 90, function()
+    if selected then OpenEditor(selected, #R.Lines(selected) + 1) end
+  end)
+  page.addLine:SetPoint("TOPRIGHT", page.postAll, "BOTTOMRIGHT", 0, -6)
+  Tip(page.addLine, "Add line", "Write a new line for this boss. Your edits are saved for all your characters.")
+  page.resetBoss = Button(page, "Reset boss", 90, function()
+    if selected then R.ResetBoss(selected); R.Select(selected) end
+  end)
+  page.resetBoss:SetPoint("RIGHT", page.addLine, "LEFT", -6, 0)
+  Tip(page.resetBoss, "Reset boss", "Go back to the built-in lines for this boss.")
+  local resetAll = Button(page, "Reset all", 90, function() StaticPopup_Show("FOREVERTACTICS_RESET_ALL_RAID") end)
+  resetAll:SetPoint("RIGHT", page.resetBoss, "LEFT", -6, 0)
+  Tip(resetAll, "Reset all", "Go back to the built-in lines for every raid boss.")
+
+  local hint = Text(page, "GameFontDisableSmall")
+  hint:SetPoint("TOPLEFT", subFS, "BOTTOMLEFT", 0, -6)
+  hint:SetText("Macro: /ft post <boss>  or  /ft post <boss> rw")
 
   local scroll = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", left, -100)
+  scroll:SetPoint("TOPLEFT", left, -112)
   scroll:SetPoint("BOTTOMRIGHT", -34, 12)
   detail = CreateFrame("Frame", nil, scroll)
   detail:SetSize(parent:GetWidth() - left - 48, 1)
@@ -318,7 +508,8 @@ function R.BuildPage(parent)
   emptyFS:SetPoint("TOPLEFT", 4, -4)
   emptyFS:SetWidth(detail:GetWidth() - 8)
   emptyFS:SetText("Short tactics for the WoW Forever raids, written to be pasted in raid chat before the pull. "
-    .. "Each line fits one chat message. Based on the first kills (December 2026); fights may change with tuning.")
+    .. "Each line fits one chat message. Based on the first kills (December 2026); fights may change with tuning. "
+    .. "Edit, add, move or remove lines as you like; Reset boss brings back the built-in lines.")
 
   page:SetScript("OnShow", function()
     selected = EncounterBoss() or selected
@@ -336,7 +527,21 @@ function R.Select(boss)
   end
 end
 
-ns.Command("raid", "Open the raid tactics tab. /ft raid <boss> opens that boss.", function(rest)
+ns.Command("raid", "Open the raid tactics tab. /ft raid <boss> opens that boss. /ft raid reset [boss|all] restores the built-in lines.", function(rest)
+  local sub, arg = (rest or ""):match("^(%S*)%s*(.-)$")
+  if sub and sub:lower() == "reset" then
+    if arg:lower() == "all" then
+      R.ResetAll()
+      ns.Print("All raid tactics lines are back to the built-in ones.")
+    else
+      local b = R.Find(arg) or selected
+      if not b then ns.Print("Usage: /ft raid reset <boss>  or  /ft raid reset all"); return end
+      R.ResetBoss(b)
+      ns.Print(b.name .. " is back to the built-in lines.")
+    end
+    if page and page:IsShown() then R.Select(selected) end
+    return
+  end
   local boss = R.Find(rest)
   if boss then selected = boss end
   if ns.Journal and ns.Journal.ShowRaids then ns.Journal.ShowRaids() end
