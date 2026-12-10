@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: |cffffd100OKS|r Forever Tactics
-## Notes: Boss and trash abilities with short tactics and known tricks. Type /ft
+## Notes: Boss and trash abilities with short tactics, plus WoW Forever raid tactics to post in raid chat. Type /ft
 ## Author: Panos (One Knight Stands)
 ## Version: @project-version@
 ## SavedVariables: ForeverTacticsDB
@@ -9,8 +9,10 @@
 Core.lua
 Data\Data.xml
 Data\Loot.lua
+Data\Raids.lua
 Diag.lua
 Loot.lua
 Sources.lua
+Raid.lua
 Journal.lua
 TargetButton.lua
