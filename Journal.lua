@@ -2,6 +2,7 @@
 -- Same look as OKS Writ Shopper: a standard Blizzard window with an inset,
 -- tabs under it, striped list rows and a dark summary bar.
 -- Journal tab: dungeons and mobs on the left, the selected page on the right.
+-- Raids tab: raid boss tactics to post in chat (Raid.lua).
 -- Options tab: target button and text size.
 local _, ns = ...
 
@@ -169,7 +170,7 @@ local state = {
   search = "",
 }
 
-local frame, journalPage, optionsPage, tabs
+local frame, journalPage, optionsPage, raidPage, tabs
 local listScroll, listChild, rows, search
 local header, portrait, title, subtitle, targetLabel
 local bar, stats, detailScroll, detailChild
@@ -1116,10 +1117,13 @@ end
 local function ShowTab(i)
   ns.db.tab = i
   journalPage:SetShown(i == 1)
-  optionsPage:SetShown(i == 2)
+  if raidPage then raidPage:SetShown(i == 2) end
+  optionsPage:SetShown(i == 3)
   if PanelTemplates_SetTab then PanelTemplates_SetTab(frame, i) end
   if i == 1 then
     J.Refresh()
+  elseif i == 2 then
+    frame.TitleText:SetText("OKS Forever Tactics: Raid tactics")
   else
     frame.TitleText:SetText("OKS Forever Tactics: Options")
   end
@@ -1232,10 +1236,11 @@ local function Build()
   detailScroll:SetScrollChild(detailChild)
 
   optionsPage = BuildOptions()
+  if ns.RaidTactics then raidPage = ns.RaidTactics.BuildPage(frame) end
 
   -- Tabs under the window, like the writ window.
   tabs = {}
-  for i, label in ipairs({ "Journal", "Options" }) do
+  for i, label in ipairs({ "Journal", "Raids", "Options" }) do
     local t = CreateFrame("Button", "ForeverTacticsJournalTab" .. i, frame, "PanelTabButtonTemplate")
     t:SetID(i)
     t:SetText(label)
@@ -1295,6 +1300,12 @@ function J.Toggle()
 end
 
 function J.ShowOptions()
+  if not frame then Build() end
+  frame:Show()
+  ShowTab(3)
+end
+
+function J.ShowRaids()
   if not frame then Build() end
   frame:Show()
   ShowTab(2)

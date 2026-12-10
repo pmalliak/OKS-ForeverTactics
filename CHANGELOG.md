@@ -1,5 +1,11 @@
 # OKS Forever Tactics
 
+## 0.9.0
+- New Raids tab with short WoW Forever raid tactics, ready to post in raid chat: Onyxia's Lair (with the Lair Guards), the first 5 bosses of the Barrow Deeps and all 13 Hyjal Summit bosses. Each boss has 2 to 5 lines, each one chat message, split by tanks, healers and dps.
+- "Post to raid" sends all lines to raid chat (party chat in a party), "Raid warning" puts the first line up as a raid warning. Every line also has its own Post button.
+- Macros: `/ft post <boss>` posts to raid chat, `/ft post <boss> rw` with a raid warning first. `/ft post` alone posts the boss you are fighting or the one picked in the tab. `/ft raid` opens the tab. Not in a group, you get a preview in your own chat window.
+- Item tooltips: quest rewards, rarer drops, world drops, skinning, pickpocketing, fishing, nodes, chests, and crafting reagents with their cost.
+
 ## 0.8.1
 - Loot tooltips in dungeons: the game hides which mob you hover there, so the tooltip now makes a best guess from the dungeon, level and classification. One match shows its loot marked "likely", several matches list each mob with its best drop. During a boss fight, hovering the boss shows its loot.
 
