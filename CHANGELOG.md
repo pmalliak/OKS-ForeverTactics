@@ -1,5 +1,11 @@
 # OKS Forever Tactics
 
+## 0.10.0
+- Raid bosses now show what we know about them, under the chat lines: health, a short fight summary, every known ability with what it does and what to do (tagged Tank, Healer, DPS or Everyone), and what to bring. Covers Onyxia, all 13 Hyjal Summit bosses and the Barrow Deeps.
+- Barrow Deeps complete: added Del'lynar Songwood, Ravus and Darlissa, Sonya Darkhallow and the hidden ninth boss Umbrinoth. Nobody has killed them yet, so their abilities come from the game files and are marked unconfirmed.
+- Values come from first-kill logs on build 1.60.1 (11 December 2026). The server hits about 30 times harder than the spell tooltips say, so the numbers here are the real ones from logs. Anything not seen in a kill yet is marked unconfirmed.
+- Chillhowl tank line fixed: swap at about 10 stacks, not every leap.
+
 ## 0.9.1
 - Raid tactics can be changed in game: Edit, remove (X) and move (up/down) any line, or Add line for your own. Edits are saved for all your characters.
 - Reset boss brings back the built-in lines for one boss, Reset all for every boss. Also `/ft raid reset <boss>` and `/ft raid reset all`.
