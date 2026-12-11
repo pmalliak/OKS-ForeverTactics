@@ -1,0 +1,1493 @@
+{
+  "_source": "Own words. Health, abilities and values from first-kill logs and the 1.60.1 game files as summarized by Umbral Market Forever boss guides (umbralmarket.com/forever/guides), checked 2026-12-11. 'u': true = from game files or not seen in kills yet (unconfirmed). Server values are about 30x the client tooltip values.",
+  "bosses": {
+    "chillhowl": {
+      "health": "about 780,000",
+      "type": "Frost yeti",
+      "summary": "Spread-out fight with heavy raid damage. Kill takes 3 to 5 min. Same six abilities on fixed timers all fight; only the tank stacks grow.",
+      "abilities": [
+        {
+          "n": "Rime Slam",
+          "t": "Tank hit every 10 s, 1 s cast, about 2,200 Frost. Each hit adds a Bitter Cold stack.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Bitter Cold",
+          "t": "Tank debuff: +2% Rime Slam damage per stack. Never drops, not even with immunities. Most raids swap at 6 to 14 stacks.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Stalagmite Upheaval",
+          "t": "Every 10 s from 0:12: ice bursts under a player, about 1,560 Frost to them and everyone within 5 yd. Causes over half of wipe-starting deaths. Stay 5+ yd apart.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Snowlder Toss",
+          "t": "Every 24 s from 0:16, 1.5 s cast: a snow boulder lands on a player's spot, about 2,970 Frost within 5 yd. Move off the spot.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Frigid Squall",
+          "t": "Every 51 s (first at 0:30 to 0:46): pulls everyone toward him for 10 s. Run away against the pull.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Blizzard",
+          "t": "During the pull: about 780 Frost to the raid every 2 s for 10 s.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Furious Smash",
+          "t": "11 s after each Squall, 1 s cast: about 2,500 Frost to everyone within 20 yd. Be outside 20 yd when he lands.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Snowdrift",
+          "t": "Up to 6 players get a snow patch as Smash lands: about 1,250 Frost every 2 s. Step out at once.",
+          "tags": [
+            "all"
+          ]
+        }
+      ],
+      "bring": "Frost Resistance Aura, Greater Frost Protection Potions, Frost Ward, tank cooldowns past 10 stacks."
+    },
+    "tangleclaw": {
+      "health": "about 715,000",
+      "type": "Furbolg shaman",
+      "summary": "Two random totems at a time from four elements. At about 30% all four come at once. One tank is enough. Kill about 4:45.",
+      "abilities": [
+        {
+          "n": "Summon Totem",
+          "t": "Two totems at a time, random pair. Totems only take single-target damage.",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Flame Nova (Fire Totem)",
+          "t": "About 500 Fire to every player, and each nova is stronger than the last. Kill first.",
+          "tags": [
+            "dps",
+            "healer"
+          ]
+        },
+        {
+          "n": "Furious Assault (Wind Totem)",
+          "t": "Each of his melee hits gives +10% attack speed, stacking. Killing the totem resets it. Kill second.",
+          "tags": [
+            "tank",
+            "dps"
+          ]
+        },
+        {
+          "n": "Crushing Waters (Water Totem)",
+          "t": "Locks a player in a bubble (tanks and healers too), about 625 Nature every 1.5 s. Killing the totem does NOT free them: break the bubble (about 5,500 hp).",
+          "tags": [
+            "dps",
+            "healer"
+          ]
+        },
+        {
+          "n": "Call of the Earth (Earth Totem)",
+          "t": "4 Earthen Rumblers, then more while the totem lives. Killing the totem despawns them. Tank picks them up.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Chain Lightning",
+          "t": "3 s cast, about 2,000 Nature, jumps to up to 5 players. Ranged stand 5 yd apart.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Totemic Resurgence",
+          "t": "Once, at about 30%: every missing totem appears and the standing ones heal to full. Save cooldowns and pots. Free a bubbled healer before Earth.",
+          "tags": [
+            "all"
+          ]
+        }
+      ],
+      "bring": "Nature resistance (Chain Lightning, bubbles), fire resistance for the 30% phase."
+    },
+    "khalith": {
+      "health": "Arrax about 575,000, Khalith about 385,000 (shared damage)",
+      "type": "Two spiders",
+      "summary": "Broodweaver Arrax (big, tanked) and Khalith (small, untankable) are linked by Life Mate: damage on Arrax brings both down. Kill about 3:30.",
+      "abilities": [
+        {
+          "n": "Life Mate",
+          "t": "Both spiders share 100% of damage taken. In one wipe Arrax died with Khalith at 74%: keep them together and kill both at once.",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Ruinous Blight (Arrax)",
+          "t": "About 2,340 Nature to the whole raid plus a poison of 375 every 3 s for 15 s, about 8 times a kill. Two thirds of all damage. Cure poison.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Dreadful Pierce (Arrax)",
+          "t": "2 s cast, big Physical hit on the tank (2,300 to 3,700 after armor). Cooldown on the cast.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Fixate (Khalith)",
+          "t": "Fixates a random player for 20 s, about 10 times a kill. Keep moving and keep her near Arrax.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Coiled Gallows (Khalith)",
+          "t": "3 s cast web bolt leaves a trap; whoever touches it is cocooned until the web is broken. Break it at once.",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Paralyzing Venom, Binding Webs",
+          "t": "10 s stun on a player; floor webs that slow 30%. In the files, not seen in the first kills.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        }
+      ],
+      "bring": "Poison cures (druids, shamans), nature resistance, Greater Nature Protection Potions."
+    },
+    "well": {
+      "health": "about 1,100,000",
+      "type": "Corrupted moonwell",
+      "summary": "Damage race against a hard enrage at about 4:00. Kills land at 3:50 to 4:00. Every damaging ability is Frost.",
+      "abilities": [
+        {
+          "n": "Power Overwhelming",
+          "t": "3 s cast about every 30 s. Raid buff: spells cost no mana, rage or energy, +3% haste. Every 3 s a new stack deals Frost to you and players within 8 yd (up to about 1,900 a tick). Spread 8 yd and spam your best buttons.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Summon Corrupted Tear",
+          "t": "About 15 adds a kill. Kill them; they leave green fel pools.",
+          "tags": [
+            "dps",
+            "tank"
+          ]
+        },
+        {
+          "n": "Fel Drenched",
+          "t": "From the fel pools: blocks Power Overwhelming until canceled. Likely the way to drop stacks when they get too high.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Merciless Flood",
+          "t": "2 s cast, about 1,500 Frost to the whole raid, about every 30 s. Top everyone up before it.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Hydraulic Press",
+          "t": "About 2,800 Frost on the current target.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Violent Swell (enrage)",
+          "t": "From about 4:00: tanks die to single hits, then about 940 Frost to everyone over and over.",
+          "tags": [
+            "all"
+          ]
+        }
+      ],
+      "bring": "Frost resistance, every damage cooldown and potion."
+    },
+    "amethrax": {
+      "health": "about 860,000",
+      "type": "Crystal giant",
+      "summary": "Tank and spank on a 1 minute cycle, no phase change. Each cycle leaves a huge crystal; kill him before the room fills. Kill about 2:45.",
+      "abilities": [
+        {
+          "n": "Geode Pulse",
+          "t": "1.9 s cast: about 1,250 Arcane to the raid, then 156 a second for 5 s. Half of all damage. Arcane resistance helps.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Crystal Breaker",
+          "t": "1 s cast, about 7,800 Physical in a frontal cone with knockback. Leaves Jagged Wounds: next Breaker +50% for 20 s. Swap after each, tank back to the wall.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Amethyst Attunement",
+          "t": "3 s cast every minute (about 0:20 of each cycle): he draws on the room's crystals. Get ready to move.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Amethyst Expulsion",
+          "t": "3 s cast once a minute: a huge crystal stays in the room. Walk away from it; tank drags him to free space along the wall.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Unstable Amethyst",
+          "t": "About 625 Arcane a second while you stand near a huge crystal.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Frost Aura (Frost Giant)",
+          "t": "A nearby Frost Giant joining the fight caused a wipe at 8%. Clear or avoid the giants before the pull.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Amethyst Cleave",
+          "t": "Huge Physical hit split between everyone it hits. In the files, not cast in the kills. If seen, stack to split.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        }
+      ],
+      "bring": "Arcane resistance, defensive cooldowns for both tanks."
+    },
+    "dellynar": {
+      "health": "not known yet",
+      "type": "Night elf (prison wing boss)",
+      "summary": "Behind the Brooch of the Wardens door. No kills yet: abilities below are from the game files only, damage values not known.",
+      "unkilled": true,
+      "abilities": [
+        {
+          "n": "Runic Tempest",
+          "t": "A rune on a player hurts everyone within 5 yd of them for 12 s. Step away from others.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Arcane Orb",
+          "t": "Orb flies at his target with 4 charges. Each player it touches takes damage and removes a charge; on arrival it hits the raid once per charge left. Soaking leaves Arcane Vulnerability for 30 s, so take turns.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Astral Presence",
+          "t": "His Arcane Images cannot be damaged. Do not attack them.",
+          "tags": [
+            "dps"
+          ],
+          "u": true
+        },
+        {
+          "n": "Inexorable Advance",
+          "t": "Images flank him, then he teleports across the room with blasts around himself and every image. Stay 10 yd from all of them.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Overflowing Mana",
+          "t": "The blasts leave arcane pools that tick every 0.5 s. Leave them at once.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Arcane Cascade",
+          "t": "Probably from his images: blasts players within 8 yd every 2 s for 24 s.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Time Stop",
+          "t": "Stuns the whole raid for 12 s.",
+          "tags": [
+            "healer"
+          ],
+          "u": true
+        },
+        {
+          "n": "Open Portal",
+          "t": "5 s cast, opens a portal. What comes out is not in the files.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        }
+      ]
+    },
+    "ravus": {
+      "health": "not known yet (one shared pool)",
+      "type": "Two Sayaad demons",
+      "summary": "\"Torment of the Sayaad\". No kills yet: abilities below are from the game files only.",
+      "unkilled": true,
+      "abilities": [
+        {
+          "n": "Eternal Bondage",
+          "t": "Ravus and Darlissa share one health pool.",
+          "tags": [
+            "dps"
+          ],
+          "u": true
+        },
+        {
+          "n": "Primal Attraction",
+          "t": "Players are charmed and walk toward their \"soulmate\" (Ravus or Darlissa). Reaching them makes them Love Crazed.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Subjects",
+          "t": "Each boss grows stronger with every charmed player that reaches them and enrages at 7. Stop players from reaching them.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Love Crazed",
+          "t": "Probably: +50% attack speed and much more Physical damage until removed.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Heartbreak",
+          "t": "Probably: instantly kills a player who stays charmed.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Love Overwhelming",
+          "t": "Probably: boss buff, +60% attack speed and more damage for 60 s.",
+          "tags": [
+            "tank"
+          ],
+          "u": true
+        },
+        {
+          "n": "Passion Nova",
+          "t": "Probably: 2 s cast, Shadow damage to everyone within 30 yd.",
+          "tags": [
+            "healer"
+          ],
+          "u": true
+        }
+      ]
+    },
+    "sonya": {
+      "health": "not known yet",
+      "type": "Night elf warden (\"The Iron Raven\")",
+      "summary": "Probably the final boss. No kills yet: abilities below are from the game files only.",
+      "unkilled": true,
+      "abilities": [
+        {
+          "n": "Fan of Knives",
+          "t": "Hits everyone around her, then a bleed every 3 s for 15 s.",
+          "tags": [
+            "healer"
+          ],
+          "u": true
+        },
+        {
+          "n": "Enveloping Shadows",
+          "t": "3 s cast: shadow damage on the whole raid every second, then she ambushes one player with knives at their spot. Move off it.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Shadowstep",
+          "t": "Appears next to a player and sends a shadow wave at their spot.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Shadow Barrage",
+          "t": "3 s cast: knives at everyone around her, knockback, leaves Shadow Pools. Do not stand in the pools.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Shadow Wave",
+          "t": "2 s cast: Shadow damage within 30 yd and knockback.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Shadow Strike",
+          "t": "Probably: dagger hit plus a DoT for 14 s, -25% speed and -95% armor.",
+          "tags": [
+            "tank"
+          ],
+          "u": true
+        },
+        {
+          "n": "Shadow Trap",
+          "t": "Probably: traps that hit within 8 yd and root for 3 s.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Avatar of Vengeance, Spirits of Vengeance",
+          "t": "Probably: an Avatar that reflects spells for 3 s, and invulnerable spirits every 5 s that attack random players.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Mark of the Raven",
+          "t": "Probably: a Guardian Effigy beams one player with Arcane damage every second. Keep moving.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        }
+      ]
+    },
+    "umbrinoth": {
+      "health": "not known yet",
+      "type": "Pit Lord (hidden 9th encounter)",
+      "summary": "Not in Blizzard's 8 and not in the achievement. Tied to the quest \"The Darkened Glaive\". Abilities from the game files only.",
+      "unkilled": true,
+      "abilities": [
+        {
+          "n": "Nether Tear",
+          "t": "3 s cast: a portal for 15 s that keeps sending Fel Imps. Their blinks explode within 10 yd.",
+          "tags": [
+            "dps"
+          ],
+          "u": true
+        },
+        {
+          "n": "Marks of the Legion",
+          "t": "Two players marked for 10 s: one Doom, one Chaos.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Mark of Doom",
+          "t": "Kills the player and everyone within 3 yd after 10 s. A dispel makes it burst on allies within 3 yd instead: move away, then dispel.",
+          "tags": [
+            "healer",
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Mark of Chaos",
+          "t": "Leaves Legion Flames under the player; when it ends an Infernal appears there. Take it away from the raid.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Infernal Slash",
+          "t": "Probably: Fire split between players in a 25 yd cone, +50% from the next Slash for 20 s.",
+          "tags": [
+            "tank"
+          ],
+          "u": true
+        },
+        {
+          "n": "Rain of Chaos, Hellfire",
+          "t": "Probably: hellfire rain on an area for 6 s; Infernals burn everyone within 10 yd.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Fiery Remains",
+          "t": "On death, burns everyone within 15 yd.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        }
+      ]
+    },
+    "onyxia": {
+      "health": "not published yet",
+      "type": "Black dragon",
+      "summary": "Classic plan still works, but everything hits about 30x harder than the client text. Air phase adds Onyxian Lair Guards. First kill 7 min; no enrage seen at 12 min.",
+      "abilities": [
+        {
+          "n": "Flame Breath",
+          "t": "2 s cast, 4,900 to 6,300 Fire in a 45 yd frontal cone. Nobody but the tank at her head.",
+          "tags": [
+            "tank",
+            "all"
+          ]
+        },
+        {
+          "n": "Wing Buffet",
+          "t": "2,800 to 4,700 in a 20 yd frontal cone, knockback.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Tail Sweep",
+          "t": "600 to 1,000 and knockback to everyone within 30 yd behind her.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Fireball (air)",
+          "t": "3 s cast, 2,700 to 3,000 Fire to everyone in a red circle on the ground. A third of all damage and the main killer. Spread, never stand in the middle.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Deep Breath (air)",
+          "t": "She breathes across the room. Get out of her head-to-tail line.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Onyxian Lair Guard (air)",
+          "t": "Elite adds with about 470,000 hp. Blast Nova: 5 s cast, about 3,100 Fire within 12 yd (melee run out). Ignite Weapon: each swing splashes 2,500 Fire within 5 yd. Tank on walls, kill one at a time.",
+          "tags": [
+            "tank",
+            "dps"
+          ]
+        },
+        {
+          "n": "Bellowing Roar (P3)",
+          "t": "1.5 s cast, 4 s fear. Fear Ward, Tremor Totem, Berserker Rage on the tank.",
+          "tags": [
+            "tank",
+            "healer"
+          ]
+        },
+        {
+          "n": "Lava Eruption (P3)",
+          "t": "After each roar the floor erupts: about 3,800 Fire within 10 yd. Move away from cracks.",
+          "tags": [
+            "all"
+          ]
+        }
+      ],
+      "bring": "Fire resistance and Greater Fire Protection Potions, Fear Ward, Tremor Totem, Flask of the Titans for the tank."
+    },
+    "bandalar": {
+      "health": "about 1,900,000",
+      "type": "Druid guardian",
+      "summary": "On The Rootspire platform. Thorns punish melee, Wild Slash cone, Heaven's Wrath bombs, Treant adds. Kill 2.5 to 3 min (slow groups about 6).",
+      "abilities": [
+        {
+          "n": "Thorns Aura",
+          "t": "172 Nature on every melee swing that hits him. 44% of all raid damage. Ranged carry the damage.",
+          "tags": [
+            "healer",
+            "dps"
+          ]
+        },
+        {
+          "n": "Wild Slash",
+          "t": "1 s cast about every 20 s, about 5,300 Nature in a 15 yd frontal cone. Tank turns him away.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Heaven's Wrath",
+          "t": "2 s cast marks a player who explodes about 5 s later for about 3,000 Nature within 10 yd. Run 10+ yd out.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Force of Nature",
+          "t": "Wakes Treants (about 36,000 hp) around the platform. Off-tank parks them on the boss to be cleaved.",
+          "tags": [
+            "tank",
+            "dps"
+          ]
+        },
+        {
+          "n": "Entangling Roots",
+          "t": "3 s cast, roots a player for 9 s. Magic dispel.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Savage / Lunar Guidance",
+          "t": "Four helper druids buff the enemy side (-5% damage taken, +15% damage done). Exact target not confirmed.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        },
+        {
+          "n": "Tranquility, Barkskin",
+          "t": "In the files, not cast in the first kills. Interrupt or burst through if seen.",
+          "tags": [
+            "dps"
+          ],
+          "u": true
+        }
+      ],
+      "bring": "Nature resistance, sappers or dynamite for Treants, Major Mana Potions."
+    },
+    "decay": {
+      "health": "about 2,000,000",
+      "type": "Ancient (treant)",
+      "summary": "Disease dispel race. Every dispel leaves infectious mushrooms, so floor space runs out. Kill about 3:30.",
+      "abilities": [
+        {
+          "n": "Mycosis",
+          "t": "Disease, 515 Nature a second for up to 5 min; kills in about 15 s. About 17 casts a kill. Walk to the edge, then get dispelled. Druids cannot remove it.",
+          "tags": [
+            "healer",
+            "all"
+          ]
+        },
+        {
+          "n": "Mushroom patches",
+          "t": "Left where a Mycosis is dispelled; walking over one infects you. Raid moves together to clean floor.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Spore Explosion",
+          "t": "Brown floor fungi (look like grass) cast it for 5 s: about 3,600 Nature at melee range. Step away.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Rotting Breath",
+          "t": "15 yd frontal, about 3,400 damage and -25% healing taken for 30 s. Face him away.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Putrid Strike",
+          "t": "Heavy tank hit, about 3,300 to 6,900.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Spore-Scarred, Marked for Detonation",
+          "t": "+20% Nature taken; a 5 s focus on one player. In the files, not seen in the first kills.",
+          "tags": [
+            "all"
+          ],
+          "u": true
+        }
+      ],
+      "bring": "Many disease dispellers (priests, shamans, paladins), nature resistance."
+    },
+    "battalion": {
+      "health": "3 commanders, about 820,000 to 880,000 each",
+      "type": "Vaelorian (demon hunter), Basaltus (giant), Astraea (arcane caster)",
+      "summary": "Commanders one at a time: at 40-45% the next joins, the first leaves at 35%. Then all three come back low, one by one. Damage check, kill about 4:30.",
+      "abilities": [
+        {
+          "n": "Chaotic Attack (Vaelorian)",
+          "t": "Chaos missiles at random players, about 1,560 in a 10 yd circle. A fifth of all damage. Spread.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Chaos Brand / Fel Fire (Vaelorian)",
+          "t": "609 to 640 Fire a second for 8 s, leaves fel fire (937 a second). Walk out of the group.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Fel Kindling (Vaelorian)",
+          "t": "Magic debuff that burns the target and allies nearby for 515 a second for 20 s. Dispel it.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Metamorphosis (Vaelorian)",
+          "t": "3 s cast, demon form for 20 s with stronger hits. Tank cooldown.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Boulder Toss (Basaltus)",
+          "t": "Boulder at a player's spot, kills in one hit. Goes where he faces: never stand in front.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Avalanche Wave (Basaltus)",
+          "t": "4 s cast, 625 to 940 Physical to all and launches them up. Top the raid.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Phasic Rend (Astraea)",
+          "t": "Her melee builds energy that bursts as Arcane on the whole raid.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Prismatic Aegis (Astraea)",
+          "t": "Channel, 2,300 to 2,400 Arcane missiles at everyone nearby. Absorb shield that pulses raid damage and sends slow orbs: dodge orbs, break the shield.",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Arcane Bloom (Astraea)",
+          "t": "937 Arcane a second on a player. Dispel or heal. She also gives a bomb (carry it out, leaves a puddle).",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Troops",
+          "t": "Archers, Huntresses (bouncing glaive), Dryads (Poison Spear + Slow Poison, cure it), bears, saplings. Off-tanks hold them.",
+          "tags": [
+            "tank"
+          ]
+        }
+      ],
+      "bring": "Magic dispellers, poison cures, fire resistance. A tank ready for each returning commander."
+    },
+    "sylvestris": {
+      "health": "about 2,800,000 shared with Stormwraith",
+      "type": "Night elf archer + storm hippogryph",
+      "summary": "Everlasting Bond: one health pool, both die together. Elune's Grace makes one take 99% less damage: hit the other. Kill under 4 min.",
+      "abilities": [
+        {
+          "n": "Elune's Grace",
+          "t": "One of them takes 99% less damage, once on each. Usual order: Sylvestris to 1:05, Stormwraith to 1:50, then Sylvestris.",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Ricochet",
+          "t": "2 s cast, arrow bounces up to 20 players, about 1,900 each. A quarter of all damage.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Rain of Arrows",
+          "t": "About 1,900 Physical a second on a player's spot. Move out.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Ruination",
+          "t": "Curse: 8,700 to 10,000 Shadow after 10 s. Remove every one (mages, druids).",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Charged Shot",
+          "t": "4 s cast, about 7,800 Physical on her target. Cooldown.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Storm Leap (Stormwraith)",
+          "t": "Leaps to a player, about 2,300 Nature and -30% speed within 10 yd. Spread 10 yd.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Rupture (Stormwraith)",
+          "t": "Bleed, 520 to 600 a second for 10 s on a melee player.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Lightning Aura (Stormwraith)",
+          "t": "Strikes the ground around it, 164 Nature every 0.3 s all fight. Ranged keep away.",
+          "tags": [
+            "all"
+          ]
+        }
+      ],
+      "bring": "Curse removers, nature resistance for melee."
+    },
+    "gloomlurker": {
+      "health": "about 1,400,000",
+      "type": "Elemental wild god",
+      "summary": "In thick fog. The boss is simple; the Horror adds kill raids. Split the raid into a boss group and an add group. Kill 2 to 3.5 min.",
+      "abilities": [
+        {
+          "n": "Beseech the Mists",
+          "t": "3 s cast: a Mist-Forgotten Horror (about 75,000 hp) at a random spot. Call it and switch.",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Writhing Agony",
+          "t": "The Horror channels 328 Nature on the raid every 2 s while alive. 57% of all damage.",
+          "tags": [
+            "healer",
+            "dps"
+          ]
+        },
+        {
+          "n": "Renewing Fog",
+          "t": "Heals a Horror 10% a second while it is near the boss. Drag it away (tank or hunter) and kill it there.",
+          "tags": [
+            "dps",
+            "tank"
+          ]
+        },
+        {
+          "n": "Gruesome Wail",
+          "t": "About 1,900 Physical to everyone within 30 yd, about every 18 s.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Mournful Blow",
+          "t": "About every 40 s: knockback and threat wipe on the tank. Second tank picks him up at once.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Foglurkers",
+          "t": "Small melee adds. Off-tank or cleave.",
+          "tags": [
+            "tank"
+          ]
+        }
+      ],
+      "bring": "Raid markers and Hunter's Mark for the fog, a hunter to pull the Horror away."
+    },
+    "gharalis": {
+      "health": "husk about 600,000 (twice); Kathris ghost about 620,000",
+      "type": "Crocolisk god possessed by Kathris",
+      "summary": "Burn the husk, the ghost Kathris comes out for about 30 s, husk returns at full health. Ends when Kathris is near 40%. Start: bring 3 pearls from the water to the empty stands at once. Kill about 3 min.",
+      "abilities": [
+        {
+          "n": "Boiling Scream",
+          "t": "2 s cast, 1,100 to 1,400 Physical within 60 yd plus about 300 every 2 s for 30 s (not dispellable). About half of all damage, 5 casts a kill.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Reeking Miasma",
+          "t": "Debuff: -30% speed and Nature damage to the carrier and nearby players. Not dispellable: run into the water to wash it off.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Boiling Water",
+          "t": "When the water bubbles: about 3,100 Physical every 0.5 s inside. Get out.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Rotting Spit",
+          "t": "About 1,560 Shadow where it lands, then an acid pool (about 900 Nature a second). Tank circles him slowly.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Vicious Bite",
+          "t": "About 9,800 Physical on the tank plus a 1,250 a second bleed for 20 s. Swap after each bite.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Ghost phase",
+          "t": "Kathris leaves the body for about 30 s and melees hard. Off-tank grabs her; all damage on her.",
+          "tags": [
+            "tank",
+            "dps"
+          ]
+        },
+        {
+          "n": "Unstable Possession",
+          "t": "On the husk once: +20% damage taken. Push damage.",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Piercing Wail",
+          "t": "At the end: whole raid stunned 8 s, then Kathris flees.",
+          "tags": [
+            "healer"
+          ]
+        }
+      ],
+      "bring": "Nature resistance, bandages. A hunter pet to drag fish packs away from the pearl runners."
+    },
+    "kathris": {
+      "health": "not published",
+      "type": "Undead ghost",
+      "summary": "About her Fragmented Souls (clones of players). Kill every soul before Soul Tether pulls them in; each arriving soul stacks Malady on the raid. Kill about 3:40.",
+      "abilities": [
+        {
+          "n": "Soul Rip",
+          "t": "Marks raiders (5, then 8, then 11-12). When it ends each leaves a Fragmented Soul clone (about 34,000 hp, cannot be slowed). Run out together, step out of the puddle, AoE them.",
+          "tags": [
+            "all",
+            "dps"
+          ]
+        },
+        {
+          "n": "Soul Tether",
+          "t": "3 s cast, then 30 s: every living soul flies to her. Each arrival gives everyone Malady (625 Shadow a second for 5 s, stacking). Main wipe cause.",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Shriek",
+          "t": "Every 10-15 s. Interrupt every cast (Kick, Pummel, Shield Bash) or the raid is silenced and cursed.",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Haunt",
+          "t": "1.5 s cast, Shadow on every player each second for 5 s. A quarter of all damage.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Shrouding Bolt",
+          "t": "1.5 s cast, 5,000 to 5,900 Shadow on the tank, next bolt +100% for 25 s. Swap every cast.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Tortured Mind",
+          "t": "Curse, about 1,700 per hit for 12 s. Remove it.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Fractured Soul",
+          "t": "15% of a player's health and a 2 s stun. A fifth of all damage.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Aura of Fear",
+          "t": "3 s fear within 50 yd; during Soul Tether she fears close melee. Stand at the edge of her hitbox. Fear Ward, Tremor.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Soul Vigor",
+          "t": "+2% Shadow damage per soul she absorbed; her damage grows.",
+          "tags": [
+            "all"
+          ]
+        }
+      ],
+      "bring": "Interrupt rotation, AoE, curse removers, shadow resistance, Holy Wrath (undead)."
+    },
+    "anara": {
+      "health": "not published",
+      "type": "Moon priestess (\"Priestess of the Eclipse\")",
+      "summary": "The big dispel check. Marks leave hazards where they are dispelled, so marked players dispel at the edge. Kill before Singularity at about 2:15.",
+      "abilities": [
+        {
+          "n": "Lunar Mark",
+          "t": "About 740 Arcane a second until dispelled. Leaves a Collapsing Star (Arcane pool, -10% speed). Move out, then dispel.",
+          "tags": [
+            "healer",
+            "all"
+          ]
+        },
+        {
+          "n": "Umbral Mark",
+          "t": "About 1,560 Shadow every 3 s until dispelled. Leaves an Umbral Void: pulls players in, touching it kills. Dispel far from the raid.",
+          "tags": [
+            "healer",
+            "all"
+          ]
+        },
+        {
+          "n": "Lunar / Umbral Venting",
+          "t": "About 2,300 to players within 20 yd of a marked player. Marked keep 20 yd away.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Starfall",
+          "t": "2.5 s cast: stars hit everyone within 3 yd of random players for about 4,800 Arcane. Spread 3+ yd and move.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Lunar Cascade",
+          "t": "1 s cast, about 1,700 Arcane to everyone and knockback. Rare.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Lunar / Umbral Fire",
+          "t": "About 2,600 hit then 2,300 every 4 s for 20 s; explodes within 20 yd when it ends. Carrier moves out.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Astral Bulwark",
+          "t": "2 s cast: absorbs physical damage for 1 min (drains her mana). Casters keep up damage.",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Singularity (soft enrage)",
+          "t": "At about 2:15: gravity well pulls the raid for 15 s, falling in kills. Kill her first, or run away.",
+          "tags": [
+            "all"
+          ]
+        }
+      ],
+      "bring": "As many magic dispellers as possible, shadow and arcane resistance."
+    },
+    "minderel": {
+      "health": "about 1,600,000 (huntresses about 314,000 each)",
+      "type": "Night elf druid elder",
+      "summary": "\"The Restoration of Ala'ro\": a friendly frozen polar bear god (green bar) helps you. P1 two huntresses one at a time, P2 add waves, P3 attack Minderel while adds keep coming. Kill about 5 min.",
+      "abilities": [
+        {
+          "n": "Moonfire (Minderel)",
+          "t": "2,000 to 2,400 Arcane, then about 1,300 every 3 s for 12 s. Half of all damage.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Crystallize (Ala'ro)",
+          "t": "Minderel stunned 10 s and takes +25% Fire, about 9 times a kill. Fire burn window.",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Berserk (Druid of the Claw)",
+          "t": "+200% attack speed, +500% damage for 10 s; one-shots tanks (30,000+). Whole raid stun-chains each bear (HoJ, Kidney Shot, Bash, Concussion Blow).",
+          "tags": [
+            "tank",
+            "dps"
+          ]
+        },
+        {
+          "n": "Cyclone (Druid of the Talon)",
+          "t": "Travels out and back: toss, 6 s stun, -75% healing taken. Minderel turns toward where he sends it.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Lunar Rage (huntresses)",
+          "t": "5 s cast, about 2,650 Arcane within 12 yd then about 2,000 a second. Leave the circle.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Lucent Beam (huntresses)",
+          "t": "Arcane DoT until removed. Magic dispel.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Bloom, Debilitate (adds)",
+          "t": "Poison about 620 a second for 30 s (cure), and a Nature DoT.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Strength of the Moon, Thorns Aura",
+          "t": "Sentinels buff allies +15% damage; an add with Thorns Aura takes 99% less and reflects: do not hit it then.",
+          "tags": [
+            "dps"
+          ]
+        }
+      ],
+      "bring": "Stuns, slows and traps for bears, poison cures, magic dispels, fire damage. Heal Ala'ro. Adds near the water reset."
+    },
+    "stillwind": {
+      "health": "about 2,300,000",
+      "type": "Night elf hunter",
+      "summary": "Swaps between bow and blade modes about every 40-60 s, enrages near the end (about 3:00-3:20). Howling Wind can push you off the platform. Kill about 3:45.",
+      "abilities": [
+        {
+          "n": "Biting Chill",
+          "t": "All fight: 133 Frost every 3 s to everyone, 10% slower.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Serrated Barb (bow)",
+          "t": "About 2,300 on a player, then about 1,100 every 3 s for 15 s. 35% of all damage, top killer. Heal the target at once.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Multi-Shot (bow)",
+          "t": "4 s channel cone at a random player, about 1,550 a second. Stay fairly close to him so you can leave the cone.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Freezing Arrow (blades)",
+          "t": "Marks spots that arm after 3 s: 6 s stun, about 2,000 Frost, slowing ice. Traps never despawn.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Pierce Armor (blades)",
+          "t": "-75% armor on the tank for 15 s. Taunt swap.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Fiery / Frosted Armaments",
+          "t": "Blade imbues: Fire hits of 3,100 to 3,450, or a Frost DoT with slow. Tank cooldowns.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Howling Wind",
+          "t": "3 s cast by a Wind creature, 4 times a kill: light push then heavy push. Off the platform or out the entrance = instant death. Walk against it early.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Enrage",
+          "t": "Near the end: more damage and +15% attack speed. Save Bloodlust.",
+          "tags": [
+            "tank"
+          ]
+        }
+      ],
+      "bring": "Frost resistance, Bloodlust for the end."
+    },
+    "council": {
+      "health": "about 2,500,000 shared by 4 druids",
+      "type": "Four druids of Thorns",
+      "summary": "Sendariel (feral), Starsong (arcane), Baelin Ashleaf (Treants, Hurricane), Mave (healer) share one pool. Control fight: 4 tanks, leave Baelin at the bottom, drag the rest up the ramp 40+ yd away. Kill about 5:20.",
+      "abilities": [
+        {
+          "n": "Barkskin (all)",
+          "t": "-75% damage taken for 30 s, 5-6 times a pull. Switch to another druid.",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Maul (Sendariel)",
+          "t": "Next attack +10,000 damage. Killed tanks in most wipes. Cooldowns on Tiger's Fury and Empowering Roar.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Stun (Sendariel)",
+          "t": "About once a minute stuns his tank for 10 s. Second tank taunts.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Enrage (Sendariel)",
+          "t": "Hunters remove it with Tranquilizing Shot.",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Starsurge, Arcane Wrath (Starsong)",
+          "t": "3 s cast about 3,900 Arcane on her target; steady 800 Arcane bolts. Line of sight dodges them.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Arcane Weakness, Moonfire (Starsong)",
+          "t": "+25% Arcane taken; Moonfire leaves an arcane well when it ends: move out.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Hurricane (Baelin)",
+          "t": "Area for 30 s, about 1,400 Nature every 2 s and -50% speed, 40 yd range. Top killer. Leave at once.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Force of Nature (Baelin)",
+          "t": "A seed blooms after 5 s and spawns Treants fast. Hunters and mages kite them with slows, roots, stuns.",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Mass Insect Swarm (Baelin)",
+          "t": "Poison, about 8,900 Nature over 21 s and -25% hit. Cure poison.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Tranquility (Mave)",
+          "t": "Heals the council 18,000 every 2 s for 10 s. Interrupt the short cast before the channel.",
+          "tags": [
+            "dps"
+          ]
+        }
+      ],
+      "bring": "Four tanks, poison cures, nature resistance, interrupts, Tranquilizing Shot, slows and roots."
+    },
+    "nythus": {
+      "health": "about 3,300,000 (ends at 10%)",
+      "type": "Green dragon in a corrupted dream",
+      "summary": "Healing race, no enrage. You do not kill him: it ends at 10%. Six or more healers. Kill about 4:35.",
+      "abilities": [
+        {
+          "n": "Rootbound Agony",
+          "t": "About 250 Nature to all every 2 s, all fight. Half of all damage.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Breath of Decay",
+          "t": "3 s cast about every 20 s, about 3,750 Nature within 40 yd and +60% Nature taken for 30 s. Face him away; tanks swap at 2 stacks.",
+          "tags": [
+            "tank",
+            "healer"
+          ]
+        },
+        {
+          "n": "Crushing Embrace",
+          "t": "About once a minute: 5 players bound in Crushing Brambles (about 25,000 hp each). Kill them at once; stun the one closest to finishing its cast.",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Emerald Lightning",
+          "t": "2 s cast chain lightning, up to 20 jumps, stronger each jump. Spread 15 yd, alone or in pairs.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Unstable Dream",
+          "t": "Once, about 0:40-1:00: raid gets +1,000% mana regen, +15% haste, +15% damage taken for 30 s. Heal freely.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Dreamless Waking",
+          "t": "Once, about 1:20: he is stunned 10 s and takes double damage. Bloodlust and cooldowns.",
+          "tags": [
+            "dps"
+          ]
+        }
+      ],
+      "bring": "Nature resistance and Greater Nature Protection Potions, six or more healers, stuns for brambles."
+    },
+    "wildking": {
+      "health": "about 4,000,000",
+      "type": "Valdrus Blackthorne, fallen druid",
+      "summary": "P1 cycles Spider, Thunder Lizard and Dread Raven forms (about 30-40 s each). P2 at 60%: Wild Spirits. P3 at 45%: Wild Form, a bit of every form. Dreamfall on the raid all fight. Kill 6:40 to 8:20.",
+      "abilities": [
+        {
+          "n": "Dreamfall",
+          "t": "After the 1st or 2nd form: raid debuff for the rest of the pull, about 375 Nature every 2 s. 65-70% of all damage; healers run out of mana in P3.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Malignancy (Spider, Wild Form)",
+          "t": "Poison, 1,250 Nature every 3 s for 30 s. Cure it.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Silken Tomb (Spider)",
+          "t": "Webs 5 players (about 15,400 hp each). Stack and break with AoE, dynamite, sappers. Webbed players can use items (Flask of Petrification, sapper).",
+          "tags": [
+            "dps"
+          ]
+        },
+        {
+          "n": "Savage Slam (Thunder Lizard)",
+          "t": "Charges a random player: about 2,800 within 15 yd and 4 s stun. Spread.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Chain Lightning (Lizard, Wild Form)",
+          "t": "Up to 15 jumps. In Wild Form it starts on the main tank: tank stands apart, rotate Grounding Totems.",
+          "tags": [
+            "tank",
+            "all"
+          ]
+        },
+        {
+          "n": "Dreadful Screech (Raven, Wild Form)",
+          "t": "Fears 4-5 players near him for 5 s. Tremor Totem, Fear Ward.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Dire Laceration (Raven, Wild Form)",
+          "t": "Tank bleed, 1,250 every 2 s and -50% healing taken. Tank swap.",
+          "tags": [
+            "tank"
+          ]
+        },
+        {
+          "n": "Cosmic Wrath",
+          "t": "2 s cast, about 4,400 Nature on one player.",
+          "tags": [
+            "healer"
+          ]
+        },
+        {
+          "n": "Convoke the Spirits (60%)",
+          "t": "A Wild Spirit every 8 s fixates a player; if it reaches them it kills everyone within about 20 yd. Kill it first, kite it through the boss.",
+          "tags": [
+            "all",
+            "dps"
+          ]
+        },
+        {
+          "n": "Assimilation (Wild Form)",
+          "t": "Green pool every 10 s that drains players and heals him. Leave it.",
+          "tags": [
+            "all"
+          ]
+        },
+        {
+          "n": "Wild Form (45%)",
+          "t": "15 s cast, then he keeps a piece of every form. Bloodlust after the cast.",
+          "tags": [
+            "all"
+          ]
+        }
+      ],
+      "bring": "Nature resistance (Aspect of the Wild, totem, potions), Flasks of Petrification, sappers, Grounding and Tremor Totems, poison cures, druid healers."
+    }
+  }
+}

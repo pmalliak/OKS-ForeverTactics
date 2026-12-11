@@ -137,7 +137,9 @@ def validate(inst, fname, seen_ids, errors):
 
 def main():
     errors, seen_ids, built = [], {}, []
-    files = sorted(SRC.glob("*.json"))
+    # Not dungeon files: raids, raid boss info and loot area data have their own builders.
+    skip = {"raids.json", "raid_bosses.json", "area_parents.json"}
+    files = sorted(f for f in SRC.glob("*.json") if f.name not in skip)
     insts = []
     for f in files:
         try:

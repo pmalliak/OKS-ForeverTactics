@@ -14,6 +14,7 @@ local ROW_H = 22
 local SEND_GAP = 0.35 -- seconds between lines, to stay clear of chat throttling
 
 local page, listChild, rows, detail, titleFS, subFS, lineFrames, emptyFS
+local infoTexts -- font strings for the health, abilities and bring section
 local selected -- boss table
 
 -- Lookup ---------------------------------------------------------------------
@@ -400,6 +401,91 @@ local function GetLineFrame(i)
   return f
 end
 
+-- Boss info: health, abilities, what to bring (Data/Raids.lua boss.info) ----
+
+local TAG_COLOR = { tank = "|cff6fa8ff", healer = "|cff5fd35f", dps = "|cffff6060", all = "|cffd0d0d0" }
+local TAG_LABEL = { tank = "Tank", healer = "Healer", dps = "DPS", all = "Everyone" }
+
+local function InfoText(i)
+  local fs = infoTexts[i]
+  if not fs then
+    fs = Text(detail, "GameFontHighlight")
+    fs:SetSpacing(2)
+    fs:SetWordWrap(true)
+    fs.bg = detail:CreateTexture(nil, "BACKGROUND")
+    infoTexts[i] = fs
+  end
+  return fs
+end
+
+local function Tags(tags)
+  local out = {}
+  for _, t in ipairs(tags or {}) do
+    out[#out + 1] = (TAG_COLOR[t] or "|cffd0d0d0") .. (TAG_LABEL[t] or t) .. "|r"
+  end
+  return table.concat(out, " ")
+end
+
+-- Builds the list of { text, font, stripe } blocks for one boss.
+function R.InfoBlocks(boss)
+  local info = boss and boss.info
+  if not info then return {} end
+  local b = {}
+  b[#b + 1] = { text = "The fight", font = "GameFontNormalLarge", gap = 14 }
+  local head = "|cffffd100Health:|r " .. (info.health or "not known yet")
+  if info.type then head = head .. "     |cffffd100Type:|r " .. info.type end
+  b[#b + 1] = { text = head }
+  if info.unkilled then
+    b[#b + 1] = { text = "|cffff8040Not killed yet. Abilities come from the game files only; damage values and timers are not known.|r" }
+  end
+  if info.summary then b[#b + 1] = { text = info.summary } end
+  if info.abilities and #info.abilities > 0 then
+    b[#b + 1] = { text = "Abilities", font = "GameFontNormalLarge", gap = 14 }
+    for i, a in ipairs(info.abilities) do
+      local title = "|cffffd100" .. a.n .. "|r   " .. Tags(a.tags)
+      if a.u then title = title .. "   |cffff8040(unconfirmed)|r" end
+      b[#b + 1] = { text = title .. "\n" .. a.t, stripe = (i % 2 == 1) and 0.08 or 0.04 }
+    end
+  end
+  if info.bring then
+    b[#b + 1] = { text = "Bring", font = "GameFontNormalLarge", gap = 14 }
+    b[#b + 1] = { text = info.bring }
+  end
+  b[#b + 1] = { text = "|cff9d9d9dSources: first-kill logs and the 1.60.1 game files (Umbral Market WoW Forever boss guides), checked 11 December 2026. Fights may change with hotfixes.|r", font = "GameFontHighlightSmall", gap = 10 }
+  return b
+end
+
+local function RenderInfo(boss, y, width)
+  local blocks = R.InfoBlocks(boss)
+  for i, blk in ipairs(blocks) do
+    local fs = InfoText(i)
+    y = y + (blk.gap or 4)
+    fs:SetFontObject(blk.font or "GameFontHighlight")
+    fs:ClearAllPoints()
+    fs:SetPoint("TOPLEFT", 8, -y - (blk.stripe and 5 or 0))
+    fs:SetWidth(width - 16)
+    fs:SetText(blk.text)
+    fs:Show()
+    local h = fs:GetStringHeight()
+    if blk.stripe then
+      h = h + 10
+      fs.bg:ClearAllPoints()
+      fs.bg:SetPoint("TOPLEFT", detail, "TOPLEFT", 0, -y)
+      fs.bg:SetSize(width, h)
+      fs.bg:SetColorTexture(1, 1, 1, blk.stripe)
+      fs.bg:Show()
+    else
+      fs.bg:Hide()
+    end
+    y = y + h
+  end
+  for i = #blocks + 1, #infoTexts do
+    infoTexts[i]:Hide()
+    infoTexts[i].bg:Hide()
+  end
+  return y
+end
+
 local function SetButtons(on)
   for _, b in ipairs({ page.postAll, page.postRW, page.addLine, page.resetBoss }) do
     if on then b:Enable() else b:Disable() end
@@ -413,6 +499,7 @@ RenderDetail = function()
     titleFS:SetText("Raid tactics")
     subFS:SetText("Pick a boss on the left.")
     for _, f in ipairs(lineFrames) do f:Hide() end
+    RenderInfo(nil, 0, detail:GetWidth())
     emptyFS:Show()
     SetButtons(false)
     return
@@ -421,7 +508,10 @@ RenderDetail = function()
   SetButtons(true)
   local lines = R.Lines(boss)
   titleFS:SetText(boss.name)
-  subFS:SetText(boss.raid.name .. " (" .. boss.raid.size .. " players)  ·  " .. #lines .. " lines"
+  local hp = boss.info and boss.info.health
+  if hp and not hp:match("^about [%d,]+$") then hp = nil end
+  subFS:SetText(boss.raid.name .. " (" .. boss.raid.size .. " players)"
+    .. (hp and ("  ·  " .. hp .. " health") or "") .. "  ·  " .. #lines .. " chat lines"
     .. (R.IsEdited(boss) and "  ·  |cffffd100edited|r" or ""))
   if R.IsEdited(boss) then page.resetBoss:Enable() else page.resetBoss:Disable() end
   local y = 0
@@ -442,6 +532,8 @@ RenderDetail = function()
     y = y + h + 4
   end
   for i = #lines + 1, #lineFrames do lineFrames[i]:Hide() end
+  y = RenderInfo(boss, y, width)
+  detail:SetHeight(math.max(1, y + 12))
 end
 
 -- Build the tab page inside the journal window.
@@ -449,7 +541,7 @@ function R.BuildPage(parent)
   page = CreateFrame("Frame", nil, parent)
   page:SetAllPoints()
   page:Hide()
-  rows, lineFrames = {}, {}
+  rows, lineFrames, infoTexts = {}, {}, {}
 
   local listBg = page:CreateTexture(nil, "BACKGROUND")
   listBg:SetColorTexture(0, 0, 0, 0.25)
@@ -509,7 +601,8 @@ function R.BuildPage(parent)
   emptyFS:SetWidth(detail:GetWidth() - 8)
   emptyFS:SetText("Short tactics for the WoW Forever raids, written to be pasted in raid chat before the pull. "
     .. "Each line fits one chat message. Based on the first kills (December 2026); fights may change with tuning. "
-    .. "Edit, add, move or remove lines as you like; Reset boss brings back the built-in lines.")
+    .. "Edit, add, move or remove lines as you like; Reset boss brings back the built-in lines. "
+    .. "Below the lines each boss shows its health, every known ability with what to do, and what to bring.")
 
   page:SetScript("OnShow", function()
     selected = EncounterBoss() or selected

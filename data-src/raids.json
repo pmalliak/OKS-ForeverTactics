@@ -9,7 +9,9 @@
         {
           "key": "onyxia",
           "name": "Onyxia",
-          "match": ["Onyxia"],
+          "match": [
+            "Onyxia"
+          ],
           "lines": [
             "ONYXIA: tank pulls first and turns her to the north wall. Everyone at her SIDES, never head (breath) or tail (sweep). Hits much harder than Classic: breath ~6k, fireball ~3k.",
             "P1 (to 65%): DPS slow until the tank has threat. No fire spells, she is immune.",
@@ -28,17 +30,22 @@
         {
           "key": "chillhowl",
           "name": "Chillhowl",
-          "match": ["Chillhowl"],
+          "match": [
+            "Chillhowl"
+          ],
           "lines": [
             "CHILLHOWL: frost yeti, ~3 min fight. Frost res (aura/totem/gear/Greater Frost Prot pots). Clear the fungal adds first.",
-            "ALL: stay 5+ yd from everyone the WHOLE fight (ice spikes hit 5 yd). Dodge snow boulders. When he leaps and pulls you in, run AWAY from him, then get out of the ice patch.",
-            "TANKS: taunt swap every leap or every 3rd Rime Slam, stacks never drop (soft enrage). HEALS: keep everyone above 3k, big spike when he lands after the leap."
+            "ALL: stay 5+ yd from everyone the WHOLE fight (ice spikes hit 5 yd). Dodge snow boulders. Every 51 s he pulls everyone in: run AWAY against the pull, be 20+ yd out when he smashes, then leave the snow patch.",
+            "TANKS: swap at about 10 Bitter Cold stacks, they never drop; cooldowns past 10. HEALS: keep everyone above 3k, spikes during the pull and the smash right after."
           ]
         },
         {
           "key": "tangleclaw",
           "name": "Elder Tangleclaw",
-          "match": ["Elder Tangleclaw", "Tangleclaw"],
+          "match": [
+            "Elder Tangleclaw",
+            "Tangleclaw"
+          ],
           "lines": [
             "TANGLECLAW: furbolg shaman, drops 2 random totems. Totems take single target only, swap on spawn. Kill order: FIRE > WIND > WATER > EARTH.",
             "Water bubble on a player: break it (~5.5k hp), killing the totem does not free them. Earth adds: tank picks up. Ranged 5 yd apart (Chain Lightning).",
@@ -48,7 +55,11 @@
         {
           "key": "khalith",
           "name": "Khalith the Dreadspinner",
-          "match": ["Khalith the Dreadspinner", "Khalith", "Broodweaver Arrax"],
+          "match": [
+            "Khalith the Dreadspinner",
+            "Khalith",
+            "Broodweaver Arrax"
+          ],
           "lines": [
             "KHALITH: two spiders share health. Tank the big one (Arrax), ALL DPS on Arrax, both die together. Small one (Khalith) cannot be tanked and fixates a player.",
             "FIXATED: keep moving and keep her near Arrax. Webbed player: break the cocoon at once. HEALS: Ruinous Blight hits the whole raid ~8 times, cure the poison. Tank CD on Dreadful Pierce."
@@ -57,7 +68,9 @@
         {
           "key": "well",
           "name": "Well of Sorrow",
-          "match": ["Well of Sorrow"],
+          "match": [
+            "Well of Sorrow"
+          ],
           "lines": [
             "WELL OF SORROW: DPS race, hard enrage at ~4:00. Power Overwhelming makes spells FREE: spam your strongest, most expensive buttons all fight.",
             "ALL: spread 8+ yd (stacks hit everyone near you). Kill the Corrupted Tears. Stacks too high: step into a green fel pool. HEALS: top raid before Merciless Flood (~1.5k, every ~30 s).",
@@ -67,11 +80,65 @@
         {
           "key": "amethrax",
           "name": "Amethrax",
-          "match": ["Amethrax"],
+          "match": [
+            "Amethrax"
+          ],
           "lines": [
             "AMETHRAX: crystal giant, tank and spank on a 1 min cycle. Clear or avoid the frost giants first. Everyone behind him, out of the frontal cone.",
             "TANKS: back to the outer wall (knockback), boss faces away. Swap after each Crystal Breaker. HEALS: Geode Pulse hits the raid, arcane res helps.",
             "ALL: a huge crystal spawns every minute, walk away from it. Tank drags him to free space along the wall. Kill him before crystals fill the room."
+          ]
+        },
+        {
+          "key": "dellynar",
+          "name": "Del'lynar Songwood",
+          "match": [
+            "Del'lynar Songwood",
+            "Del'lynar",
+            "Dellynar"
+          ],
+          "lines": [
+            "DEL'LYNAR (prison wing, NOT KILLED YET, from game files): his Arcane Images cannot be damaged, ignore them. Stay 10 yd from him AND every image when he teleports, leave the arcane pools at once.",
+            "Rune on you = step 5 yd away from everyone. Arcane Orb flies at his target: soak it in turns (each soak = 30 s Arcane Vulnerability), fewer charges left = smaller raid blast.",
+            "Time Stop stuns the whole raid 12 s: be topped up. He opens a portal, unknown what comes out. Update these lines after the first kills."
+          ]
+        },
+        {
+          "key": "ravus",
+          "name": "Ravus and Darlissa",
+          "match": [
+            "Ravus and Darlissa",
+            "Ravus",
+            "Darlissa",
+            "Torment of the Sayaad"
+          ],
+          "lines": [
+            "RAVUS + DARLISSA (NOT KILLED YET, from game files): one shared health pool, damage either. Charmed players walk to their 'soulmate': each one that arrives makes that boss stronger, enrage at 7.",
+            "Stop charmed players before they reach a boss (CC, slows, body block). Expect a Shadow nova within 30 yd and an attack speed buff on the bosses. Update these lines after the first kills."
+          ]
+        },
+        {
+          "key": "sonya",
+          "name": "Sonya Darkhallow",
+          "match": [
+            "Sonya Darkhallow",
+            "Sonya",
+            "The Fallen Warden"
+          ],
+          "lines": [
+            "SONYA (final boss, NOT KILLED YET, from game files): Warden with knives and shadow. Fan of Knives bleeds everyone near her, Shadow Barrage and Shadow Wave knock back and leave Shadow Pools: never stand in them.",
+            "Enveloping Shadows: shadow on the whole raid, then knives land on one player's spot, move. Likely also traps (8 yd root), spell reflect and invulnerable spirits. Update after the first kills."
+          ]
+        },
+        {
+          "key": "umbrinoth",
+          "name": "Umbrinoth",
+          "match": [
+            "Umbrinoth"
+          ],
+          "lines": [
+            "UMBRINOTH (hidden pit lord, NOT KILLED YET, from game files): Mark of Doom kills you and everyone within 3 yd after 10 s. Move away from everyone FIRST, then get dispelled.",
+            "Mark of Chaos: walk away from the raid, an Infernal spawns where the mark ends. Nether Tear portals spew Fel Imps whose blinks explode within 10 yd: kill them. Spread for everything fel."
           ]
         }
       ]
@@ -84,7 +151,9 @@
         {
           "key": "bandalar",
           "name": "Bandalar",
-          "match": ["Bandalar"],
+          "match": [
+            "Bandalar"
+          ],
           "lines": [
             "BANDALAR: Thorns Aura hurts every melee hit, so ranged carry the damage. Nature res helps. Wait for tank aggro.",
             "TANKS: face him away (Wild Slash cone 5k+). OT grabs Treants and parks them ON the boss so we cleave them there.",
@@ -94,7 +163,9 @@
         {
           "key": "decay",
           "name": "Ancient of Decay",
-          "match": ["Ancient of Decay"],
+          "match": [
+            "Ancient of Decay"
+          ],
           "lines": [
             "ANCIENT OF DECAY: dispel race. Mycosis disease kills in ~15 s, dispel it at once (assigned dispellers, call names).",
             "INFECTED: walk to the EDGE before you get dispelled, a dispel leaves mushrooms that infect others. Never get dispelled in the melee group. Raid moves together to clean floor.",
@@ -104,7 +175,12 @@
         {
           "key": "battalion",
           "name": "Time-Lost Battalion",
-          "match": ["Time-Lost Battalion", "Vaelorian", "Basaltus the Colossus", "Astraea"],
+          "match": [
+            "Time-Lost Battalion",
+            "Vaelorian",
+            "Basaltus the Colossus",
+            "Astraea"
+          ],
           "lines": [
             "BATTALION: 3 commanders one at a time. At ~40% the next one joins, OT picks it up, push the first to 35% fast (it leaves). Then all 3 come back low, one by one. DPS check.",
             "TANKS: one per commander plus one for troops. A returning commander keeps old threat and runs to healers, be ready. HEALS: dispel Fel Kindling and other magic debuffs.",
@@ -114,7 +190,11 @@
         {
           "key": "sylvestris",
           "name": "Sylvestris Dusksong",
-          "match": ["Sylvestris Dusksong", "Sylvestris", "Stormwraith"],
+          "match": [
+            "Sylvestris Dusksong",
+            "Sylvestris",
+            "Stormwraith"
+          ],
           "lines": [
             "SYLVESTRIS: archer + hippogryph share one health pool. Hit whichever one is NOT shielded by Elune's Grace (99% less damage).",
             "DECURSE Ruination within 10 s (8-10k hit if it runs out). Move out of Rain of Arrows. Spread 10 yd (Storm Leap). TANKS: CD on Charged Shot (4 s cast, ~7.8k)."
@@ -123,7 +203,10 @@
         {
           "key": "gloomlurker",
           "name": "Old Gloomlurker",
-          "match": ["Old Gloomlurker", "Gloomlurker"],
+          "match": [
+            "Old Gloomlurker",
+            "Gloomlurker"
+          ],
           "lines": [
             "GLOOMLURKER: the adds are the fight. Each Horror damages the raid while alive and heals 10%/s near the boss: kill it AWAY from him. Call where it spawned (fog).",
             "TANKS: Mournful Blow knocks back and wipes threat, 2nd tank stays 2nd on threat and taunts at once. Bring him back to the same spot.",
@@ -133,7 +216,10 @@
         {
           "key": "gharalis",
           "name": "Gharalis the Abyssal",
-          "match": ["Gharalis the Abyssal", "Gharalis"],
+          "match": [
+            "Gharalis the Abyssal",
+            "Gharalis"
+          ],
           "lines": [
             "GHARALIS: start by bringing 3 pearls from the water to the empty stands (3 players at once, ~1 min timer). A hunter pet pulls the fish packs away.",
             "Burn the croc to 0, then the ghost Kathris comes out: ALL DPS on her. Get her to 40% and the fight ends. Croc comes back at full, pots for that phase.",
@@ -143,7 +229,10 @@
         {
           "key": "kathris",
           "name": "Kathris the Haunted",
-          "match": ["Kathris the Haunted", "Kathris"],
+          "match": [
+            "Kathris the Haunted",
+            "Kathris"
+          ],
           "lines": [
             "KATHRIS: kill every soul clone fast (AoE), NONE may reach her during Soul Tether or the raid gets stacking Malady. Soul Rip players run out the same way and stand together.",
             "INTERRUPT Shriek every time (rotation, every 10-15 s). Remove Tortured Mind curse. TANKS: swap on every Shrouding Bolt. Melee at max range during Soul Tether (fear)."
@@ -152,7 +241,10 @@
         {
           "key": "anara",
           "name": "Anara Chillwind",
-          "match": ["Anara Chillwind", "Anara"],
+          "match": [
+            "Anara Chillwind",
+            "Anara"
+          ],
           "lines": [
             "ANARA: dispel fight. MARKED: walk to the edge, call for dispel, step away from what you leave (black void = death on touch), come back.",
             "Dispel only after the marked player is out. Spread 3 yd, leave every star (Starfall). Top raid before Lunar Cascade. Kill before ~2:15 (Singularity wipes)."
@@ -161,7 +253,10 @@
         {
           "key": "minderel",
           "name": "Elder Minderel",
-          "match": ["Elder Minderel", "Minderel"],
+          "match": [
+            "Elder Minderel",
+            "Minderel"
+          ],
           "lines": [
             "MINDEREL: P1 kill the 2 huntresses one at a time (tank them apart). P2 add waves, healers save mana. P3 attack Minderel, adds keep coming.",
             "BEARS (Druid of the Claw): do NOT tank, whole raid swaps and stun-chains it to death (HoJ, Kidney, Bash...). Slow or trap it in Berserk.",
@@ -171,7 +266,10 @@
         {
           "key": "stillwind",
           "name": "Tracker Stillwind",
-          "match": ["Tracker Stillwind", "Stillwind"],
+          "match": [
+            "Tracker Stillwind",
+            "Stillwind"
+          ],
           "lines": [
             "STILLWIND: Howling Wind can blow you off the platform = dead. Walk INTO the wind while it is still light. Stay fairly close to him.",
             "ALL: get out of Multi-Shot cones, move off Freezing Arrow spots (traps stay all fight). HEALS: top up Serrated Barb targets at once (top killer).",
@@ -181,7 +279,13 @@
         {
           "key": "council",
           "name": "Council of Thorns",
-          "match": ["Council of Thorns", "Elder Sendariel", "Lady Starsong", "Baelin Ashleaf", "Mave Whisperwind"],
+          "match": [
+            "Council of Thorns",
+            "Elder Sendariel",
+            "Lady Starsong",
+            "Baelin Ashleaf",
+            "Mave Whisperwind"
+          ],
           "lines": [
             "COUNCIL: 4 druids share one health pool. 4 tanks, pull them APART. Leave Baelin (Hurricane, 40 yd) at the bottom with his tank, a few healers and hunters/mage to kite Treants.",
             "Rest of raid drags the other 3 up the ramp and kills the marked one. Switch target when it gets Barkskin. INTERRUPT Mave's Tranquility. Hunter Tranq Shot on Sendariel's enrage.",
@@ -191,7 +295,10 @@
         {
           "key": "nythus",
           "name": "Nythus the Dreambound",
-          "match": ["Nythus the Dreambound", "Nythus"],
+          "match": [
+            "Nythus the Dreambound",
+            "Nythus"
+          ],
           "lines": [
             "NYTHUS: healing race, no enrage, ends at 10%. Nature res helps a lot. More healers is fine here.",
             "ALL: spread alone or in pairs ~15 yd apart (Emerald Lightning). After each Crushing Embrace kill the 5 brambles at once, stun the one closest to finishing.",
@@ -201,7 +308,10 @@
         {
           "key": "wildking",
           "name": "The Wild King",
-          "match": ["The Wild King", "Valdrus Blackthorne"],
+          "match": [
+            "The Wild King",
+            "Valdrus Blackthorne"
+          ],
           "lines": [
             "WILD KING: Dreamfall nature damage on raid all fight, healing check. Nature res (Aspect of the Wild, totem). Save mana and CDs for P3.",
             "SPIDER: cure poison, 5 webbed players, stack and AoE/sapper the tombs. LIZARD: stay out of melee range, spread. RAVEN: Tremor + Fear Ward, tanks swap on Dire Laceration.",
