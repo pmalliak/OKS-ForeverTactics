@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.26
+- Numbers on shrunk alerts get smaller on their own (75% at half size) with a thinner outline below 80%. New per alert: Numbers Size (50-150%). The red countdown on stack alerts starts smaller (22). Number centring now slides between the two measured sizes. Target stacks need a /reload.
+
 ## 0.4.25
 - With Sounds off, the options window shows a red line with a Turn on button, and the first test sound says so in chat.
 

@@ -332,8 +332,14 @@ local function BuildPage(parent, p)
         local nyl = Text(page, "Y")
         nyl:SetPoint("TOPLEFT", 186, y - 4)
         NumStep("numY"):SetPoint("TOPLEFT", 200, y)
-        local nh = Text(page, p.kind == "stacks" and p.unit == "target" and "(on the target: /reload)" or "")
-        nh:SetPoint("TOPLEFT", 296, y - 4)
+        local nsl = Text(page, "Size")
+        nsl:SetPoint("TOPLEFT", 296, y - 4)
+        local nss = add(Stepper(page, 40, function() return cfg().numSize or 1 end,
+            function(v) cfg().numSize = (math.abs(v - 1) > 0.001) and v or nil ns.ApplyOne(p) end,
+            0.5, 1.5, 0.1, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
+        nss:SetPoint("TOPLEFT", 330, y)
+        local nh = Text(page, p.kind == "stacks" and p.unit == "target" and "(target: /reload)" or "")
+        nh:SetPoint("TOPLEFT", 430, y - 4)
         y = y - 28
     end
     if p.kind == "proc" or p.kind == "stacks" or p.kind == "spellcd" then

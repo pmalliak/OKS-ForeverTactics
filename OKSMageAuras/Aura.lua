@@ -159,7 +159,7 @@ local function Build(p)
     f.count:SetPoint("CENTER", f, "CENTER", isz / 2 - 2, -isz / 2 + 4)
     -- running out: a red countdown on the icon, in place of the timer numbers
     f.warnText = top:CreateFontString(nil, "OVERLAY")
-    f.warnText:SetFont(STANDARD_TEXT_FONT, small and 18 or 26, "THICKOUTLINE")
+    U.NumFont(f.warnText, small and 18 or 26, p)
     U.CenterText(f.warnText, f.icon, 0, p)
     f.warnText:SetTextColor(1, 0.19, 0.19)
     f.label = top:CreateFontString(nil, "OVERLAY")
@@ -354,7 +354,8 @@ function A.Apply(p)
     local ps = f:GetScale() or 1   -- offsets count in the frame's own scale; saved places are screen units
     f:SetPoint("CENTER", UIParent, "CENTER", (cfg.x or 0) / ps, (cfg.y or 0) / ps)
     f.boxText:SetText(f.name)
-    -- the numbers' own nudge (Number X / Y)
+    -- the numbers' own nudge (Number X / Y) and size
+    U.NumFont(f.warnText, p.small and 18 or 26, p)
     U.CenterText(f.warnText, f.icon, 0, p)
     if f.cd.GetCountdownFontString then
         local ok, fs = pcall(f.cd.GetCountdownFontString, f.cd)

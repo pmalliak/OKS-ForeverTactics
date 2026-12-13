@@ -164,10 +164,30 @@ function U.CenterText(fs, anchor, dy, p, game)
     -- and ~0.6 high of the middle, big ones ~1.5 left and ~2 high
     local size = 16
     if fs.GetFont then local ok, _, sz = pcall(fs.GetFont, fs) if ok and type(sz) == "number" then size = sz end end
-    local bx, by = 2.4, -0.6
-    if size >= 22 then bx, by = 1.5, -2 elseif size > 16 then bx, by = 2, -1.3 end
+    -- between the two measured sizes (15 and 26) the offset slides along
+    local k = math.max(0, math.min(1, (size - 15) / 11))
+    local bx, by = 2.4 + (1.5 - 2.4) * k, -0.6 + (-2 + 0.6) * k
     fs:SetPoint("CENTER", anchor, "CENTER", bx + ox, by + (dy or 0) + oy)
     if fs.SetJustifyH then fs:SetJustifyH("CENTER") end
     if fs.SetJustifyV then fs:SetJustifyV("MIDDLE") end
     if fs.SetWordWrap then fs:SetWordWrap(false) end
+end
+
+-- A number's font for an alert: its base size times the alert's Number size, and smaller
+-- on shrunk alerts (75% at half size or less) with a thinner outline below 80%
+function U.NumFont(fs, base, p)
+    if not fs then return end
+    local mul, outline = 1, "THICKOUTLINE"
+    if p and ns.Cfg then
+        local c = ns.Cfg(p.key)
+        local sc = math.max(0.3, math.min(3, ((ns.db and ns.db.scale) or 1) * (c.scale or 1)))
+        if sc < 1 then mul = 0.75 + 0.25 * math.max(0, math.min(1, (sc - 0.5) / 0.5)) end
+        if sc < 0.8 then outline = "OUTLINE" end
+        mul = mul * (c.numSize or 1)
+    end
+    local size = math.max(6, math.floor(base * mul + 0.5))
+    if fs.omaSize ~= size or fs.omaOutline ~= outline then
+        fs.omaSize, fs.omaOutline = size, outline
+        fs:SetFont(STANDARD_TEXT_FONT, size, outline)
+    end
 end

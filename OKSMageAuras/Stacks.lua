@@ -120,7 +120,7 @@ local function BaseArt(c, p, w)
     top:SetFrameLevel(c.cd:GetFrameLevel() + 2)
     c.top = top
     c.time = top:CreateFontString(nil, "OVERLAY")
-    c.time:SetFont(STANDARD_TEXT_FONT, 15, "THICKOUTLINE")
+    U.NumFont(c.time, 15, p)
     U.CenterText(c.time, c.icon, 0, p)
     c.label = top:CreateFontString(nil, "OVERLAY")
     c.label:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
@@ -152,7 +152,7 @@ local function WarnArt(c, p, icon)
     c.warnRing:SetPoint("CENTER", c, "CENTER", 0, 10)
     c.warnRing:SetVertexColor(RED[1], RED[2], RED[3])
     c.warnText = c:CreateFontString(nil, "OVERLAY")
-    c.warnText:SetFont(STANDARD_TEXT_FONT, 26, "THICKOUTLINE")
+    U.NumFont(c.warnText, 22, p)
     U.CenterText(c.warnText, icon or c, icon and 0 or 10, p)   -- on the icon, in place of the time
     c.warnText:SetTextColor(RED[1], RED[2], RED[3])
     c.warnLoops = { Loop(c.warnRing, "alpha", 0.15, 1, 0.4) }
@@ -356,8 +356,8 @@ function St.Apply(p)
     f:ClearAllPoints()
     local ps = f:GetScale() or 1   -- offsets count in the frame's own scale; saved places are screen units
     f:SetPoint("CENTER", UIParent, "CENTER", (cfg.x or 0) / ps, (cfg.y or 0) / ps)
-    U.CenterText(f.time, f.icon, 0, p)
-    U.CenterText(f.warn.warnText, f.icon, 0, p)
+    U.NumFont(f.time, 15, p); U.CenterText(f.time, f.icon, 0, p)
+    U.NumFont(f.warn.warnText, 22, p); U.CenterText(f.warn.warnText, f.icon, 0, p)
     f:EnableMouse(ns.unlocked and true or false)
     f.box:SetShown(ns.unlocked and true or false)
     f.boxText:SetShown(ns.unlocked and true or false)
@@ -489,7 +489,7 @@ local function BuildGame(p)
             holder:SetAllPoints()
             holder:SetFrameLevel(content:GetFrameLevel() + 20)
             content.warnText = holder:CreateFontString(nil, "OVERLAY")
-            content.warnText:SetFont(STANDARD_TEXT_FONT, 26, "THICKOUTLINE")
+            U.NumFont(content.warnText, 22, p)
             U.CenterText(content.warnText, content.icon or content, not content.icon and 10 or 0, p, true)
             local curve = Curve(ns.WarnAt(p), { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 0 })
             if not (curve and pcall(btn.SetDurationText, btn, content.warnText, DurationOptions(curve))) then
@@ -901,7 +901,7 @@ local function BuildCd(p)
     top:SetFrameLevel(f.cd:GetFrameLevel() + 2)
     f.top = top
     f.time = top:CreateFontString(nil, "OVERLAY")
-    f.time:SetFont(STANDARD_TEXT_FONT, 16, "THICKOUTLINE")
+    U.NumFont(f.time, 16, p)
     U.CenterText(f.time, f.icon, 0, p)
     f.label = top:CreateFontString(nil, "OVERLAY")
     f.label:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
@@ -959,7 +959,7 @@ function St.ApplyCd(p)
     f:ClearAllPoints()
     local ps = f:GetScale() or 1   -- offsets count in the frame's own scale; saved places are screen units
     f:SetPoint("CENTER", UIParent, "CENTER", (cfg.x or 0) / ps, (cfg.y or 0) / ps)
-    U.CenterText(f.time, f.icon, 0, p)
+    f.timeSize = nil; U.NumFont(f.time, 16, p); U.CenterText(f.time, f.icon, 0, p)
     f:EnableMouse(ns.unlocked and true or false)
     f.box:SetShown(ns.unlocked and true or false)
     f.boxText:SetShown(ns.unlocked and true or false)
@@ -1008,7 +1008,7 @@ local function CdNumber(f, p, left, soon)
     local show = left and left > 0 and (ns.Opt(p.key, "timers") or (soon and ns.Opt(p.key, "bigCountdown")))
     f.time:SetText(show and ("%d"):format(math.ceil(left)) or "")
     local size = soon and 22 or 16
-    if f.timeSize ~= size then f.timeSize = size f.time:SetFont(STANDARD_TEXT_FONT, size, "THICKOUTLINE") U.CenterText(f.time, f.icon, 0, p) end
+    if f.timeSize ~= size then f.timeSize = size U.NumFont(f.time, size, p) U.CenterText(f.time, f.icon, 0, p) end
     if soon then local c = St.SoonColor(p) f.time:SetTextColor(c[1], c[2], c[3]) else f.time:SetTextColor(1, 1, 1) end
 end
 St.Flag = Flag
