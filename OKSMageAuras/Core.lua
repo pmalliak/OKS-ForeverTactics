@@ -138,9 +138,15 @@ end
 -- the stack alerts draw their icon 10 px up, with the time and dots below it
 function ns.VisOff(k, axis)
     local p = ns.PROC_BY[k]
-    if axis ~= "y" or not p or p.kind ~= "stacks" then return 0 end
+    if axis ~= "y" or not p or not (p.kind == "stacks" or (p.pips and p.maxStacks)) then return 0 end
     local cfg = ns.Cfg(k)
-    return 10 * U.Clamp((ns.db.scale or 1) * (cfg.scale or 1), 0.3, 3)
+    local sc = U.Clamp((ns.db.scale or 1) * (cfg.scale or 1), 0.3, 3)
+    -- dots only: the dots are all you see, so line up by their row (Move shows full stacks)
+    if p.maxStacks and ns.Fx(p, p.maxStacks).style == "dots" then
+        return (p.kind == "stacks" and -36 or -41) * sc
+    end
+    if p.kind ~= "stacks" then return 0 end
+    return 10 * sc
 end
 
 -- The nearest line within reach: the centre, the other alerts' middles, the grid.

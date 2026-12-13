@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.17
+- Dots-only alerts snap by their row of dots, not by the hidden icon.
+
 ## 0.4.16
 - Moving: the alert jumps onto a line while you drag, so where the line turns green is where it stays. Stack alerts line up by their icon's middle.
 - A drag ends by itself when you lock, the alert hides or a fight starts.
