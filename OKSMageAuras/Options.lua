@@ -384,6 +384,12 @@ local function BuildPage(parent, p)
             0.1, 1, 0.1, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
         bs:SetPoint("TOPLEFT", 130, y)
         Tip(bs, "How bright the rings, glow and embers are (the icon, texts and dots stay clear). Fire starts at 60%.")
+        local el = Text(page, "Screen glow")
+        el:SetPoint("TOPLEFT", 250, y - 4)
+        local es = add(Stepper(page, 46, function() return ns.EdgeBright(p) end, function(v) cfg().edgeBright = v end,
+            0.1, 1, 0.1, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
+        es:SetPoint("TOPLEFT", 330, y)
+        Tip(es, "How strong the screen edge glow is, apart from Brightness. Fire starts at 60%.")
         y = y - 28
     end
 
@@ -404,7 +410,7 @@ local function BuildPage(parent, p)
     -- Per stack
     if p.maxStacks then
         Head("Each stack")
-        local cols = { { "Show", 52 }, { "Sound when reached", 150 }, { "Glow", 262 }, { "Colour", 292 }, { "Rings", 330 }, { "Icon", 412 } }
+        local cols = { { "Show", 52 }, { "Sound when reached", 150 }, { "Screen", 252 }, { "Colour", 292 }, { "Rings", 330 }, { "Icon", 412 } }
         for _, c in ipairs(cols) do
             local t = Text(page, c[1], "GameFontDisableSmall")
             t:SetPoint("TOPLEFT", c[2], y)
@@ -427,13 +433,13 @@ local function BuildPage(parent, p)
                 ns.SetFx(key, n, "hide", v == "hidden" or nil)
                 ns.SetFx(key, n, "style", v ~= "hidden" and v or nil)
             end))
-            Tip(sh, "Full: everything moves. Calm: the art stands still. Dots only: just the stack dots. Hidden: nothing on screen (sounds still play).")
+            Tip(sh, "Full: everything moves. Calm: the art stands still. Dots only: just the stack dots. Hidden: nothing on the alert (sounds and the screen glow still work).")
             sh:SetPoint("TOPLEFT", 50, y)
             local sb = add(SoundButton(page, 108, function() return ns.Fx(p, n).sound or "none" end,
                 function(v) ns.SetFx(key, n, "sound", v) end, p))
             sb:SetPoint("TOPLEFT", 148, y)
             local gl = add(Check(page, "", function() return ns.Fx(p, n).glow end,
-                function(v) ns.SetFx(key, n, "glow", v) end, "The screen edges glow in this stack's colour while you are at it."))
+                function(v) ns.SetFx(key, n, "glow", v) end, "Screen glow: the edges of your screen glow in this stack's colour while you are at it. Works with the icon hidden too."))
             gl:SetPoint("TOPLEFT", 260, y)
             local cs = add(Swatch(page, function() return ns.ColorOf(p, n) end,
                 function(c) ns.SetFx(key, n, "color", c) apply() end,

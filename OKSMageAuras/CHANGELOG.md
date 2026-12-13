@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.31
+- The per-stack Glow column is now called Screen (it is the screen edge glow, and works with the icon hidden). New Screen glow strength per alert, apart from Brightness (fire starts at 60%).
+
 ## 0.4.30
 - While active: in a fight a hidden buff no longer counts as gone (the Cooldown Manager and Arcane Power's cast timer still get their turn); the normal look always comes back after a test, a spec change or hiding; the Cooldown Manager icon is also matched by the spell.
 

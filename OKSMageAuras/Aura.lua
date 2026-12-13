@@ -590,7 +590,7 @@ end
 function A.Edge(p, on, n)
     local o = owners[p.key]
     if on then
-        local c0, k = ns.ColorOf(p, n), ns.Bright(p)
+        local c0, k = ns.ColorOf(p, n), ns.EdgeBright(p)
         local c = { c0[1] * k, c0[2] * k, c0[3] * k }
         if not o then
             order = order + 1
