@@ -332,7 +332,8 @@ local function BuildPage(parent, p)
                 return { { "default", "Default" }, { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" }, { "none", "None" } }
             end, function() return cfg().look or "default" end, function(v) cfg().look = v ~= "default" and v or nil ns.Tick() page.Refresh() end))
             rd:SetPoint("TOPLEFT", 282, y)
-            Tip(rd, "The rings for the whole alert. None: only the icon and the dots. Each stack can still pick its own below.")
+            Tip(rd, "The rings for the whole alert. None: only the icon and the dots. Each stack can still pick its own below." ..
+                (p.unit == "target" and " In combat the game draws this one: only this whole-alert choice counts there, and a change needs a /reload." or ""))
             local stl = Text(page, "Style")
             stl:SetPoint("TOPLEFT", 376, y - 4)
             local sd = add(Dropdown(page, 92, function()
@@ -341,7 +342,8 @@ local function BuildPage(parent, p)
                 return t
             end, function() return cfg().style or "full" end, function(v) cfg().style = v ~= "full" and v or nil ns.Tick() page.Refresh() end))
             sd:SetPoint("TOPLEFT", 414, y)
-            Tip(sd, "Full: everything moves. Calm: the art stands still. Dots only: just the stack dots (for Scorch and Winter's Chill in combat it needs a /reload). Each stack can still pick its own below.")
+            Tip(sd, "Full: everything moves. Calm: the art stands still. Dots only: just the stack dots. Each stack can still pick its own below." ..
+                (p.unit == "target" and " In combat the game draws this one: only this whole-alert choice counts there, and a change needs a /reload." or ""))
         end
         y = y - 28
     end

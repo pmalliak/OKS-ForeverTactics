@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.9
+- Game-drawn Scorch and Winter's Chill also follow the whole-alert Rings (including None) and Calm (after a /reload).
+- Rings None also hides the full-stack ring and the warning ring.
+
 ## 0.4.8
 - Style "Dots only" for the whole alert also works on the game-drawn Scorch and Winter's Chill (after a /reload): only the dots and the time, no emblem and no full-stack art.
 - Dots only also hides the timer ring, the label, the warning ring and the full-stack burst.

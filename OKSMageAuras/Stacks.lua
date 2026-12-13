@@ -328,7 +328,8 @@ local function Render(p, f, st, now)
     end
     local dots = style == "dots"
     f.cd:SetAlpha(dots and 0 or 1)
-    f.warn.warnRing:SetShown(not dots)
+    f.warn.warnRing:SetShown(not dots and fx.look ~= "none")
+    f.max.maxRing:SetShown(fx.look ~= "none")
     f.label:SetText((not dots and ns.Opt(p.key, "labels")) and (st.label or p.label) or "")
 end
 
@@ -435,7 +436,12 @@ local function BuildGame(p)
     -- base: emblem, empty dots, real time left (red near the end), sweeping ring
     AddSlot(p, g, "base", first, p.maxStacks, function(content, btn)
         BaseArt(content, p)
-        if ns.Cfg(p.key).style == "dots" then
+        local own = ns.Fx(p, 0)
+        if own.look == "none" then content.ring:Hide()
+        elseif own.look then content.ring:SetTexture(MEDIA .. (A.LOOKS[own.look] or A.LOOKS.arcane).outer) end
+        if own.style == "calm" then
+            -- stands still
+        elseif ns.Cfg(p.key).style == "dots" then
             -- dots only: no emblem, just the empty dots and the time
             content.ring:Hide(); content.glow:Hide(); content.icon:Hide(); content.iconRing:Hide()
             content.label:Hide(); content.cd:SetAlpha(0)
@@ -457,7 +463,10 @@ local function BuildGame(p)
     if ns.Cfg(p.key).style ~= "dots" then AddSlot(p, g, "max", p.maxStacks, p.maxStacks, function(content)
         content.fxN = p.maxStacks
         MaxArt(content, p)
-        PlayAll(content.maxLoops)
+        local own = ns.Fx(p, 0)
+        if own.look == "none" then content.maxRing:Hide()
+        elseif own.look then content.maxRing:SetTexture(MEDIA .. (A.LOOKS[own.look] or A.LOOKS.arcane).inner) end
+        if own.style ~= "calm" then PlayAll(content.maxLoops) end
     end) end
     -- running out: a big red countdown that is invisible until the last `warn` sec
     if ns.WarnAt(p) > 0 and ns.Opt(p.key, "bigCountdown") then
