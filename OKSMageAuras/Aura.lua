@@ -343,7 +343,8 @@ function A.Apply(p)
     f.cd:SetFrameLevel(f.body:GetFrameLevel() + 1)
     f:SetScale(U.Clamp((ns.db.scale or 1) * (cfg.scale or 1), 0.3, 3))
     f:ClearAllPoints()
-    f:SetPoint("CENTER", UIParent, "CENTER", cfg.x or 0, cfg.y or 0)
+    local ps = f:GetScale() or 1   -- offsets count in the frame's own scale; saved places are screen units
+    f:SetPoint("CENTER", UIParent, "CENTER", (cfg.x or 0) / ps, (cfg.y or 0) / ps)
     f.boxText:SetText(f.name)
 end
 

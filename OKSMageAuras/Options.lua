@@ -280,7 +280,7 @@ local function BuildPage(parent, p)
         if ns.unlocked and ns.moveOnly == key then ns.SetUnlocked(false) else ns.SetUnlocked(true, key) end
         page.Refresh()
     end)
-    Tip(mv, "Shows only this alert so you can drag it. Click again (Lock) when done. The X and Y buttons nudge it.")
+    Tip(mv, "Shows only this alert so you can drag it. Click again (Lock) when done. The X and Y buttons nudge it. To line it up with the others, use Move in General, which shows them all.")
     y = y - 28
 
     local sizeL = Text(page, "Size")

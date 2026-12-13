@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.14
+- Alerts not at 100% size no longer jump after you drop them (places are now kept in screen units). An alert you had resized may sit a little off once; drag it back.
+- Snapping also catches the mirrored spot of another alert (left / right pairs).
+
 ## 0.4.13
 - Moving alerts: a faint grid with the centre lines shows while Move is on, and alerts snap to the screen centre, to the other alerts' lines and to the grid. Green guide lines show while you drag. Hold Shift to place freely. Both can be switched off in General.
 - Arcane Blast casts are counted only from the spell you cast (not its debuff ID).

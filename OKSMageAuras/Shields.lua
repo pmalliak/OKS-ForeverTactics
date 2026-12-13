@@ -206,7 +206,8 @@ function Sh.Apply(d)
     f.amount:SetTextColor(c[1] + (1 - c[1]) * 0.75, c[2] + (1 - c[2]) * 0.75, c[3] + (1 - c[3]) * 0.75)
     f:SetScale(U.Clamp((ns.db.scale or 1) * (cfg.scale or 1), 0.3, 3))
     f:ClearAllPoints()
-    f:SetPoint("CENTER", UIParent, "CENTER", cfg.x or 0, cfg.y or 0)
+    local ps = f:GetScale() or 1   -- offsets count in the frame's own scale; saved places are screen units
+    f:SetPoint("CENTER", UIParent, "CENTER", (cfg.x or 0) / ps, (cfg.y or 0) / ps)
     f:EnableMouse(ns.unlocked and true or false)
     f.box:SetShown(ns.unlocked and true or false)
 end
