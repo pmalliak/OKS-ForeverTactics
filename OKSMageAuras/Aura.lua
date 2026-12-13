@@ -152,6 +152,11 @@ local function Build(p)
     f.count = top:CreateFontString(nil, "OVERLAY")
     f.count:SetFont(STANDARD_TEXT_FONT, small and 16 or 26, "THICKOUTLINE")
     f.count:SetPoint("CENTER", f, "CENTER", isz / 2 - 2, -isz / 2 + 4)
+    -- running out: a red countdown on the icon, in place of the timer numbers
+    f.warnText = top:CreateFontString(nil, "OVERLAY")
+    f.warnText:SetFont(STANDARD_TEXT_FONT, small and 18 or 26, "THICKOUTLINE")
+    f.warnText:SetPoint("CENTER", f, "CENTER", 0, 0)
+    f.warnText:SetTextColor(1, 0.19, 0.19)
     f.label = top:CreateFontString(nil, "OVERLAY")
     f.label:SetFont(STANDARD_TEXT_FONT, small and 11 or 15, "OUTLINE")
     f.label:SetPoint("TOP", f, "BOTTOM", 0, small and 8 or 14)
@@ -447,8 +452,6 @@ function A.Show(p, state)
     -- label (running out: the seconds left, in red)
     if dots then
         f.label:SetText("")
-    elseif state.warnLeft then
-        f.label:SetText(("|cffff3030%d|r"):format(math.ceil(state.warnLeft)))
     elseif ns.Opt(p.key, "labels") then
         f.label:SetText(state.label or "")
     else
@@ -462,6 +465,13 @@ function A.Show(p, state)
     end
     -- timer
     local t = state.timer
+    if state.warnLeft and not dots then
+        f.warnText:SetText(("%d"):format(math.ceil(state.warnLeft)))
+        f.cd:SetHideCountdownNumbers(true)
+    else
+        f.warnText:SetText("")
+        f.cd:SetHideCountdownNumbers(not ns.Opt(p.key, "timerNumbers"))
+    end
     if ns.Opt(p.key, "timers") and t then
         if t.durationObject ~= nil and f.cd.SetCooldownFromDurationObject then
             if f.timerKey ~= t.durationObject then

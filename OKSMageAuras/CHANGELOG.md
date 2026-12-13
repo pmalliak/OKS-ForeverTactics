@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.11
+- Running out: the red countdown now sits centred on the icon and takes the place of the normal time (stacks, game-drawn stacks and procs), instead of a second number beside it.
+
 ## 0.4.10
 - Animation speed can go to 0 ("static"): rings, glow, embers, flashes and blinks stand still.
 - New sounds from the game: Proc alert and Ready check.

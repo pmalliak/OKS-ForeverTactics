@@ -152,8 +152,8 @@ local function WarnArt(c)
     c.warnRing:SetPoint("CENTER", c, "CENTER", 0, 10)
     c.warnRing:SetVertexColor(RED[1], RED[2], RED[3])
     c.warnText = c:CreateFontString(nil, "OVERLAY")
-    c.warnText:SetFont(STANDARD_TEXT_FONT, 30, "THICKOUTLINE")
-    c.warnText:SetPoint("LEFT", c, "CENTER", 34, 10)
+    c.warnText:SetFont(STANDARD_TEXT_FONT, 24, "THICKOUTLINE")
+    c.warnText:SetPoint("CENTER", c, "CENTER", 0, 10)   -- on the icon, in place of the time
     c.warnText:SetTextColor(RED[1], RED[2], RED[3])
     c.warnLoops = { Loop(c.warnRing, "alpha", 0.15, 1, 0.4) }
 end
@@ -323,6 +323,7 @@ local function Render(p, f, st, now)
     local warn = left and wa > 0 and left <= wa and left > 0 and ns.Opt(p.key, "bigCountdown")
     if warn then
         f.warn.warnText:SetText(("%d"):format(math.ceil(left)))
+        f.time:SetText("")   -- the red countdown takes the time's place
         if not f.warn:IsShown() then f.warn:Show() end
         if ns.Static(p) then StopAll(f.warn.warnLoops) else PlayAll(f.warn.warnLoops) end
     elseif f.warn:IsShown() then
@@ -452,7 +453,9 @@ local function BuildGame(p)
             PlayAll(content.loops)
         end
         pcall(btn.SetDurationCooldown, btn, content.cd)
-        local curve = Curve(ns.WarnAt(p), { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 1 })
+        -- near the end the big red countdown takes over the same spot, so this one fades out
+        local big = ns.WarnAt(p) > 0 and ns.Opt(p.key, "bigCountdown")
+        local curve = Curve(ns.WarnAt(p), big and { 1, 1, 1, 0 } or { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 1 })
         if not pcall(btn.SetDurationText, btn, content.time, DurationOptions(curve)) then
             pcall(btn.SetDurationText, btn, content.time)
         end
@@ -475,8 +478,8 @@ local function BuildGame(p)
     if ns.WarnAt(p) > 0 and ns.Opt(p.key, "bigCountdown") then
         AddSlot(p, g, "warn", first, p.maxStacks, function(content, btn)
             content.warnText = content:CreateFontString(nil, "OVERLAY")
-            content.warnText:SetFont(STANDARD_TEXT_FONT, 30, "THICKOUTLINE")
-            content.warnText:SetPoint("LEFT", content, "CENTER", 34, 10)
+            content.warnText:SetFont(STANDARD_TEXT_FONT, 24, "THICKOUTLINE")
+            content.warnText:SetPoint("CENTER", content, "CENTER", 0, 10)
             local curve = Curve(ns.WarnAt(p), { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 0 })
             if not (curve and pcall(btn.SetDurationText, btn, content.warnText, DurationOptions(curve))) then
                 content.warnText:Hide()
