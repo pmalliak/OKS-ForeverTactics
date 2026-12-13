@@ -377,15 +377,34 @@ local function ShowFake(p)
 end
 ns.ShowFake = ShowFake
 
+-- One part failing (an unexpected secret in combat, say) must not stop the others:
+-- each runs protected, and its first error is printed once
+local reported = {}
+local function Safe(name, fn, ...)
+    local ok, err = pcall(fn, ...)
+    if not ok and not reported[name] then
+        reported[name] = true
+        U.Print("|cffff6060error in %s|r (other alerts keep working): %s", name, tostring(err))
+    end
+end
+
+local function Eval(p, now, inCombat)
+    if p.kind == "cooldown" then EvalCooldown(p, now, inCombat)
+    elseif p.kind == "reminder" then EvalReminder(p, now, inCombat)
+    elseif p.kind == "stacks" then St.Eval(p, now, inCombat)
+    elseif p.kind == "spellcd" then St.EvalCd(p, now, inCombat)
+    else EvalProc(p, now, inCombat) end
+end
+
 local function Tick()
     if not ns.db or not ns.isMage then return end
     local now = GetTime()
-    ns.Shields.Tick(now, U.InCombat())
+    Safe("shields", ns.Shields.Tick, now, U.InCombat())
     if ns.unlocked or (ns.testUntil and now < ns.testUntil) then
         for _, p in ipairs(ns.PROCS) do
             local show
             if ns.testOnly and not ns.unlocked then show = ns.testOnly == p.key else show = ns.Cfg(p.key).enabled end
-            if show then ShowFake(p) else ns.HideOne(p, true) A.Edge(p, false) end
+            if show then Safe(p.key, ShowFake, p) else ns.HideOne(p, true) A.Edge(p, false) end
         end
         return
     elseif ns.testUntil then
@@ -397,11 +416,7 @@ local function Tick()
     local inCombat = U.InCombat()
     for _, p in ipairs(ns.PROCS) do
         if ns.Cfg(p.key).enabled and ns.Specced(p) then
-            if p.kind == "cooldown" then EvalCooldown(p, now, inCombat)
-            elseif p.kind == "reminder" then EvalReminder(p, now, inCombat)
-            elseif p.kind == "stacks" then St.Eval(p, now, inCombat)
-            elseif p.kind == "spellcd" then St.EvalCd(p, now, inCombat)
-            else EvalProc(p, now, inCombat) end
+            Safe(p.key, Eval, p, now, inCombat)
         elseif M(p).active or p.kind == "stacks" or p.kind == "spellcd" then
             M(p).active = false
             ns.HideOne(p, true)

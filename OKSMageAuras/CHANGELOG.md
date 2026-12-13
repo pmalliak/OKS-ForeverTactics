@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+- Shields in combat: no longer compare a hidden (secret) absorb amount, which could stop the addon on Forever.
+- Each alert and the shields now run protected: if one fails, the others keep working and the error is printed once in chat.
+- "Copy display settings to all alerts" also copies the settings you never changed on that page.
+
 ## 0.4.0
 - New /oma window: every alert and shield has its own page (list on the left). The old general switches (labels, time left, wings, estimate, countdown, game drawing, out of combat, Follow my talents) are now per alert, with "Copy display settings to all alerts". General keeps sound on/off, minimap, size of all, Test all, Move, Reset.
 - Colour per alert (click the square, right click for the default) and per stack.

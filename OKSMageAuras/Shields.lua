@@ -365,8 +365,8 @@ function Sh.Tick(now, inCombat)
             else
                 s.missingOn = nil
                 -- the game's total absorb: given to the newest of the shields it counts
-                if amount == nil and d.total and newest == d.key then amount = TotalAbsorbs() end
-                if amount ~= nil then
+                if not U.Has(amount) and d.total and newest == d.key then amount = TotalAbsorbs() end
+                if U.Has(amount) then
                     local secret = U.IsSecret(amount)
                     if not secret and amount <= 0 and not inCombat then
                         s.active = false
@@ -374,8 +374,8 @@ function Sh.Tick(now, inCombat)
                     else
                         -- the arc's top: the shield as it was cast
                         if s.captureUntil and now < s.captureUntil then s.full = amount end
-                        if not secret and (s.full == nil or (not U.IsSecret(s.full) and amount > s.full)) then s.full = amount end
-                        if s.full == nil then s.full = amount end
+                        if not secret and (not U.Has(s.full) or (not U.IsSecret(s.full) and amount > s.full)) then s.full = amount end
+                        if not U.Has(s.full) then s.full = amount end
                         SetAmount(f, s.full, amount, secret)
                         Show(d, f)
                     end

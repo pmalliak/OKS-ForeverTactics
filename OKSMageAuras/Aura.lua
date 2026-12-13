@@ -346,11 +346,11 @@ function A.Show(p, state)
         StartLoops(f)
     end
     -- a stack's own colour
-    local sn = (state.count == nil) and state.stacks or nil
+    local sn = (not U.Has(state.count)) and state.stacks or nil
     if f.tintN ~= sn then Tint(f, p, sn) end
     -- stack dots: only from a plain number
     if f.pips then
-        local n = (state.count == nil and state.stacks) or nil
+        local n = (not U.Has(state.count) and state.stacks) or nil
         for i, d in ipairs(f.pips) do
             d.bg:SetShown(n ~= nil)
             d.lit:SetShown(n ~= nil and i <= n)
@@ -358,7 +358,7 @@ function A.Show(p, state)
         if n ~= nil then state = setmetatable({ stacks = 1 }, { __index = state }) end
     end
     -- stacks
-    if state.count ~= nil and U.IsSecret(state.count) then
+    if U.IsSecret(state.count) then
         pcall(f.count.SetText, f.count, state.count)
     elseif state.stacks and state.stacks > 1 then
         f.count:SetText(state.stacks)

@@ -347,7 +347,11 @@ local function BuildPage(parent, p)
         for _, q in ipairs(ns.PROCS) do
             if q.key ~= key then
                 local o = ns.Cfg(q.key)
-                for _, name in ipairs(COPY) do if c[name] ~= nil then o[name] = c[name] end end
+                for _, name in ipairs(COPY) do
+                    local v = c[name]
+                    if v == nil then v = ns.db[name] end
+                    if v ~= nil then o[name] = v end
+                end
             end
         end
         ns.ApplyAll()

@@ -15,9 +15,16 @@ function U.IsSecret(v)
     return ok and r == true
 end
 
+-- Is there a value (a secret counts)? Checks for a secret first: on Forever even
+-- comparing a secret with nil can be an error
+function U.Has(v)
+    if U.IsSecret(v) then return true end
+    return v ~= nil
+end
+
 -- v when it is a plain value of the wanted Lua type, else nil
 local function plain(v, want)
-    if v == nil or U.IsSecret(v) then return nil end
+    if U.IsSecret(v) or v == nil then return nil end
     if want and type(v) ~= want then return nil end
     return v
 end
