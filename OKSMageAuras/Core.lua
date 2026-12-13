@@ -60,7 +60,7 @@ local function Voice()
     if want ~= nil then for _, v in ipairs(vs) do if v.voiceID == want then return want end end end
     if C_TTSSettings and C_TTSSettings.GetVoiceOptionID and Enum and Enum.TtsVoiceType then
         local ok, id = pcall(C_TTSSettings.GetVoiceOptionID, Enum.TtsVoiceType.Standard)
-        if ok and type(id) == "number" then return id end
+        if ok and type(id) == "number" then for _, v in ipairs(vs) do if v.voiceID == id then return id end end end
     end
     return vs[1].voiceID
 end
@@ -87,8 +87,26 @@ function ns.Speak(text, preview)
         local ok2, err2 = pcall(C_VoiceChat.SpeakText, voice, text, dest, rate, vol)
         if ok2 then ok = true else ns.SpeakProblem(tostring(err) .. " / " .. tostring(err2)) end
     end
-    if ok then lastSaid[text] = now end
+    if ok then lastSaid[text] = now ns.lastSpokeAt = now end
     return ok
+end
+-- the game reports how speech went; a failed line of ours gets the bell instead
+do
+    local ev = CreateFrame("Frame")
+    for _, e in ipairs({ "VOICE_CHAT_TTS_PLAYBACK_STARTED", "VOICE_CHAT_TTS_PLAYBACK_FINISHED", "VOICE_CHAT_TTS_PLAYBACK_FAILED" }) do
+        pcall(ev.RegisterEvent, ev, e)
+    end
+    ev:SetScript("OnEvent", function(_, e, ...)
+        if not ns.db then return end
+        if ns.speakWatch then U.Print("speech: %s %s", e:gsub("VOICE_CHAT_TTS_PLAYBACK_", ""):lower(), tostring((...))) end
+        if e == "VOICE_CHAT_TTS_PLAYBACK_FINISHED" then ns.speakWatch = nil end
+        if e == "VOICE_CHAT_TTS_PLAYBACK_FAILED" and ns.lastSpokeAt and GetTime() - ns.lastSpokeAt < 3 then
+            ns.lastSpokeAt = nil
+            ns.speakWatch = nil
+            ns.SpeakProblem("the game could not speak (" .. tostring((...)) .. ")")
+            ns.PlaySound("chime", true)
+        end
+    end)
 end
 function ns.SpeakProblem(why)
     ns.lastSpeakProblem = why
@@ -861,11 +879,13 @@ SlashCmdList.OKSMAGEAURAS = function(msg)
     if not ns.db then return end
     msg = (msg or ""):lower():match("^%s*(.-)%s*$")
     if not ns.isMage then U.Print("this addon is for Mages.") return end
-    if msg == "say" or msg:match("^say ") then
+    if msg == "say" or msg == "voice" or msg:match("^say ") then
         local text = msg:match("^say%s+(.+)") or "Arcane Blast"
         local vs = ns.Voices()
-        U.Print("voices: %d, picked: %s, speech: %s", #vs, tostring(ns.db.voice or "game default"),
-            (C_VoiceChat and C_VoiceChat.SpeakText) and "yes" or "no")
+        U.Print("voices: %d, picked: %s, speech: %s, Sounds switch: %s, speed %s, volume %s", #vs, tostring(ns.db.voice or "game default"),
+            (C_VoiceChat and C_VoiceChat.SpeakText) and "yes" or "no", ns.db.sound and "on" or "OFF (alerts stay silent)",
+            tostring(ns.db.voiceRate or 0), tostring(ns.db.voiceVolume or 100))
+        ns.speakWatch = true
         for _, v in ipairs(vs) do U.Print("  %s = %s", tostring(v.voiceID), tostring(v.name)) end
         told = false
         if ns.Speak(text, true) then U.Print("said: %s", text) end

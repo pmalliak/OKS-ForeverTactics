@@ -2,7 +2,7 @@
 
 ## 0.4.24
 - Fire roar remade without the bell notes: a deep boom and a longer roar (restart WoW).
-- Speech: tries the older text to speech call too, and says in chat once why it failed. /oma say [words] lists your voices and tries to speak.
+- Speech: tries the older text to speech call too, and says in chat once why it failed. /oma voice (or /oma say [words]) lists your voices, the Sounds switch, speed and volume, tries to speak and reports started / finished / failed. "Game default" falls back to the first voice when the game's choice is not in the list. A failed line plays the bell.
 
 ## 0.4.23
 - Numbers on icons use offsets measured in game: small numbers 2.4 right and 0.6 down, big ones 1.5 right and 2 down (game-drawn too). The cooldown number re-centres when it grows.
