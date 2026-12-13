@@ -19,6 +19,8 @@ ns.SOUNDS = {
     { key = "ready",  name = "Ready sparkle",  file = SOUND_DIR .. "ready.ogg" },
     { key = "tick",   name = "Tick tick",      file = SOUND_DIR .. "tick.ogg" },
     { key = "expire", name = "Running out",    file = SOUND_DIR .. "expire.ogg" },
+    { key = "procalert", name = "Proc alert (game)", kit = 23287 },
+    { key = "readycheck", name = "Ready check (game)", kit = 8960 },
     { key = "raid",   name = "Raid warning",   kit = 8959 },
     { key = "none",   name = "None" },
 }

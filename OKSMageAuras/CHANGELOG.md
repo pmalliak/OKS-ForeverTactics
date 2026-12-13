@@ -2,6 +2,7 @@
 
 ## 0.4.10
 - Animation speed can go to 0 ("static"): rings, glow, embers, flashes and blinks stand still.
+- New sounds from the game: Proc alert and Ready check.
 - Brightness per alert (10% to 100%) for the rings, glow, embers and screen glow; the icon, texts and dots stay clear. Fire alerts start at 60%.
 
 ## 0.4.9
