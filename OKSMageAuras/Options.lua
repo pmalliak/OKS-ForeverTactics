@@ -325,6 +325,24 @@ local function BuildPage(parent, p)
         local as = add(Stepper(page, 46, function() return cfg().animSpeed or 1 end, function(v) cfg().animSpeed = v ns.ApplyOne(p) end,
             0.1, 2, 0.1, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
         as:SetPoint("TOPLEFT", 130, y)
+        if p.kind ~= "spellcd" then
+            local rl = Text(page, "Rings")
+            rl:SetPoint("TOPLEFT", 240, y - 4)
+            local rd = add(Dropdown(page, 84, function()
+                return { { "default", "Default" }, { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" }, { "none", "None" } }
+            end, function() return cfg().look or "default" end, function(v) cfg().look = v ~= "default" and v or nil ns.Tick() page.Refresh() end))
+            rd:SetPoint("TOPLEFT", 282, y)
+            Tip(rd, "The rings for the whole alert. None: only the icon and the dots. Each stack can still pick its own below.")
+            local stl = Text(page, "Style")
+            stl:SetPoint("TOPLEFT", 376, y - 4)
+            local sd = add(Dropdown(page, 92, function()
+                local t = { { "full", "Full" }, { "calm", "Calm" } }
+                if p.maxStacks then t[3] = { "dots", "Dots only" } end
+                return t
+            end, function() return cfg().style or "full" end, function(v) cfg().style = v ~= "full" and v or nil ns.Tick() page.Refresh() end))
+            sd:SetPoint("TOPLEFT", 414, y)
+            Tip(sd, "Full: everything moves. Calm: the art stands still. Dots only: just the stack dots. Each stack can still pick its own below.")
+        end
         y = y - 28
     end
 
@@ -355,7 +373,7 @@ local function BuildPage(parent, p)
             return { { "full", "Full" }, { "calm", "Calm" }, { "dots", "Dots only" }, { "hidden", "Hidden" } }
         end
         local function LookItems()
-            return { { "default", "Default" }, { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" } }
+            return { { "default", "Default" }, { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" }, { "none", "None" } }
         end
         for n = 1, p.maxStacks do
             local l = Text(page, n == p.maxStacks and ("%d (full)"):format(n) or tostring(n))
@@ -366,7 +384,7 @@ local function BuildPage(parent, p)
                 return fx.style or "full"
             end, function(v)
                 ns.SetFx(key, n, "hide", v == "hidden" or nil)
-                ns.SetFx(key, n, "style", (v ~= "hidden" and v ~= "full") and v or nil)
+                ns.SetFx(key, n, "style", v ~= "hidden" and v or nil)
             end))
             Tip(sh, "Full: everything moves. Calm: the art stands still. Dots only: just the stack dots. Hidden: nothing on screen (sounds still play).")
             sh:SetPoint("TOPLEFT", 50, y)

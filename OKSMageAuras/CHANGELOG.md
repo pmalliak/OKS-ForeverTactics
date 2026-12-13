@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.7
+- Rings and Style for the whole alert (next to Animation speed): Rings can be None (only the icon and the dots), Style Full, Calm or Dots only. Each stack starts from these and can still pick its own.
+- Each stack's Rings list also has None.
+
 ## 0.4.6
 - Embers no longer start a few seconds late on a stack set to Calm or Dots only.
 

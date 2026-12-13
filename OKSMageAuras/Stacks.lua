@@ -276,12 +276,12 @@ end
 -- state: stacks, exp, dur, label
 local function Render(p, f, st, now)
     local n = st.stacks or 0
-    local fx = n > 0 and ns.Fx(p, n) or {}
+    local fx = ns.Fx(p, n)
     if fx.hide and not ns.unlocked and not st.missing then
         HideFrame(f)
         return
     end
-    local L = A.LOOKS[fx.look or p.school] or A.LOOKS.arcane
+    local L = A.LOOKS[(fx.look ~= "none" and fx.look) or p.school] or A.LOOKS.arcane
     if f.lookKey ~= L then f.lookKey = L f.ring:SetTexture(MEDIA .. L.outer) end
     f.icon:SetShown(not fx.noIcon and fx.style ~= "dots")
     f.iconRing:SetShown(not fx.noIcon and fx.style ~= "dots")
@@ -290,7 +290,12 @@ local function Render(p, f, st, now)
     if fresh or f.styleKey ~= style then
         f.styleKey = style
         f.ring:SetShown(style ~= "dots"); f.glow:SetShown(style ~= "dots")
+        f.styleLook = nil
         if style == "full" then PlayAll(f.loops) else StopAll(f.loops) f.ring:SetRotation(0) end
+    end
+    if f.styleLook ~= fx.look then
+        f.styleLook = fx.look
+        f.ring:SetShown(style ~= "dots" and fx.look ~= "none")
     end
     local tn = n > 0 and n or nil
     if f.tintN ~= tn then Tint(f, p, tn) end

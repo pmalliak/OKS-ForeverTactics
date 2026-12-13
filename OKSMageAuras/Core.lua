@@ -109,8 +109,9 @@ function ns.Fx(p, n)
     out.color = own.color
     out.hide = own.hide            -- the alert stays hidden at this stack
     out.noIcon = own.noIcon        -- the spell icon is hidden at this stack
-    out.style = own.style          -- "full" | "calm" | "dots": how much moves at this stack
-    out.look = own.look            -- "arcane" | "fire" | "frost" | "gold": the rings at this stack
+    -- (stack 0 = the alert's own settings, which every stack starts from)
+    out.style = own.style or cfg.style   -- "full" | "calm" | "dots": how much moves at this stack
+    out.look = own.look or cfg.look      -- "arcane" | "fire" | "frost" | "gold" | "none": the rings
     return out
 end
 

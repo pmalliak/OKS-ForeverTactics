@@ -384,6 +384,7 @@ end
 --           {durationObject} | nil }
 -- The rings' look (arcane runes, fire flames, frost ice, gold), per stack
 local function SetLook(f, p, look)
+    if look == "none" then return end
     look = look or p.school
     if f.lookKey == look then return end
     f.lookKey = look
@@ -396,7 +397,7 @@ function A.Show(p, state)
     local f = A.Get(p)
     -- this stack hidden (e.g. show Heating Up only at 3)
     local sn0 = (not U.Has(state.count)) and state.stacks or nil
-    local fx = sn0 and ns.Fx(p, sn0) or {}
+    local fx = ns.Fx(p, sn0 or 0)
     if fx.hide and not ns.unlocked then
         A.Hide(p)
         return false
@@ -414,6 +415,13 @@ function A.Show(p, state)
     if f.tintN ~= sn then Tint(f, p, sn) end
     SetLook(f, p, fx.look)
     SetStyle(f, p, fx.style)
+    if fx.look == "none" then
+        -- no rings: the icon (and dots) alone
+        f.outer:Hide(); f.inner:Hide()
+        if f.wingL then f.wingL:Hide(); f.wingR:Hide() end
+    elseif fx.style ~= "dots" then
+        f.outer:Show(); f.inner:Show()
+    end
     local dots = fx.style == "dots"
     f.icon:SetShown(not fx.noIcon and not dots)
     f.iconRing:SetShown(not fx.noIcon and not dots)
