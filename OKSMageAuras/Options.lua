@@ -341,7 +341,7 @@ local function BuildPage(parent, p)
                 return t
             end, function() return cfg().style or "full" end, function(v) cfg().style = v ~= "full" and v or nil ns.Tick() page.Refresh() end))
             sd:SetPoint("TOPLEFT", 414, y)
-            Tip(sd, "Full: everything moves. Calm: the art stands still. Dots only: just the stack dots. Each stack can still pick its own below.")
+            Tip(sd, "Full: everything moves. Calm: the art stands still. Dots only: just the stack dots (for Scorch and Winter's Chill in combat it needs a /reload). Each stack can still pick its own below.")
         end
         y = y - 28
     end

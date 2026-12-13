@@ -425,7 +425,7 @@ function A.Show(p, state)
     local dots = fx.style == "dots"
     f.icon:SetShown(not fx.noIcon and not dots)
     f.iconRing:SetShown(not fx.noIcon and not dots)
-    f.cd:SetShown(not dots)
+    f.cd:SetAlpha(dots and 0 or 1)   -- (SetCooldown can show it again, alpha holds)
     -- stack dots: only from a plain number
     if f.pips then
         local n = (not U.Has(state.count) and state.stacks) or nil

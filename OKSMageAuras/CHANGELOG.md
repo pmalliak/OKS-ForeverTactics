@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.8
+- Style "Dots only" for the whole alert also works on the game-drawn Scorch and Winter's Chill (after a /reload): only the dots and the time, no emblem and no full-stack art.
+- Dots only also hides the timer ring, the label, the warning ring and the full-stack burst.
+
 ## 0.4.7
 - Rings and Style for the whole alert (next to Animation speed): Rings can be None (only the icon and the dots), Style Full, Calm or Dots only. Each stack starts from these and can still pick its own.
 - Each stack's Rings list also has None.

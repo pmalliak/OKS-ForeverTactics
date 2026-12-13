@@ -63,6 +63,7 @@ function ns.Cfg(key)
     local c = db.procs[key]
     local p = ns.PROC_BY[key]
     if c.enabled == nil then c.enabled = not p.defaultOff end
+    if c.dotsOnly then c.style, c.dotsOnly = "dots", nil end   -- an earlier "Only the stack dots" tick
     if c.x == nil then c.x = p.defaults.x end
     if c.y == nil then c.y = p.defaults.y end
     if c.sound == nil then c.sound = p.sound end

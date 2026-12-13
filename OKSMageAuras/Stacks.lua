@@ -326,7 +326,10 @@ local function Render(p, f, st, now)
     elseif f.warn:IsShown() then
         f.warn:Hide(); StopAll(f.warn.warnLoops)
     end
-    f.label:SetText(ns.Opt(p.key, "labels") and (st.label or p.label) or "")
+    local dots = style == "dots"
+    f.cd:SetAlpha(dots and 0 or 1)
+    f.warn.warnRing:SetShown(not dots)
+    f.label:SetText((not dots and ns.Opt(p.key, "labels")) and (st.label or p.label) or "")
 end
 
 function St.Apply(p)
@@ -432,7 +435,13 @@ local function BuildGame(p)
     -- base: emblem, empty dots, real time left (red near the end), sweeping ring
     AddSlot(p, g, "base", first, p.maxStacks, function(content, btn)
         BaseArt(content, p)
-        PlayAll(content.loops)
+        if ns.Cfg(p.key).style == "dots" then
+            -- dots only: no emblem, just the empty dots and the time
+            content.ring:Hide(); content.glow:Hide(); content.icon:Hide(); content.iconRing:Hide()
+            content.label:Hide(); content.cd:SetAlpha(0)
+        else
+            PlayAll(content.loops)
+        end
         pcall(btn.SetDurationCooldown, btn, content.cd)
         local curve = Curve(ns.WarnAt(p), { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 1 })
         if not pcall(btn.SetDurationText, btn, content.time, DurationOptions(curve)) then
@@ -445,11 +454,11 @@ local function BuildGame(p)
         AddSlot(p, g, "pip" .. i, math.max(i, first), math.max(i, first), function(content) content.fxN = i LitArt(content, p, i) end)
     end
     -- full stacks: big glow, spinning inner ring, text, pulsing
-    AddSlot(p, g, "max", p.maxStacks, p.maxStacks, function(content)
+    if ns.Cfg(p.key).style ~= "dots" then AddSlot(p, g, "max", p.maxStacks, p.maxStacks, function(content)
         content.fxN = p.maxStacks
         MaxArt(content, p)
         PlayAll(content.maxLoops)
-    end)
+    end) end
     -- running out: a big red countdown that is invisible until the last `warn` sec
     if ns.WarnAt(p) > 0 and ns.Opt(p.key, "bigCountdown") then
         AddSlot(p, g, "warn", first, p.maxStacks, function(content, btn)
@@ -719,7 +728,7 @@ function St.Eval(p, now, inCombat)
         local fx = ns.Fx(p, n)
         if n > (c.stacks or 0) then
             if fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound) end
-            if n >= p.maxStacks and not gameDraws then f.burst.ag:Stop() f.burst.ag:Play() end
+            if n >= p.maxStacks and not gameDraws and fx.style ~= "dots" then f.burst.ag:Stop() f.burst.ag:Play() end
         end
         local left = st.exp and st.exp - now
         local wa = ns.WarnAt(p)
@@ -777,7 +786,7 @@ function St.ShowFake(p, solo)
     local fx = ns.Fx(p, n)
     if n > (z.n or 0) then
         if solo and fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound, true) end
-        if n >= p.maxStacks then f.burst.ag:Stop() f.burst.ag:Play() end
+        if n >= p.maxStacks and fx.style ~= "dots" then f.burst.ag:Stop() f.burst.ag:Play() end
     end
     z.n = n
     local warning = wa > 0 and exp - now <= wa
