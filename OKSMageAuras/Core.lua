@@ -109,6 +109,7 @@ function ns.Fx(p, n)
     out.color = own.color
     out.hide = own.hide            -- the alert stays hidden at this stack
     out.noIcon = own.noIcon        -- the spell icon is hidden at this stack
+    out.style = own.style          -- "full" | "calm" | "dots": how much moves at this stack
     out.look = own.look            -- "arcane" | "fire" | "frost" | "gold": the rings at this stack
     return out
 end
@@ -248,6 +249,9 @@ local function EvalProc(p, now, inCombat)
     end
     m.src = src
 
+    -- a short hold so one missed reading doesn't hide and pop it again
+    if active then m.seenAt = now
+    elseif m.active and m.seenAt and now - m.seenAt < 0.4 then active, stacks = true, m.stacks end
     if not active then
         if m.active then
             m.active, m.since, m.stacks, m.durObj, m.durAt = false, nil, nil, nil, nil

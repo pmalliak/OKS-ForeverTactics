@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.5
+- Nothing grows or shrinks any more: alerts fade in at their normal size, full stacks brighten and dim instead of swelling, flashes and warnings blink.
+- Each stack's Show is a dropdown: Full, Calm (art stands still), Dots only (just the dots), Hidden (sounds still play).
+- Sounds and ring looks are picked from dropdown lists (the sound plays when picked).
+- Animation speed goes down to 10% and now also works for cooldowns (Fire Blast etc.); Fire Blast's ready rings turn slower.
+- An alert no longer flickers off and on (with a new pop) when one in-combat reading is missed.
+
 ## 0.4.4
 - Game-drawn Scorch / Winter's Chill with the first stacks hidden: their dots no longer show early on their own.
 

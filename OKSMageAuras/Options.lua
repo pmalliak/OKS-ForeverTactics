@@ -56,22 +56,54 @@ local function SoundIndex(key)
     return #ns.SOUNDS
 end
 
--- A button that cycles the sounds (right click goes back) and plays the pick
-local function SoundButton(parent, w, get, set)
+-- A dropdown: click opens a list (the game's menu), the pick is ticked.
+-- items() returns { { value, text }, ... }
+local function Dropdown(parent, w, items, get, set, onPick)
     local b = Button(parent, "", w)
-    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    b.Refresh = function(self) self:SetText(ns.SOUNDS[SoundIndex(get() or "none")].name) end
-    b:SetScript("OnClick", function(self, button)
-        local n = #ns.SOUNDS
-        local i = SoundIndex(get() or "none")
-        i = (button == "RightButton") and ((i - 2) % n + 1) or (i % n + 1)
-        set(ns.SOUNDS[i].key)
-        self:Refresh()
-        ns.PlaySound(ns.SOUNDS[i].key, true)
+    local arrow = b:CreateTexture(nil, "OVERLAY")
+    arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+    arrow:SetSize(10, 10)
+    arrow:SetPoint("RIGHT", -6, 0)
+    arrow:SetRotation(-math.pi / 2)
+    b.Refresh = function(self)
+        local cur, txt = get(), nil
+        for _, it in ipairs(items()) do if it[1] == cur then txt = it[2] end end
+        self:SetText(txt or "?")
+    end
+    local function pick(v)
+        set(v)
+        b:Refresh()
+        if onPick then onPick(v) end
+    end
+    b:SetScript("OnClick", function(self)
+        if MenuUtil and MenuUtil.CreateContextMenu then
+            MenuUtil.CreateContextMenu(self, function(_, root)
+                for _, it in ipairs(items()) do
+                    root:CreateRadio(it[2], function() return get() == it[1] end, function() pick(it[1]) end)
+                end
+            end)
+        else
+            -- no menu API: step to the next one
+            local list = items()
+            local i = 1
+            for k, it in ipairs(list) do if it[1] == get() then i = k end end
+            pick(list[i % #list + 1][1])
+        end
     end)
     b:SetScript("OnShow", b.Refresh)
-    Tip(b, "Click: next sound. Right click: previous. It plays as you pick.")
     return b
+end
+
+local function SoundItems()
+    local out = {}
+    for _, s in ipairs(ns.SOUNDS) do out[#out + 1] = { s.key, s.name } end
+    return out
+end
+
+-- Sound pick (dropdown), plays what you pick
+local function SoundButton(parent, w, get, set)
+    return Dropdown(parent, w, SoundItems, function() return get() or "none" end, set,
+        function(v) ns.PlaySound(v, true) end)
 end
 
 -- A number with - and +
@@ -287,11 +319,11 @@ local function BuildPage(parent, p)
     end)
     rp:SetPoint("TOPLEFT", 300, y)
     y = y - 28
-    if p.kind == "proc" or p.kind == "stacks" then
+    if p.kind == "proc" or p.kind == "stacks" or p.kind == "spellcd" then
         local al = Text(page, "Animation speed")
         al:SetPoint("TOPLEFT", 16, y - 4)
         local as = add(Stepper(page, 46, function() return cfg().animSpeed or 1 end, function(v) cfg().animSpeed = v ns.ApplyOne(p) end,
-            0.25, 2, 0.25, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
+            0.1, 2, 0.1, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
         as:SetPoint("TOPLEFT", 130, y)
         y = y - 28
     end
@@ -313,50 +345,49 @@ local function BuildPage(parent, p)
     -- Per stack
     if p.maxStacks then
         Head("Each stack")
-        local cols = { { "Show", 54 }, { "Sound when reached", 92 }, { "Glow", 212 }, { "Colour", 256 }, { "Look", 312 }, { "Icon", 398 } }
+        local cols = { { "Show", 52 }, { "Sound when reached", 150 }, { "Glow", 262 }, { "Colour", 292 }, { "Rings", 330 }, { "Icon", 412 } }
         for _, c in ipairs(cols) do
             local t = Text(page, c[1], "GameFontDisableSmall")
             t:SetPoint("TOPLEFT", c[2], y)
         end
         y = y - 14
-        local LOOKS = { false, "arcane", "fire", "frost", "gold" }
-        local LOOK_NAME = { arcane = "Arcane", fire = "Fire", frost = "Frost", gold = "Gold" }
+        local function ShowItems()
+            return { { "full", "Full" }, { "calm", "Calm" }, { "dots", "Dots only" }, { "hidden", "Hidden" } }
+        end
+        local function LookItems()
+            return { { "default", "Default" }, { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" } }
+        end
         for n = 1, p.maxStacks do
             local l = Text(page, n == p.maxStacks and ("%d (full)"):format(n) or tostring(n))
             l:SetPoint("TOPLEFT", 16, y - 4)
-            local sh = add(Check(page, "", function() return not ns.Fx(p, n).hide end,
-                function(v) ns.SetFx(key, n, "hide", (not v) or nil) end,
-                "Untick to keep the alert hidden at this stack (e.g. show Heating Up only at 3)."))
-            sh:SetPoint("TOPLEFT", 54, y)
-            local sb = add(SoundButton(page, 116, function() return ns.Fx(p, n).sound or "none" end,
+            local sh = add(Dropdown(page, 94, ShowItems, function()
+                local fx = ns.Fx(p, n)
+                if fx.hide then return "hidden" end
+                return fx.style or "full"
+            end, function(v)
+                ns.SetFx(key, n, "hide", v == "hidden" or nil)
+                ns.SetFx(key, n, "style", (v ~= "hidden" and v ~= "full") and v or nil)
+            end))
+            Tip(sh, "Full: everything moves. Calm: the art stands still. Dots only: just the stack dots. Hidden: nothing on screen (sounds still play).")
+            sh:SetPoint("TOPLEFT", 50, y)
+            local sb = add(SoundButton(page, 108, function() return ns.Fx(p, n).sound or "none" end,
                 function(v) ns.SetFx(key, n, "sound", v) end))
-            sb:SetPoint("TOPLEFT", 90, y)
+            sb:SetPoint("TOPLEFT", 148, y)
             local gl = add(Check(page, "", function() return ns.Fx(p, n).glow end,
                 function(v) ns.SetFx(key, n, "glow", v) end, "The screen edges glow in this stack's colour while you are at it."))
-            gl:SetPoint("TOPLEFT", 212, y)
+            gl:SetPoint("TOPLEFT", 260, y)
             local cs = add(Swatch(page, function() return ns.ColorOf(p, n) end,
                 function(c) ns.SetFx(key, n, "color", c) apply() end,
                 function() local c = cfg() return c.fx and c.fx[n] and c.fx[n].color ~= nil end))
-            cs:SetPoint("TOPLEFT", 262, y)
-            local lb = add(Button(page, "", 80))
-            lb:SetPoint("TOPLEFT", 296, y)
-            lb.Refresh = function(self)
-                local lk = ns.Fx(p, n).look
-                self:SetText(lk and LOOK_NAME[lk] or "Default")
-            end
-            lb:SetScript("OnClick", function(self)
-                local cur = ns.Fx(p, n).look or false
-                local i = 1
-                for k, v in ipairs(LOOKS) do if v == cur then i = k end end
-                ns.SetFx(key, n, "look", LOOKS[i % #LOOKS + 1] or nil)
-                self:Refresh()
-            end)
-            Tip(lb, "The rings at this stack: Default (the spell's school), Arcane runes, Fire flames, Frost ice or Gold.")
+            cs:SetPoint("TOPLEFT", 296, y)
+            local lb = add(Dropdown(page, 78, LookItems, function() return ns.Fx(p, n).look or "default" end,
+                function(v) ns.SetFx(key, n, "look", v ~= "default" and v or nil) end))
+            lb:SetPoint("TOPLEFT", 328, y)
             local ic = add(Check(page, "", function() return not ns.Fx(p, n).noIcon end,
                 function(v) ns.SetFx(key, n, "noIcon", (not v) or nil) end, "Untick to hide the spell icon at this stack."))
-            ic:SetPoint("TOPLEFT", 398, y)
-            local pv = Button(page, "Preview", 68, function() ns.PreviewStack(key, n) end)
-            pv:SetPoint("TOPLEFT", 436, y)
+            ic:SetPoint("TOPLEFT", 410, y)
+            local pv = Button(page, "Preview", 64, function() ns.PreviewStack(key, n) end)
+            pv:SetPoint("TOPLEFT", 440, y)
             y = y - 26
         end
     end

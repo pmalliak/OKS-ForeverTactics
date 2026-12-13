@@ -236,26 +236,25 @@ local function Build(p)
         local ag = f.inner:CreateAnimationGroup(); ag:SetLooping("BOUNCE")
         local fl = Alpha(ag, 0.8, 1, 0.8); fl:SetSmoothing("IN_OUT")
         add(ag)
-        local ag2 = f.outer:CreateAnimationGroup(); ag2:SetLooping("BOUNCE")
-        local s = Scale(ag2, 0.98, 1.03, 1.2); s:SetSmoothing("IN_OUT")
-        add(ag2)
+        -- (no size wobble: the art never grows)
     end
     if look.breathe then
         local ag = f.inner:CreateAnimationGroup(); ag:SetLooping("BOUNCE")
-        local s = Scale(ag, 0.94, 1.04, 1.6); s:SetSmoothing("IN_OUT")
+        local s = Alpha(ag, 0.7, 1, 1.6); s:SetSmoothing("IN_OUT")
         add(ag)
     end
 
     -- pop on show (fixed timing)
     rec = nil
     f.pop = b:CreateAnimationGroup()
-    Scale(f.pop, 1.7, 1, 0.28, 1, "OUT")
+    -- (fades in at its normal size: nothing ever changes size)
     Alpha(f.pop, 0, 1, 0.18, 1)
 
     -- faster pulse at full stacks (Hot Streak) and for a cooldown coming ready
-    f.pulse = b:CreateAnimationGroup(); f.pulse:SetLooping("BOUNCE")
+    f.pulse = f.outer:CreateAnimationGroup(); f.pulse:SetLooping("BOUNCE")
     rec = f.speedAnims
-    local pa = Scale(f.pulse, 1, small and 1.15 or 1.09, look.flicker and 0.65 or 0.32); pa:SetSmoothing("IN_OUT")
+    -- full stacks: the glow brightens and dims (no growing)
+    local pa = Alpha(f.pulse, 0.5, 1, 0.8); pa:SetSmoothing("IN_OUT")
     rec = nil
 
     -- fade on hide
@@ -322,7 +321,7 @@ function A.Apply(p)
     end
     f.count:SetTextColor(1, 1, 1)
     -- animation speed (1 = normal, 0.5 = half as fast)
-    local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.25, 2)
+    local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.1, 2)
     if f.speedK ~= k then
         f.speedK = k
         for _, r in ipairs(f.speedAnims) do
@@ -361,6 +360,26 @@ local function StopLoops(f)
     f.pulse:Stop()
 end
 
+-- How much moves at a stack: "full" (everything), "calm" (the art, standing still),
+-- "dots" (only the icon, the dots and the texts)
+local function SetStyle(f, p, style)
+    style = style or "full"
+    if f.styleKey == style then return end
+    f.styleKey = style
+    local art = style ~= "dots"
+    f.outer:SetShown(art); f.inner:SetShown(art); f.glow:SetShown(art)
+    if f.wingL then
+        local w = art and ns.Opt(p.key, "wings")
+        f.wingL:SetShown(w); f.wingR:SetShown(w)
+    end
+    if style == "full" then
+        StartLoops(f)
+    else
+        StopLoops(f)
+        f.outer:SetRotation(0); f.inner:SetRotation(0)
+    end
+end
+
 -- state = { stacks, count (maybe secret), label, empowered, timer = {start, dur} |
 --           {durationObject} | nil }
 -- The rings' look (arcane runes, fire flames, frost ice, gold), per stack
@@ -388,14 +407,17 @@ function A.Show(p, state)
     if fresh then
         f:Show()
         f.pop:Stop(); f.pop:Play()
-        StartLoops(f)
+        f.styleKey = nil   -- SetStyle below starts what this stack's style wants
     end
     -- a stack's own colour
     local sn = (not U.Has(state.count)) and state.stacks or nil
     if f.tintN ~= sn then Tint(f, p, sn) end
     SetLook(f, p, fx.look)
-    f.icon:SetShown(not fx.noIcon)
-    f.iconRing:SetShown(not fx.noIcon)
+    SetStyle(f, p, fx.style)
+    local dots = fx.style == "dots"
+    f.icon:SetShown(not fx.noIcon and not dots)
+    f.iconRing:SetShown(not fx.noIcon and not dots)
+    f.cd:SetShown(not dots)
     -- stack dots: only from a plain number
     if f.pips then
         local n = (not U.Has(state.count) and state.stacks) or nil
@@ -414,7 +436,9 @@ function A.Show(p, state)
         f.count:SetText("")
     end
     -- label (running out: the seconds left, in red)
-    if state.warnLeft then
+    if dots then
+        f.label:SetText("")
+    elseif state.warnLeft then
         f.label:SetText(("|cffff3030%d|r"):format(math.ceil(state.warnLeft)))
     elseif ns.Opt(p.key, "labels") then
         f.label:SetText(state.label or "")
@@ -422,7 +446,7 @@ function A.Show(p, state)
         f.label:SetText("")
     end
     -- full stacks or running out: faster pulse
-    if state.empowered or state.warnLeft then
+    if (state.empowered or state.warnLeft) and f.styleKey == "full" then
         if not f.pulse:IsPlaying() then f.pulse:Play() end
     elseif f.pulse:IsPlaying() then
         f.pulse:Stop()

@@ -155,9 +155,6 @@ local function Build(d)
     f.time:SetTextColor(1, 1, 1)
 
     f.pop = f:CreateAnimationGroup()
-    local s = f.pop:CreateAnimation("Scale")
-    if s.SetScaleFrom then s:SetScaleFrom(0.7, 1.25); s:SetScaleTo(1, 1) else s:SetScale(1, 1) end
-    s:SetDuration(0.25); s:SetSmoothing("OUT")
     local al = f.pop:CreateAnimation("Alpha"); al:SetFromAlpha(0); al:SetToAlpha(1); al:SetDuration(0.2)
 
     f.warnPulse = f.time:CreateAnimationGroup(); f.warnPulse:SetLooping("BOUNCE")

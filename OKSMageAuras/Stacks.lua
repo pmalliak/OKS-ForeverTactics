@@ -65,9 +65,6 @@ local function Burst(parent, size)
     t:SetPoint("CENTER")
     t:SetAlpha(0)
     local ag = t:CreateAnimationGroup()
-    local s = ag:CreateAnimation("Scale")
-    if s.SetScaleFrom then s:SetScaleFrom(0.3, 0.3); s:SetScaleTo(1.4, 1.4) else s:SetScale(4, 4) end
-    s:SetDuration(0.45); s:SetSmoothing("OUT")
     local a1 = ag:CreateAnimation("Alpha"); a1:SetFromAlpha(0); a1:SetToAlpha(1); a1:SetDuration(0.08)
     local a2 = ag:CreateAnimation("Alpha"); a2:SetFromAlpha(1); a2:SetToAlpha(0); a2:SetDuration(0.4); a2:SetStartDelay(0.12)
     ag:SetScript("OnFinished", function() t:SetAlpha(0) end)
@@ -147,7 +144,7 @@ local function MaxArt(c, p)
     c.maxText:SetFont(STANDARD_TEXT_FONT, 14, "THICKOUTLINE")
     c.maxText:SetPoint("TOP", c, "BOTTOM", 0, -2)
     c.maxText:SetText(p.maxLabel or "")
-    c.maxLoops = { Loop(c.maxGlow, "alpha", 0.35, 1, 0.6), Loop(c.maxRing, "spin", 360, nil, 10), Loop(c.maxRing, "scale", 0.95, 1.08, 0.55) }
+    c.maxLoops = { Loop(c.maxGlow, "alpha", 0.35, 1, 0.6), Loop(c.maxRing, "spin", 360, nil, 10) }
 end
 
 local function WarnArt(c)
@@ -158,7 +155,7 @@ local function WarnArt(c)
     c.warnText:SetFont(STANDARD_TEXT_FONT, 30, "THICKOUTLINE")
     c.warnText:SetPoint("LEFT", c, "CENTER", 34, 10)
     c.warnText:SetTextColor(RED[1], RED[2], RED[3])
-    c.warnLoops = { Loop(c.warnRing, "alpha", 0.15, 1, 0.25), Loop(c.warnRing, "scale", 1, 1.25, 0.25) }
+    c.warnLoops = { Loop(c.warnRing, "alpha", 0.15, 1, 0.4) }
 end
 
 local function Tint(c, p, n)
@@ -230,9 +227,6 @@ function St.BuildFrame(p)
     f.burst:ClearAllPoints(); f.burst:SetPoint("CENTER", f, "CENTER", 0, 10)
 
     f.pop = f:CreateAnimationGroup()
-    local s = f.pop:CreateAnimation("Scale")
-    if s.SetScaleFrom then s:SetScaleFrom(1.5, 1.5); s:SetScaleTo(1, 1) else s:SetScale(1, 1) end
-    s:SetDuration(0.25); s:SetSmoothing("OUT")
     local a = f.pop:CreateAnimation("Alpha"); a:SetFromAlpha(0); a:SetToAlpha(1); a:SetDuration(0.15)
     f.fade = f:CreateAnimationGroup()
     local fa = f.fade:CreateAnimation("Alpha"); fa:SetFromAlpha(1); fa:SetToAlpha(0); fa:SetDuration(0.35)
@@ -289,17 +283,24 @@ local function Render(p, f, st, now)
     end
     local L = A.LOOKS[fx.look or p.school] or A.LOOKS.arcane
     if f.lookKey ~= L then f.lookKey = L f.ring:SetTexture(MEDIA .. L.outer) end
-    f.icon:SetShown(not fx.noIcon)
-    f.iconRing:SetShown(not fx.noIcon)
-    ShowFrame(f)
+    f.icon:SetShown(not fx.noIcon and fx.style ~= "dots")
+    f.iconRing:SetShown(not fx.noIcon and fx.style ~= "dots")
+    local fresh = ShowFrame(f)
+    local style = fx.style or "full"
+    if fresh or f.styleKey ~= style then
+        f.styleKey = style
+        f.ring:SetShown(style ~= "dots"); f.glow:SetShown(style ~= "dots")
+        if style == "full" then PlayAll(f.loops) else StopAll(f.loops) f.ring:SetRotation(0) end
+    end
     local tn = n > 0 and n or nil
     if f.tintN ~= tn then Tint(f, p, tn) end
     f:SetAlpha(st.missing and 0.55 or 1)
     f.icon:SetDesaturated(st.missing and true or false)
     for i = 1, p.maxStacks do f.lits[i]:SetShown(i <= n) end
     local full = n >= p.maxStacks
-    if full then
-        if not f.max:IsShown() then f.max:Show() PlayAll(f.max.maxLoops) end
+    if full and style ~= "dots" then
+        if not f.max:IsShown() then f.max:Show() end
+        if style == "full" then PlayAll(f.max.maxLoops) else StopAll(f.max.maxLoops) end
     elseif f.max:IsShown() then
         f.max:Hide(); StopAll(f.max.maxLoops)
     end
@@ -327,7 +328,7 @@ function St.Apply(p)
     local f = St.Get(p)
     local cfg = ns.Cfg(p.key)
     Tint(f, p, nil)
-    local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.25, 2)
+    local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.1, 2)
     if f.speedK ~= k then
         f.speedK = k
         for _, r in ipairs(f.speedAnims or {}) do r.a:SetDuration(r.dur * k) end
@@ -485,7 +486,7 @@ function St.ApplyGame(p)
     if not g then return end
     local f = St.Get(p)
     local scale = f:GetScale()
-    local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.25, 2)
+    local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.1, 2)
     for _, r in ipairs(g.speedAnims or {}) do r.a:SetDuration(r.dur * k) end
     for _, content in ipairs(g.contents) do
         pcall(content.SetScale, content, scale)
@@ -866,8 +867,8 @@ local function BuildCd(p)
     f.label:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
     f.label:SetPoint("TOP", f, "BOTTOM", 0, 6)
     f.burst = Burst(top, 150)
-    f.readyLoops = { Loop(f.ring, "spin", -360, nil, 7), Loop(f.inner, "spin", 360, nil, 5), Loop(f.glow, "alpha", 0.45, 1, 0.45) }
-    f.soon = Loop(f.iconRing, "scale", 1, 1.25, 0.18)
+    f.readyLoops = { Loop(f.ring, "spin", -360, nil, 14), Loop(f.inner, "spin", 360, nil, 11), Loop(f.glow, "alpha", 0.45, 1, 0.8) }
+    f.soon = Loop(f.iconRing, "alpha", 0.3, 1, 0.3)
 
     f:SetMovable(true)
     f:RegisterForDrag("LeftButton")
@@ -884,7 +885,13 @@ local function BuildCd(p)
 end
 
 function St.GetCd(p)
-    cds[p.key] = cds[p.key] or BuildCd(p)
+    if not cds[p.key] then
+        local anims = {}
+        rec = anims
+        cds[p.key] = BuildCd(p)
+        rec = nil
+        cds[p.key].speedAnims = anims
+    end
     return cds[p.key]
 end
 
@@ -898,6 +905,11 @@ function St.ApplyCd(p)
     f.iconRing:SetVertexColor(col[4], col[5], col[6])
     f.burst:SetVertexColor(col[4], col[5], col[6])
     f.label:SetTextColor(col[4], col[5], col[6])
+    local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.1, 2)
+    if f.speedK ~= k then
+        f.speedK = k
+        for _, r in ipairs(f.speedAnims or {}) do r.a:SetDuration(r.dur * k) end
+    end
     local id = U.Resolve(p.iconIds) or p.iconIds[#p.iconIds]
     f.icon:SetTexture(U.SpellIcon(id) or ns.FALLBACK_ICON)
     f:SetScale(U.Clamp((ns.db.scale or 1) * (cfg.scale or 1), 0.3, 3))
