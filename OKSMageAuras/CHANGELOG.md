@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+- Heating Up and the other fire alerts animate much more calmly (flicker, wobble, spin, embers, the 3-stack pulse, the screen glow).
+- Texts (label, stack number, countdown) no longer grow and shrink with the pulse.
+- Animation speed per alert (procs and stacks): 25% to 200% on its page in /oma.
+
 ## 0.4.1
 - Shields in combat: no longer compare a hidden (secret) absorb amount, which could stop the addon on Forever.
 - Each alert and the shields now run protected: if one fails, the others keep working and the error is printed once in chat.

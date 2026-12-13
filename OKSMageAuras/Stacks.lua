@@ -41,6 +41,7 @@ local function Tex(parent, layer, sub, file, w, h, blend)
     return t
 end
 
+local rec   -- see Aura.lua: loops made while set follow the animation speed
 local function Loop(region, kind, a, b, dur)
     local ag = region:CreateAnimationGroup()
     ag:SetLooping(kind == "spin" and "REPEAT" or "BOUNCE")
@@ -55,6 +56,7 @@ local function Loop(region, kind, a, b, dur)
         if an.SetScaleFrom then an:SetScaleFrom(a, a); an:SetScaleTo(b, b) else an:SetScale(b / a, b / a) end
         an:SetDuration(dur); an:SetSmoothing("IN_OUT")
     end
+    if rec then rec[#rec + 1] = { a = an, dur = dur } end
     return ag
 end
 
@@ -145,7 +147,7 @@ local function MaxArt(c, p)
     c.maxText:SetFont(STANDARD_TEXT_FONT, 14, "THICKOUTLINE")
     c.maxText:SetPoint("TOP", c, "BOTTOM", 0, -2)
     c.maxText:SetText(p.maxLabel or "")
-    c.maxLoops = { Loop(c.maxGlow, "alpha", 0.35, 1, 0.35), Loop(c.maxRing, "spin", 360, nil, 6), Loop(c.maxRing, "scale", 0.95, 1.08, 0.3) }
+    c.maxLoops = { Loop(c.maxGlow, "alpha", 0.35, 1, 0.6), Loop(c.maxRing, "spin", 360, nil, 10), Loop(c.maxRing, "scale", 0.95, 1.08, 0.55) }
 end
 
 local function WarnArt(c)
@@ -188,6 +190,15 @@ local frames = {}
 St.frames = frames
 
 local function Build(p)
+    local anims = {}
+    rec = anims
+    local f = St.BuildFrame(p)
+    rec = nil
+    f.speedAnims = anims
+    return f
+end
+
+function St.BuildFrame(p)
     local w = max(110, p.maxStacks * (PIP + GAP) + 30)
     local f = CreateFrame("Frame", "OKSMageAuras_" .. p.key, UIParent)
     f:SetSize(w, 96)
@@ -307,6 +318,11 @@ function St.Apply(p)
     local f = St.Get(p)
     local cfg = ns.Cfg(p.key)
     Tint(f, p, nil)
+    local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.25, 2)
+    if f.speedK ~= k then
+        f.speedK = k
+        for _, r in ipairs(f.speedAnims or {}) do r.a:SetDuration(r.dur * k) end
+    end
     for i, l in ipairs(f.lits) do Tint(l, p, i) end
     Tint(f.max, p, p.maxStacks)
     f.burst:SetVertexColor(Colors(p)[4], Colors(p)[5], Colors(p)[6])
@@ -423,10 +439,10 @@ local function BuildGame(p)
             if not (curve and pcall(btn.SetDurationText, btn, content.warnText, DurationOptions(curve))) then
                 content.warnText:Hide()
             end
+            -- a blink, not a size pulse, so the numbers stay crisp
             local ag = content:CreateAnimationGroup(); ag:SetLooping("BOUNCE")
-            local s = ag:CreateAnimation("Scale")
-            if s.SetScaleFrom then s:SetScaleFrom(1, 1); s:SetScaleTo(1.2, 1.2) else s:SetScale(1.2, 1.2) end
-            s:SetDuration(0.25)
+            local s = ag:CreateAnimation("Alpha")
+            s:SetFromAlpha(0.55); s:SetToAlpha(1); s:SetDuration(0.4)
             ag:Play()
         end)
     end

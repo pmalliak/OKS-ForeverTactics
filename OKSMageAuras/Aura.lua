@@ -25,7 +25,7 @@ A.COLORS = {
 -- particle style, and the inner ring's flicker
 A.LOOKS = {
     arcane = { outer = "runes",   inner = "sigil",     rotOuter = 16, rotInner = -24, particle = "twinkle" },
-    fire   = { outer = "flames",  inner = "flames2",   rotOuter = 9,  rotInner = -6,  particle = "embers", flicker = true },
+    fire   = { outer = "flames",  inner = "flames2",   rotOuter = 24, rotInner = -18, particle = "embers", flicker = true },
     frost  = { outer = "icering", inner = "snowflake", rotOuter = 30, rotInner = -40, particle = "twinkle", breathe = true },
     gold   = { outer = "ring",    inner = "runes",     rotOuter = 0,  rotInner = 20,  particle = "twinkle", breathe = true },
 }
@@ -36,6 +36,14 @@ A.alerts = alerts
 ----------------------------------------------------------------------
 -- Animation helpers (work with older and newer method names)
 ----------------------------------------------------------------------
+-- Animations made while `rec` is set are remembered with their base timing, so the
+-- per-alert animation speed can rescale them later (A.Apply)
+local rec
+local function Rec(a, dur, delay)
+    if rec then rec[#rec + 1] = { a = a, dur = dur, delay = delay } end
+    return a
+end
+
 local function Scale(ag, from, to, dur, order, smoothing)
     local a = ag:CreateAnimation("Scale")
     if a.SetScaleFrom then
@@ -48,7 +56,7 @@ local function Scale(ag, from, to, dur, order, smoothing)
     a:SetDuration(dur)
     if order then a:SetOrder(order) end
     if smoothing then a:SetSmoothing(smoothing) end
-    return a
+    return Rec(a, dur)
 end
 
 local function Alpha(ag, from, to, dur, order, delay)
@@ -56,7 +64,7 @@ local function Alpha(ag, from, to, dur, order, delay)
     a:SetFromAlpha(from); a:SetToAlpha(to); a:SetDuration(dur)
     if order then a:SetOrder(order) end
     if delay then a:SetStartDelay(delay) end
-    return a
+    return Rec(a, dur, delay)
 end
 
 local function Spin(tex, period)
@@ -66,6 +74,7 @@ local function Spin(tex, period)
     local a = ag:CreateAnimation("Rotation")
     a:SetDegrees(period > 0 and -360 or 360)
     a:SetDuration(math.abs(period))
+    Rec(a, math.abs(period))
     return ag
 end
 
@@ -136,15 +145,16 @@ local function Build(p)
     f.cd = cd
 
     -- texts sit above the cooldown
-    local top = CreateFrame("Frame", nil, b)
+    -- texts sit on the outer frame, so the pop and the pulse never scale the font
+    local top = CreateFrame("Frame", nil, f)
     top:SetAllPoints()
     top:SetFrameLevel(cd:GetFrameLevel() + 2)
     f.count = top:CreateFontString(nil, "OVERLAY")
     f.count:SetFont(STANDARD_TEXT_FONT, small and 16 or 26, "THICKOUTLINE")
-    f.count:SetPoint("CENTER", f.icon, "BOTTOMRIGHT", -2, 4)
+    f.count:SetPoint("CENTER", f, "CENTER", isz / 2 - 2, -isz / 2 + 4)
     f.label = top:CreateFontString(nil, "OVERLAY")
     f.label:SetFont(STANDARD_TEXT_FONT, small and 11 or 15, "OUTLINE")
-    f.label:SetPoint("TOP", b, "BOTTOM", 0, small and 8 or 14)
+    f.label:SetPoint("TOP", f, "BOTTOM", 0, small and 8 or 14)
     f.label:SetShadowOffset(1, -1)
 
     -- stack dots under the icon (Heating Up, Fingers of Frost)
@@ -154,14 +164,16 @@ local function Build(p)
         for i = 1, n do
             local x = (i - (n + 1) / 2) * step
             local bg = Tex(top, "OVERLAY", 0, "pipring", 18)
-            bg:ClearAllPoints(); bg:SetPoint("CENTER", f.icon, "BOTTOM", x, -14)
+            bg:ClearAllPoints(); bg:SetPoint("CENTER", f, "CENTER", x, -isz / 2 - 14)
             local lit = Tex(top, "OVERLAY", 1, "pip", 17)
             lit:ClearAllPoints(); lit:SetPoint("CENTER", bg, "CENTER")
             f.pips[i] = { bg = bg, lit = lit }
         end
     end
 
-    -- particles
+    -- particles and idle loops: timing follows the animation speed
+    f.speedAnims = {}
+    rec = f.speedAnims
     f.parts = {}
     if not small then
         local n = look.particle == "embers" and 9 or 8
@@ -174,12 +186,13 @@ local function Build(p)
                 pt:ClearAllPoints()
                 pt:SetPoint("CENTER", b, "CENTER", math.cos(ang) * r, math.sin(ang) * r * 0.6 - size * 0.05)
                 local ag = pt:CreateAnimationGroup(); ag:SetLooping("REPEAT")
-                local dur = 1.1 + math.random() * 0.9
+                local dur = 2.0 + math.random() * 1.2
                 local tr = ag:CreateAnimation("Translation")
                 tr:SetOffset(math.random(-10, 10), size * (0.35 + math.random() * 0.25))
                 tr:SetDuration(dur); tr:SetSmoothing("OUT")
+                Rec(tr, dur)
                 Alpha(ag, 0, 1, dur * 0.2, 1)
-                local out = Alpha(ag, 1, 0, dur * 0.8, 1); out:SetStartDelay(dur * 0.2)
+                Alpha(ag, 1, 0, dur * 0.8, 1, dur * 0.2)
                 ag.delay = math.random() * dur
                 pt.ag = ag
             else
@@ -221,10 +234,10 @@ local function Build(p)
     end
     if look.flicker then
         local ag = f.inner:CreateAnimationGroup(); ag:SetLooping("BOUNCE")
-        Alpha(ag, 0.65, 1, 0.13)
+        local fl = Alpha(ag, 0.8, 1, 0.8); fl:SetSmoothing("IN_OUT")
         add(ag)
         local ag2 = f.outer:CreateAnimationGroup(); ag2:SetLooping("BOUNCE")
-        local s = Scale(ag2, 0.97, 1.04, 0.21); s:SetSmoothing("IN_OUT")
+        local s = Scale(ag2, 0.98, 1.03, 1.2); s:SetSmoothing("IN_OUT")
         add(ag2)
     end
     if look.breathe then
@@ -233,14 +246,17 @@ local function Build(p)
         add(ag)
     end
 
-    -- pop on show
+    -- pop on show (fixed timing)
+    rec = nil
     f.pop = b:CreateAnimationGroup()
     Scale(f.pop, 1.7, 1, 0.28, 1, "OUT")
     Alpha(f.pop, 0, 1, 0.18, 1)
 
     -- faster pulse at full stacks (Hot Streak) and for a cooldown coming ready
     f.pulse = b:CreateAnimationGroup(); f.pulse:SetLooping("BOUNCE")
-    local pa = Scale(f.pulse, 1, small and 1.15 or 1.09, 0.32); pa:SetSmoothing("IN_OUT")
+    rec = f.speedAnims
+    local pa = Scale(f.pulse, 1, small and 1.15 or 1.09, look.flicker and 0.65 or 0.32); pa:SetSmoothing("IN_OUT")
+    rec = nil
 
     -- fade on hide
     f.fade = f:CreateAnimationGroup()
@@ -305,6 +321,15 @@ function A.Apply(p)
         f.wingL:SetShown(ns.Opt(p.key, "wings")); f.wingR:SetShown(ns.Opt(p.key, "wings"))
     end
     f.count:SetTextColor(1, 1, 1)
+    -- animation speed (1 = normal, 0.5 = half as fast)
+    local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.25, 2)
+    if f.speedK ~= k then
+        f.speedK = k
+        for _, r in ipairs(f.speedAnims) do
+            r.a:SetDuration(r.dur * k)
+            if r.delay then r.a:SetStartDelay(r.delay * k) end
+        end
+    end
 
     local iconId = U.Resolve(p.iconIds) or (p.iconIds and p.iconIds[#p.iconIds])
     f.icon:SetTexture((iconId and U.SpellIcon(iconId)) or ns.FALLBACK_ICON)
@@ -455,7 +480,7 @@ local function BuildEdge()
     e.ag = e:CreateAnimationGroup()
     e.ag:SetLooping("BOUNCE")
     local a = e.ag:CreateAnimation("Alpha")
-    a:SetFromAlpha(0.35); a:SetToAlpha(1); a:SetDuration(0.45); a:SetSmoothing("IN_OUT")
+    a:SetFromAlpha(0.35); a:SetToAlpha(1); a:SetDuration(0.8); a:SetSmoothing("IN_OUT")
     e.pop = e:CreateAnimationGroup()
     local b = e.pop:CreateAnimation("Alpha")
     b:SetFromAlpha(0); b:SetToAlpha(1); b:SetDuration(0.12)

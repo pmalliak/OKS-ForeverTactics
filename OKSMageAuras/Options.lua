@@ -253,6 +253,13 @@ local function BuildPage(parent, p)
     local sw = add(Swatch(page, function() return ns.ColorOf(p) end,
         function(c) cfg().color = c apply() end, function() return cfg().color ~= nil end))
     sw:SetPoint("TOPLEFT", 236, y)
+    if p.kind == "proc" or p.kind == "stacks" then
+        local al = Text(page, "Animation speed")
+        al:SetPoint("TOPRIGHT", -150, y - 34)
+        local as = add(Stepper(page, 46, function() return cfg().animSpeed or 1 end, function(v) cfg().animSpeed = v ns.ApplyOne(p) end,
+            0.25, 2, 0.25, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
+        as:SetPoint("TOPRIGHT", -14, y - 30)
+    end
     if p.kind ~= "stacks" and p.kind ~= "shield" then
         local sl = Text(page, p.kind == "spellcd" and "Ready sound" or "Sound")
         sl:SetPoint("TOPLEFT", 280, y - 4)
