@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.16
+- Moving: the alert jumps onto a line while you drag, so where the line turns green is where it stays. Stack alerts line up by their icon's middle.
+- A drag ends by itself when you lock, the alert hides or a fight starts.
+- With the icon and the rings both off, the glow goes too: only the dots remain (Scorch and Winter's Chill: tick Icon off on every stack, then /reload).
+
 ## 0.4.15
 - Snapping only uses alerts that are on screen (not ones outside your spec, or the others while one alert is moved alone).
 

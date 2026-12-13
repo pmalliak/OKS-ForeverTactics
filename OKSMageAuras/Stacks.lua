@@ -444,12 +444,12 @@ local function BuildGame(p)
         local own = ns.Fx(p, 0)
         if own.look == "none" then content.ring:Hide()
         elseif own.look then content.ring:SetTexture(MEDIA .. (A.LOOKS[own.look] or A.LOOKS.arcane).outer) end
-        if own.style == "calm" then
-            -- stands still
-        elseif ns.Cfg(p.key).style == "dots" then
+        if own.style == "dots" then
             -- dots only: no emblem, just the empty dots and the time
             content.ring:Hide(); content.glow:Hide(); content.icon:Hide(); content.iconRing:Hide()
             content.label:Hide(); content.cd:SetAlpha(0)
+        elseif own.style == "calm" then
+            -- stands still
         else
             PlayAll(content.loops)
         end
@@ -467,7 +467,7 @@ local function BuildGame(p)
         AddSlot(p, g, "pip" .. i, math.max(i, first), math.max(i, first), function(content) content.fxN = i LitArt(content, p, i) end)
     end
     -- full stacks: big glow, spinning inner ring, text, pulsing
-    if ns.Cfg(p.key).style ~= "dots" then AddSlot(p, g, "max", p.maxStacks, p.maxStacks, function(content)
+    if ns.Fx(p, 0).style ~= "dots" then AddSlot(p, g, "max", p.maxStacks, p.maxStacks, function(content)
         content.fxN = p.maxStacks
         MaxArt(content, p)
         local own = ns.Fx(p, 0)

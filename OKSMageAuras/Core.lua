@@ -134,39 +134,71 @@ local function FramePos(f)
     return math.floor(cx * s - ux + 0.5), math.floor(cy * s - uy + 0.5)
 end
 
--- The nearest line within reach: the centre, the other alerts' centres, the grid
+-- How far above the frame's centre the eye sees an alert's middle (screen units):
+-- the stack alerts draw their icon 10 px up, with the time and dots below it
+function ns.VisOff(k, axis)
+    local p = ns.PROC_BY[k]
+    if axis ~= "y" or not p or p.kind ~= "stacks" then return 0 end
+    local cfg = ns.Cfg(k)
+    return 10 * U.Clamp((ns.db.scale or 1) * (cfg.scale or 1), 0.3, 3)
+end
+
+-- The nearest line within reach: the centre, the other alerts' middles, the grid.
+-- v and the answer are the frame's place; the line is where the alert's middle sits.
 local function SnapAxis(key, axis, v)
+    local off = ns.VisOff(key, axis)
+    local m = v + off
     local best
-    local function try(c) if math.abs(v - c) <= SNAP and (not best or math.abs(v - c) < math.abs(v - best)) then best = c end end
+    local function try(c) if math.abs(m - c) <= SNAP and (not best or math.abs(m - c) < math.abs(m - best)) then best = c end end
     try(0)
     for k in pairs(ns.PROC_BY) do
         local on = ns.db.procs[k] and ns.db.procs[k].enabled and ns.Specced(ns.PROC_BY[k])
         if ns.moveOnly then on = false end   -- moving one alert alone: the others aren't on screen
         if k ~= key and on then
-            local c = ns.Cfg(k)[axis] or 0
+            local c = (ns.Cfg(k)[axis] or 0) + ns.VisOff(k, axis)
             try(c)
             if axis == "x" then try(-c) end   -- the mirrored spot, for left / right pairs
         end
     end
-    local onAlert = best
-    if not best and ns.db.grid ~= false then try(math.floor(v / GRID + 0.5) * GRID) end
-    return best, onAlert
+    if not best and ns.db.grid ~= false then try(math.floor(m / GRID + 0.5) * GRID) end
+    if not best then return nil end
+    return best - off, best
 end
 
+-- Returns the frame's place (snapped) and the lines it sits on (nil = none)
 function ns.Snap(key, x, y)
     if ns.db.snap == false or (IsShiftKeyDown and IsShiftKeyDown()) then return x, y end
-    local sx, sy = SnapAxis(key, "x", x), SnapAxis(key, "y", y)
-    return sx or x, sy or y, sx, sy
+    local fx, lx = SnapAxis(key, "x", x)
+    local fy, ly = SnapAxis(key, "y", y)
+    return fx or x, fy or y, lx, ly
 end
 
+-- Dragging by hand (not StartMoving), so the alert jumps onto a line the moment it
+-- catches it: what you see when the line turns green is where it stays
+local drag
 function ns.DragStart(f)
     if not ns.unlocked then return end
-    f:StartMoving()
     local key = f.proc and f.proc.key
     local g = Guides()
+    if not GetCursorPosition then f:StartMoving() return end
+    local us = UIParent:GetEffectiveScale()
+    local ux, uy = UIParent:GetCenter()
+    local cx, cy = GetCursorPosition()
+    local fx, fy = FramePos(f)
+    drag = { f = f, key = key, dx = fx - (cx / us - ux), dy = fy - (cy / us - uy), x = fx, y = fy }
     g:SetScript("OnUpdate", function()
-        local x, y = FramePos(f)
-        local _, _, sx, sy = ns.Snap(key, x, y)
+        if not drag then g:SetScript("OnUpdate", nil) return end
+        -- locked, hidden or a fight started mid-drag: drop it where it is
+        if not ns.unlocked or not f:IsShown() or (InCombatLockdown and InCombatLockdown()) then
+            ns.DragStop(f, key) return
+        end
+        local mx, my = GetCursorPosition()
+        local x, y = mx / us - ux + drag.dx, my / us - uy + drag.dy
+        local nx, ny, sx, sy = ns.Snap(key, x, y)
+        drag.x, drag.y = nx, ny
+        local ps = f:GetScale() or 1
+        f:ClearAllPoints()
+        f:SetPoint("CENTER", UIParent, "CENTER", nx / ps, ny / ps)
         g.v:SetShown(sx ~= nil); g.h:SetShown(sy ~= nil)
         if sx then g.v:ClearAllPoints(); g.v:SetPoint("TOP", g, "TOP", sx, 0); g.v:SetPoint("BOTTOM", g, "BOTTOM", sx, 0) end
         if sy then g.h:ClearAllPoints(); g.h:SetPoint("LEFT", g, "LEFT", 0, sy); g.h:SetPoint("RIGHT", g, "RIGHT", 0, sy) end
@@ -174,8 +206,15 @@ function ns.DragStart(f)
 end
 
 function ns.DragStop(f, key)
-    f:StopMovingOrSizing()
     if guide then guide:SetScript("OnUpdate", nil) guide.v:Hide() guide.h:Hide() end
+    if drag and drag.f == f then
+        local c = ns.Cfg(key)
+        c.x, c.y = math.floor(drag.x + 0.5), math.floor(drag.y + 0.5)
+        drag = nil
+        ns.ApplyOne(ns.PROC_BY[key])
+        return
+    end
+    f:StopMovingOrSizing()
     ns.SavePosition(key, f)
 end
 
@@ -224,9 +263,17 @@ function ns.Fx(p, n)
     out.hide = own.hide            -- the alert stays hidden at this stack
     out.noIcon = own.noIcon        -- the spell icon is hidden at this stack
     -- (stack 0 = the alert's own settings, which every stack starts from)
+    if n == 0 and p.maxStacks and not out.noIcon then
+        -- the alert as a whole: no icon when no stack shows one
+        local all = true
+        for i = 1, p.maxStacks do local fi = cfg.fx and cfg.fx[i] if not (fi and fi.noIcon) then all = false break end end
+        out.noIcon = all or nil
+    end
     out.style = own.style or cfg.style   -- "full" | "calm" | "dots": how much moves at this stack
-    if ns.Static(p) and out.style ~= "dots" then out.style = "calm" end
     out.look = own.look or cfg.look      -- "arcane" | "fire" | "frost" | "gold" | "none": the rings
+    -- no icon and no rings: nothing left to glow behind, so only the dots stay
+    if out.noIcon and out.look == "none" and (p.pips or p.kind == "stacks") then out.style = "dots" end
+    if ns.Static(p) and out.style ~= "dots" then out.style = "calm" end
     return out
 end
 
