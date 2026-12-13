@@ -46,7 +46,7 @@ end
 local DEFAULTS = {
     scale = 1, sound = true, channel = "Master", labels = true, timers = true,
     wings = true, estimate = false, timerNumbers = false, combatOnlyCooldowns = true, debug = false,
-    edgeGlow = true, gameDraw = true, cdOutOfCombat = false, minimap = true, bigCountdown = true,
+    edgeGlow = true, gameDraw = true, cdOutOfCombat = false, minimap = true, bigCountdown = true, autoSpec = true,
 }
 
 function ns.Cfg(key)
@@ -70,6 +70,15 @@ function ns.SavePosition(key, f)
     c.x = math.floor(cx * s - ux + 0.5)
     c.y = math.floor(cy * s - uy + 0.5)
     ns.ApplyOne(ns.PROC_BY[key])
+end
+
+-- Follow the spec: an alert whose talent you don't have stays hidden, so Fire and
+-- Frost each get their own set without ticking anything
+function ns.Specced(p)
+    if not ns.db.autoSpec then return true end
+    if p.talent and not U.AnyKnown(p.talent) then return false end
+    if p.needs and not U.AnyKnown(p.needs) then return false end
+    return true
 end
 
 -- Which module draws an entry
@@ -291,7 +300,7 @@ local function Tick()
     end
     local inCombat = U.InCombat()
     for _, p in ipairs(ns.PROCS) do
-        if ns.Cfg(p.key).enabled then
+        if ns.Cfg(p.key).enabled and ns.Specced(p) then
             if p.kind == "cooldown" then EvalCooldown(p, now, inCombat)
             elseif p.kind == "reminder" then EvalReminder(p, now, inCombat)
             elseif p.kind == "stacks" then St.Eval(p, now, inCombat)
@@ -344,6 +353,10 @@ function handlers.PLAYER_LOGIN()
 end
 handlers.SPELLS_CHANGED = SpellsChanged
 handlers.PLAYER_TALENT_UPDATE = SpellsChanged
+handlers.CHARACTER_POINTS_CHANGED = SpellsChanged
+handlers.ACTIVE_TALENT_GROUP_CHANGED = SpellsChanged
+handlers.TRAIT_CONFIG_UPDATED = SpellsChanged
+handlers.PLAYER_SPECIALIZATION_CHANGED = SpellsChanged
 handlers.PLAYER_LEVEL_UP = SpellsChanged
 handlers.LEARNED_SPELL_IN_TAB = SpellsChanged
 function handlers.PLAYER_ENTERING_WORLD() D.ClearOverlays() SpellsChanged() end

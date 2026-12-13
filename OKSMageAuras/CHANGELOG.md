@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.2
+- Follow my talents (on by default): every alert shows only when you have its talent, so Fire (raids) and Frost (dungeons) switch by themselves. /oma marks alerts that are "not in this spec". Talent changes are picked up at once.
+
 ## 0.3.1
 - A Test button next to every alert and shield in /oma (and /oma test <name>, e.g. /oma test scorch): shows only that one, with its stacks building up and its own sounds (fire roar, full stacks, running out, Fire Blast tick and ready).
 

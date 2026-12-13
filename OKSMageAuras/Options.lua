@@ -81,6 +81,7 @@ local function Build()
         { "Game draws target stacks", "gameDraw", "Scorch and Winter's Chill on your target are hidden from addons in combat. On: the game draws their real dots and time with our art. Off: Scorch is counted from your casts." },
         { "Fire Blast cooldown out of combat", "cdOutOfCombat" },
         { "Big red countdown", "bigCountdown", "Scorch, Winter's Chill and Arcane Blast: a big red number for their last seconds. Changing it for the game-drawn stacks needs a /reload." },
+        { "Follow my talents", "autoSpec", "On: an alert shows only when you have its talent (Heating Up, Improved Scorch, Winter's Chill, Arcane Blast, Missile Barrage...), so switching between Fire and Frost needs no ticking. Off: every ticked alert can show." },
         { "Minimap button", "minimap" },
     }
     for i, g in ipairs(general) do
@@ -113,7 +114,10 @@ local function Build()
         local cb = Check(f, name, function() return ns.Cfg(key).enabled end, function(v)
             ns.Cfg(key).enabled = v
             ns.Tick()
-        end, p.talent and not U.AnyKnown(p.talent) and "You don't seem to have this talent yet." or nil)
+        end, (p.talent or p.needs) and "Follows your talents: it only shows when you have the talent for it." or nil)
+        local spec = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        spec:SetPoint("TOPLEFT", 200, y - 6)
+        f:HookScript("OnShow", function() spec:SetText(ns.Specced(p) and "" or "not in this spec") end)
         cb:SetPoint("TOPLEFT", 16, y)
 
         local snd = Button(f, "", 120, nil)

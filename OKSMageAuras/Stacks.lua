@@ -430,7 +430,7 @@ local function BuildGame(p)
 end
 
 local function TalentOK(p)
-    return p.talent == nil or U.AnyKnown(p.talent)
+    return ns.Specced(p)
 end
 
 function St.ApplyGame(p)
@@ -883,7 +883,7 @@ function St.EvalCd(p, now, inCombat)
     local s = cdState[p.key] or {}
     cdState[p.key] = s
     local id = U.Resolve(p.spell)
-    if not id or (p.needs and not U.AnyKnown(p.needs)) then
+    if not id or not ns.Specced(p) then
         f:Hide()
         return
     end
