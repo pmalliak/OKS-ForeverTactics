@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.15
+- Snapping only uses alerts that are on screen (not ones outside your spec, or the others while one alert is moved alone).
+
 ## 0.4.14
 - Alerts not at 100% size no longer jump after you drop them (places are now kept in screen units). An alert you had resized may sit a little off once; drag it back.
 - Snapping also catches the mirrored spot of another alert (left / right pairs).

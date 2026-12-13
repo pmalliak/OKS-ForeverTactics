@@ -49,7 +49,6 @@ local DEFAULTS = {
     scale = 1, sound = true, channel = "Master", labels = true, timers = true,
     wings = true, estimate = false, timerNumbers = false, combatOnlyCooldowns = true, debug = false,
     snap = true, grid = true,
-    snap = true, grid = true,
     edgeGlow = true, gameDraw = true, cdOutOfCombat = false, minimap = true, bigCountdown = true, autoSpec = true,
 }
 
@@ -141,7 +140,9 @@ local function SnapAxis(key, axis, v)
     local function try(c) if math.abs(v - c) <= SNAP and (not best or math.abs(v - c) < math.abs(v - best)) then best = c end end
     try(0)
     for k in pairs(ns.PROC_BY) do
-        if k ~= key and ns.db.procs[k] and ns.db.procs[k].enabled then
+        local on = ns.db.procs[k] and ns.db.procs[k].enabled and ns.Specced(ns.PROC_BY[k])
+        if ns.moveOnly then on = false end   -- moving one alert alone: the others aren't on screen
+        if k ~= key and on then
             local c = ns.Cfg(k)[axis] or 0
             try(c)
             if axis == "x" then try(-c) end   -- the mirrored spot, for left / right pairs
