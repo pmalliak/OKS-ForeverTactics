@@ -1,0 +1,474 @@
+-- OKS Mage Auras: the animated alerts.
+--
+-- Each alert is a layered emblem drawn from our own textures (Media/Textures, made by
+-- tools/make_textures.py), tinted per school and animated with the game's animation
+-- system: a pop on show, slow counter-rotating rings, a breathing glow, flickering
+-- flames or twinkling sparks, side wings, and a faster pulse at full stacks.
+local ADDON, ns = ...
+local U = ns.U
+
+local A = {}
+ns.Aura = A
+
+local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Textures\\"
+local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+
+A.COLORS = {
+    arcane     = { 0.72, 0.45, 1.00,  0.93, 0.80, 1.00 },
+    arcaneBlue = { 0.35, 0.65, 1.00,  0.78, 0.90, 1.00 },
+    fire       = { 1.00, 0.45, 0.08,  1.00, 0.86, 0.32 },
+    frost      = { 0.45, 0.82, 1.00,  0.88, 0.97, 1.00 },
+    gold       = { 1.00, 0.76, 0.22,  1.00, 0.95, 0.70 },
+}
+
+-- outer / inner ring textures, rotation periods (seconds, negative = the other way),
+-- particle style, and the inner ring's flicker
+A.LOOKS = {
+    arcane = { outer = "runes",   inner = "sigil",     rotOuter = 16, rotInner = -24, particle = "twinkle" },
+    fire   = { outer = "flames",  inner = "flames2",   rotOuter = 9,  rotInner = -6,  particle = "embers", flicker = true },
+    frost  = { outer = "icering", inner = "snowflake", rotOuter = 30, rotInner = -40, particle = "twinkle", breathe = true },
+    gold   = { outer = "ring",    inner = "runes",     rotOuter = 0,  rotInner = 20,  particle = "twinkle", breathe = true },
+}
+
+local alerts = {}
+A.alerts = alerts
+
+----------------------------------------------------------------------
+-- Animation helpers (work with older and newer method names)
+----------------------------------------------------------------------
+local function Scale(ag, from, to, dur, order, smoothing)
+    local a = ag:CreateAnimation("Scale")
+    if a.SetScaleFrom then
+        a:SetScaleFrom(from, from); a:SetScaleTo(to, to)
+    elseif a.SetFromScale then
+        a:SetFromScale(from, from); a:SetToScale(to, to)
+    else
+        a:SetScale(to / from, to / from)
+    end
+    a:SetDuration(dur)
+    if order then a:SetOrder(order) end
+    if smoothing then a:SetSmoothing(smoothing) end
+    return a
+end
+
+local function Alpha(ag, from, to, dur, order, delay)
+    local a = ag:CreateAnimation("Alpha")
+    a:SetFromAlpha(from); a:SetToAlpha(to); a:SetDuration(dur)
+    if order then a:SetOrder(order) end
+    if delay then a:SetStartDelay(delay) end
+    return a
+end
+
+local function Spin(tex, period)
+    if not period or period == 0 then return nil end
+    local ag = tex:CreateAnimationGroup()
+    ag:SetLooping("REPEAT")
+    local a = ag:CreateAnimation("Rotation")
+    a:SetDegrees(period > 0 and -360 or 360)
+    a:SetDuration(math.abs(period))
+    return ag
+end
+
+local function Tex(parent, layer, sub, file, size, blend)
+    local t = parent:CreateTexture(nil, layer, nil, sub or 0)
+    t:SetTexture(MEDIA .. file)
+    t:SetSize(size, size)
+    t:SetPoint("CENTER")
+    if blend ~= false then t:SetBlendMode("ADD") end
+    return t
+end
+
+----------------------------------------------------------------------
+-- Building one alert
+----------------------------------------------------------------------
+local function Build(p)
+    local small = p.small
+    local size = small and 76 or 150
+    local look = A.LOOKS[p.school] or A.LOOKS.arcane
+
+    local f = CreateFrame("Frame", "OKSMageAuras_" .. p.key, UIParent)
+    f:SetSize(size, size)
+    f:SetFrameStrata("HIGH")
+    f:SetClampedToScreen(true)
+    f:Hide()
+    f.proc = p
+
+    -- body: everything that pops and pulses (the outer frame is what the mover drags)
+    local b = CreateFrame("Frame", nil, f)
+    b:SetAllPoints()
+    f.body = b
+
+    f.glow = Tex(b, "BACKGROUND", 0, "glow", size * 1.25)
+    if not small then
+        f.wingL = Tex(b, "BACKGROUND", 1, "wing", size * 1.1)
+        f.wingL:ClearAllPoints(); f.wingL:SetPoint("RIGHT", b, "CENTER", -size * 0.18, 0)
+        f.wingR = Tex(b, "BACKGROUND", 1, "wing", size * 1.1)
+        f.wingR:ClearAllPoints(); f.wingR:SetPoint("LEFT", b, "CENTER", size * 0.18, 0)
+        f.wingR:SetTexCoord(1, 0, 0, 1)
+    end
+    f.outer = Tex(b, "BORDER", 0, look.outer, size)
+    f.inner = Tex(b, "ARTWORK", 0, look.inner, size * (small and 0.8 or 0.78))
+
+    -- the spell icon, round, in the middle
+    local isz = size * (small and 0.5 or 0.36)
+    f.icon = b:CreateTexture(nil, "OVERLAY", nil, 1)
+    f.icon:SetSize(isz, isz)
+    f.icon:SetPoint("CENTER")
+    f.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    if b.CreateMaskTexture then
+        local mask = b:CreateMaskTexture()
+        mask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        mask:SetAllPoints(f.icon)
+        f.icon:AddMaskTexture(mask)
+    end
+    f.iconRing = Tex(b, "OVERLAY", 2, "ring", isz * 1.32)
+
+    -- time left: the game's own Cooldown widget
+    local cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+    cd:SetAllPoints(f.icon)
+    pcall(cd.SetSwipeTexture, cd, ROUND_MASK)
+    pcall(cd.SetUseCircularEdge, cd, true)
+    cd:SetDrawEdge(false)
+    cd:SetSwipeColor(0, 0, 0, 0.55)
+    cd:SetHideCountdownNumbers(false)
+    cd:SetReverse(true)
+    if cd.SetDrawBling then cd:SetDrawBling(false) end
+    f.cd = cd
+
+    -- texts sit above the cooldown
+    local top = CreateFrame("Frame", nil, b)
+    top:SetAllPoints()
+    top:SetFrameLevel(cd:GetFrameLevel() + 2)
+    f.count = top:CreateFontString(nil, "OVERLAY")
+    f.count:SetFont(STANDARD_TEXT_FONT, small and 16 or 26, "THICKOUTLINE")
+    f.count:SetPoint("CENTER", f.icon, "BOTTOMRIGHT", -2, 4)
+    f.label = top:CreateFontString(nil, "OVERLAY")
+    f.label:SetFont(STANDARD_TEXT_FONT, small and 11 or 15, "OUTLINE")
+    f.label:SetPoint("TOP", b, "BOTTOM", 0, small and 8 or 14)
+    f.label:SetShadowOffset(1, -1)
+
+    -- stack dots under the icon (Heating Up, Fingers of Frost)
+    if p.pips and p.maxStacks and not small then
+        f.pips = {}
+        local n, step = p.maxStacks, 20
+        for i = 1, n do
+            local x = (i - (n + 1) / 2) * step
+            local bg = Tex(top, "OVERLAY", 0, "pipring", 18)
+            bg:ClearAllPoints(); bg:SetPoint("CENTER", f.icon, "BOTTOM", x, -14)
+            local lit = Tex(top, "OVERLAY", 1, "pip", 17)
+            lit:ClearAllPoints(); lit:SetPoint("CENTER", bg, "CENTER")
+            f.pips[i] = { bg = bg, lit = lit }
+        end
+    end
+
+    -- particles
+    f.parts = {}
+    if not small then
+        local n = look.particle == "embers" and 9 or 8
+        for i = 1, n do
+            local pt
+            if look.particle == "embers" then
+                pt = Tex(b, "OVERLAY", 0, "ember", math.random(8, 14))
+                local ang = math.random() * math.pi * 2
+                local r = size * (0.22 + math.random() * 0.18)
+                pt:ClearAllPoints()
+                pt:SetPoint("CENTER", b, "CENTER", math.cos(ang) * r, math.sin(ang) * r * 0.6 - size * 0.05)
+                local ag = pt:CreateAnimationGroup(); ag:SetLooping("REPEAT")
+                local dur = 1.1 + math.random() * 0.9
+                local tr = ag:CreateAnimation("Translation")
+                tr:SetOffset(math.random(-10, 10), size * (0.35 + math.random() * 0.25))
+                tr:SetDuration(dur); tr:SetSmoothing("OUT")
+                Alpha(ag, 0, 1, dur * 0.2, 1)
+                local out = Alpha(ag, 1, 0, dur * 0.8, 1); out:SetStartDelay(dur * 0.2)
+                ag.delay = math.random() * dur
+                pt.ag = ag
+            else
+                pt = Tex(b, "OVERLAY", 0, "spark", math.random(14, 24))
+                local ang = (i / n) * math.pi * 2 + math.random() * 0.5
+                local r = size * (0.36 + math.random() * 0.1)
+                pt:ClearAllPoints()
+                pt:SetPoint("CENTER", b, "CENTER", math.cos(ang) * r, math.sin(ang) * r)
+                local ag = pt:CreateAnimationGroup(); ag:SetLooping("REPEAT")
+                local dur = 0.6 + math.random() * 0.8
+                Alpha(ag, 0, 1, dur * 0.4, 1)
+                Scale(ag, 0.4, 1.1, dur * 0.4, 1)
+                Alpha(ag, 1, 0, dur * 0.6, 2)
+                Alpha(ag, 0, 0, math.random() * 1.2 + 0.3, 3)
+                ag.delay = math.random() * 1.5
+                pt.ag = ag
+            end
+            pt:SetAlpha(0)
+            f.parts[i] = pt
+        end
+    end
+
+    -- idle animations
+    f.loops = {}
+    local function add(ag) if ag then f.loops[#f.loops + 1] = ag end end
+    add(Spin(f.outer, look.rotOuter))
+    add(Spin(f.inner, look.rotInner))
+    do  -- breathing glow
+        local ag = f.glow:CreateAnimationGroup(); ag:SetLooping("BOUNCE")
+        local a = Alpha(ag, 0.55, 1, 1.3); a:SetSmoothing("IN_OUT")
+        add(ag)
+    end
+    if f.wingL then
+        for _, w in ipairs({ f.wingL, f.wingR }) do
+            local ag = w:CreateAnimationGroup(); ag:SetLooping("BOUNCE")
+            local a = Alpha(ag, 0.35, 0.9, 0.9); a:SetSmoothing("IN_OUT")
+            add(ag)
+        end
+    end
+    if look.flicker then
+        local ag = f.inner:CreateAnimationGroup(); ag:SetLooping("BOUNCE")
+        Alpha(ag, 0.65, 1, 0.13)
+        add(ag)
+        local ag2 = f.outer:CreateAnimationGroup(); ag2:SetLooping("BOUNCE")
+        local s = Scale(ag2, 0.97, 1.04, 0.21); s:SetSmoothing("IN_OUT")
+        add(ag2)
+    end
+    if look.breathe then
+        local ag = f.inner:CreateAnimationGroup(); ag:SetLooping("BOUNCE")
+        local s = Scale(ag, 0.94, 1.04, 1.6); s:SetSmoothing("IN_OUT")
+        add(ag)
+    end
+
+    -- pop on show
+    f.pop = b:CreateAnimationGroup()
+    Scale(f.pop, 1.7, 1, 0.28, 1, "OUT")
+    Alpha(f.pop, 0, 1, 0.18, 1)
+
+    -- faster pulse at full stacks (Hot Streak) and for a cooldown coming ready
+    f.pulse = b:CreateAnimationGroup(); f.pulse:SetLooping("BOUNCE")
+    local pa = Scale(f.pulse, 1, small and 1.15 or 1.09, 0.32); pa:SetSmoothing("IN_OUT")
+
+    -- fade on hide
+    f.fade = f:CreateAnimationGroup()
+    Alpha(f.fade, 1, 0, 0.35)
+    f.fade:SetScript("OnFinished", function()
+        f:Hide()
+        f:SetAlpha(1)
+    end)
+
+    -- mover
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self) if ns.unlocked then self:StartMoving() end end)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        ns.SavePosition(self.proc.key, self)
+    end)
+    f.box = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+    f.box:SetAllPoints()
+    f.box:SetColorTexture(0.1, 0.6, 1, 0.18)
+    f.box:Hide()
+    f.boxText = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.boxText:SetPoint("TOP", f, "TOP", 0, -2)
+    f.boxText:Hide()
+
+    return f
+end
+
+----------------------------------------------------------------------
+-- Public
+----------------------------------------------------------------------
+function A.Get(p)
+    local f = alerts[p.key]
+    if not f then
+        f = Build(p)
+        alerts[p.key] = f
+    end
+    return f
+end
+
+-- Colour, icon, size and place, from the settings
+function A.Apply(p)
+    local f = A.Get(p)
+    local cfg = ns.Cfg(p.key)
+    local c = A.COLORS[cfg.tint or p.tint or p.school] or A.COLORS.arcane
+    f.glow:SetVertexColor(c[1], c[2], c[3])
+    f.outer:SetVertexColor(c[1], c[2], c[3])
+    f.inner:SetVertexColor(c[4], c[5], c[6])
+    f.iconRing:SetVertexColor(c[4], c[5], c[6])
+    if f.wingL then
+        f.wingL:SetVertexColor(c[1], c[2], c[3]); f.wingR:SetVertexColor(c[1], c[2], c[3])
+        f.wingL:SetShown(ns.db.wings); f.wingR:SetShown(ns.db.wings)
+    end
+    for _, pt in ipairs(f.parts) do pt:SetVertexColor(c[4], c[5], c[6]) end
+    f.label:SetTextColor(c[4], c[5], c[6])
+    f.count:SetTextColor(1, 1, 1)
+    if f.pips then
+        for _, d in ipairs(f.pips) do d.bg:SetVertexColor(c[1], c[2], c[3], 0.8) d.lit:SetVertexColor(c[4], c[5], c[6]) end
+    end
+
+    local iconId = U.Resolve(p.iconIds) or (p.iconIds and p.iconIds[#p.iconIds])
+    f.icon:SetTexture((iconId and U.SpellIcon(iconId)) or ns.FALLBACK_ICON)
+    f.name = U.SpellName(p.nameId) or p.key
+
+    f.cd:SetHideCountdownNumbers(not ns.db.timerNumbers)
+    f:SetScale(U.Clamp((ns.db.scale or 1) * (cfg.scale or 1), 0.3, 3))
+    f:ClearAllPoints()
+    f:SetPoint("CENTER", UIParent, "CENTER", cfg.x or 0, cfg.y or 0)
+    f.boxText:SetText(f.name)
+end
+
+local function StartLoops(f)
+    for _, ag in ipairs(f.loops) do ag:Play() end
+    for _, pt in ipairs(f.parts) do
+        local ag = pt.ag
+        if ag and not ag:IsPlaying() then
+            C_Timer.After(ag.delay or 0, function() if f:IsShown() then ag:Play() end end)
+        end
+    end
+end
+
+local function StopLoops(f)
+    for _, ag in ipairs(f.loops) do ag:Stop() end
+    for _, pt in ipairs(f.parts) do if pt.ag then pt.ag:Stop() end pt:SetAlpha(0) end
+    f.pulse:Stop()
+end
+
+-- state = { stacks, count (maybe secret), label, empowered, timer = {start, dur} |
+--           {durationObject} | nil }
+function A.Show(p, state)
+    local f = A.Get(p)
+    local fresh = not f:IsShown() or f.fade:IsPlaying()
+    if f.fade:IsPlaying() then f.fade:Stop() end
+    f:SetAlpha(1)
+    if fresh then
+        f:Show()
+        f.pop:Stop(); f.pop:Play()
+        StartLoops(f)
+    end
+    -- stack dots: only from a plain number
+    if f.pips then
+        local n = (state.count == nil and state.stacks) or nil
+        for i, d in ipairs(f.pips) do
+            d.bg:SetShown(n ~= nil)
+            d.lit:SetShown(n ~= nil and i <= n)
+        end
+        if n ~= nil then state = setmetatable({ stacks = 1 }, { __index = state }) end
+    end
+    -- stacks
+    if state.count ~= nil and U.IsSecret(state.count) then
+        pcall(f.count.SetText, f.count, state.count)
+    elseif state.stacks and state.stacks > 1 then
+        f.count:SetText(state.stacks)
+    else
+        f.count:SetText("")
+    end
+    -- label
+    if ns.db.labels then
+        f.label:SetText(state.label or "")
+    else
+        f.label:SetText("")
+    end
+    -- full stacks: faster pulse
+    if state.empowered then
+        if not f.pulse:IsPlaying() then f.pulse:Play() end
+    elseif f.pulse:IsPlaying() then
+        f.pulse:Stop()
+    end
+    -- timer
+    local t = state.timer
+    if ns.db.timers and t then
+        if t.durationObject ~= nil and f.cd.SetCooldownFromDurationObject then
+            if f.timerKey ~= t.durationObject then
+                f.timerKey = t.durationObject
+                if not pcall(f.cd.SetCooldownFromDurationObject, f.cd, t.durationObject, true) then f.cd:Clear() end
+            end
+        elseif t.start and t.dur then
+            local k = t.start .. ":" .. t.dur
+            if f.timerKey ~= k then
+                f.timerKey = k
+                f.cd:SetCooldown(t.start, t.dur)
+            end
+        end
+    else
+        if f.timerKey ~= nil then f.cd:Clear() end
+        f.timerKey = nil
+    end
+    return fresh
+end
+
+function A.Hide(p, instant)
+    local f = alerts[p.key]
+    if not f or not f:IsShown() then return end
+    if instant then
+        f.fade:Stop(); StopLoops(f); f:Hide(); f:SetAlpha(1)
+        return
+    end
+    if not f.fade:IsPlaying() then
+        f.fade:SetScript("OnFinished", function()
+            StopLoops(f); f:Hide(); f:SetAlpha(1)
+        end)
+        f.fade:Play()
+    end
+    f.timerKey = nil
+end
+
+function A.IsShown(p)
+    local f = alerts[p.key]
+    return f and f:IsShown() and not f.fade:IsPlaying()
+end
+
+-- Mover boxes on/off
+function A.SetUnlocked(on)
+    for _, f in pairs(alerts) do
+        f:EnableMouse(on)
+        f.box:SetShown(on)
+        f.boxText:SetShown(on)
+    end
+end
+
+----------------------------------------------------------------------
+-- Screen-edge glow (Heating Up at 3 stacks): the left and right edges of the screen
+-- burn in the proc's colour and pulse
+----------------------------------------------------------------------
+local edge
+local function BuildEdge()
+    local e = CreateFrame("Frame", nil, UIParent)
+    e:SetAllPoints(UIParent)
+    e:SetFrameStrata("BACKGROUND")
+    e:Hide()
+    e.l = e:CreateTexture(nil, "ARTWORK")
+    e.l:SetTexture(MEDIA .. "edge")
+    e.l:SetBlendMode("ADD")
+    e.l:SetPoint("TOPLEFT"); e.l:SetPoint("BOTTOMLEFT")
+    e.l:SetWidth(220)
+    e.r = e:CreateTexture(nil, "ARTWORK")
+    e.r:SetTexture(MEDIA .. "edge")
+    e.r:SetBlendMode("ADD")
+    e.r:SetTexCoord(1, 0, 0, 1)
+    e.r:SetPoint("TOPRIGHT"); e.r:SetPoint("BOTTOMRIGHT")
+    e.r:SetWidth(220)
+    e.ag = e:CreateAnimationGroup()
+    e.ag:SetLooping("BOUNCE")
+    local a = e.ag:CreateAnimation("Alpha")
+    a:SetFromAlpha(0.35); a:SetToAlpha(1); a:SetDuration(0.45); a:SetSmoothing("IN_OUT")
+    e.pop = e:CreateAnimationGroup()
+    local b = e.pop:CreateAnimation("Alpha")
+    b:SetFromAlpha(0); b:SetToAlpha(1); b:SetDuration(0.12)
+    return e
+end
+
+local edgeOwner
+function A.Edge(p, on)
+    if on then
+        edge = edge or BuildEdge()
+        local c = A.COLORS[ns.Cfg(p.key).tint or p.tint or p.school] or A.COLORS.arcane
+        edge.l:SetVertexColor(c[1], c[2], c[3]); edge.r:SetVertexColor(c[1], c[2], c[3])
+        if not edge:IsShown() then
+            edge:Show(); edge.pop:Play(); edge.ag:Play()
+        end
+        edgeOwner = p.key
+    elseif edge and edge:IsShown() and edgeOwner == p.key then
+        edge.ag:Stop(); edge:Hide()
+        edgeOwner = nil
+    end
+end
+
+function A.EdgeOff()
+    if edge then edge.ag:Stop() edge:Hide() end
+    edgeOwner = nil
+end

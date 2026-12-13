@@ -1,0 +1,940 @@
+-- OKS Mage Auras: stack trackers (Scorch, Winter's Chill, Arcane Blast) and Fire Blast.
+--
+-- A stack display is a small emblem with the spell icon, a row of dots (one per stack),
+-- the time left, a big glow and sound at full stacks, and a red countdown and sound
+-- when they are about to run out.
+--
+-- Where the numbers come from on Forever:
+--   * Scorch / Winter's Chill on the target are hidden from addons in combat. The game's
+--     own aura container (Blizzard_AuraContainer) can still draw them: we give it our
+--     art and it shows each dot from its stack count, the time and the countdown. That
+--     is the real state. For the sounds (5th stack, running out) Scorch is also counted
+--     from your own casts (every Scorch hit adds a stack in Forever), corrected by the
+--     real debuff whenever it is readable.
+--   * Arcane Blast (a debuff on you) is always hidden: it is read from Arcane Blast's
+--     mana cost (+100% per stack, compared with another spell so Arcane Power cancels
+--     out) and your own casts, 18 sec from the first cast.
+--   * Fire Blast: whether it is on cooldown is readable in combat; when it ends comes
+--     from the cooldown (out of combat) or your cast plus its learned length.
+local ADDON, ns = ...
+local U, A = ns.U, ns.Aura
+
+local St = {}
+ns.Stacks = St
+
+local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Textures\\"
+local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+local GetTime = GetTime
+local floor, max, min = math.floor, math.max, math.min
+
+local RED = { 1, 0.18, 0.12 }
+local PIP, GAP = 15, 4
+
+----------------------------------------------------------------------
+-- Small art helpers
+----------------------------------------------------------------------
+local function Tex(parent, layer, sub, file, w, h, blend)
+    local t = parent:CreateTexture(nil, layer, nil, sub or 0)
+    t:SetTexture(MEDIA .. file)
+    t:SetSize(w, h or w)
+    if blend ~= false then t:SetBlendMode("ADD") end
+    return t
+end
+
+local function Loop(region, kind, a, b, dur)
+    local ag = region:CreateAnimationGroup()
+    ag:SetLooping(kind == "spin" and "REPEAT" or "BOUNCE")
+    local an
+    if kind == "spin" then
+        an = ag:CreateAnimation("Rotation"); an:SetDegrees(a); an:SetDuration(dur)
+    elseif kind == "alpha" then
+        an = ag:CreateAnimation("Alpha"); an:SetFromAlpha(a); an:SetToAlpha(b); an:SetDuration(dur)
+        an:SetSmoothing("IN_OUT")
+    else
+        an = ag:CreateAnimation("Scale")
+        if an.SetScaleFrom then an:SetScaleFrom(a, a); an:SetScaleTo(b, b) else an:SetScale(b / a, b / a) end
+        an:SetDuration(dur); an:SetSmoothing("IN_OUT")
+    end
+    return ag
+end
+
+local function Burst(parent, size)
+    local t = Tex(parent, "OVERLAY", 3, "burst", size)
+    t:SetPoint("CENTER")
+    t:SetAlpha(0)
+    local ag = t:CreateAnimationGroup()
+    local s = ag:CreateAnimation("Scale")
+    if s.SetScaleFrom then s:SetScaleFrom(0.3, 0.3); s:SetScaleTo(1.4, 1.4) else s:SetScale(4, 4) end
+    s:SetDuration(0.45); s:SetSmoothing("OUT")
+    local a1 = ag:CreateAnimation("Alpha"); a1:SetFromAlpha(0); a1:SetToAlpha(1); a1:SetDuration(0.08)
+    local a2 = ag:CreateAnimation("Alpha"); a2:SetFromAlpha(1); a2:SetToAlpha(0); a2:SetDuration(0.4); a2:SetStartDelay(0.12)
+    ag:SetScript("OnFinished", function() t:SetAlpha(0) end)
+    t.ag = ag
+    return t
+end
+
+local function Colors(p)
+    local c = A.COLORS[ns.Cfg(p.key).tint or p.tint or p.school] or A.COLORS.arcane
+    return c
+end
+
+-- x offset of dot i of n, centred
+local function PipX(i, n) return (i - (n + 1) / 2) * (PIP + GAP) end
+
+----------------------------------------------------------------------
+-- The emblem art. Used twice: for our own frame, and (split in parts) inside the
+-- slots of the game's aura container.
+----------------------------------------------------------------------
+local function BaseArt(c, p, w)
+    local look = A.LOOKS[p.school] or A.LOOKS.arcane
+    c.glow = Tex(c, "BACKGROUND", 0, "glow", 96)
+    c.glow:SetPoint("CENTER", c, "CENTER", 0, 10)
+    c.ring = Tex(c, "BORDER", 0, look.outer, 74)
+    c.ring:SetPoint("CENTER", c, "CENTER", 0, 10)
+    c.icon = c:CreateTexture(nil, "ARTWORK", nil, 1)
+    c.icon:SetSize(36, 36)
+    c.icon:SetPoint("CENTER", c, "CENTER", 0, 10)
+    c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    if c.CreateMaskTexture then
+        local m = c:CreateMaskTexture()
+        m:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        m:SetAllPoints(c.icon)
+        c.icon:AddMaskTexture(m)
+    end
+    c.iconRing = Tex(c, "ARTWORK", 2, "ring", 48)
+    c.iconRing:SetPoint("CENTER", c.icon, "CENTER")
+    c.slots = {}
+    for i = 1, p.maxStacks do
+        local s = Tex(c, "ARTWORK", 0, "pipring", PIP + 6)
+        s:SetPoint("CENTER", c, "BOTTOM", PipX(i, p.maxStacks), 12)
+        c.slots[i] = s
+    end
+    c.loops = { Loop(c.ring, "spin", -360, nil, 14), Loop(c.glow, "alpha", 0.5, 0.95, 1.3) }
+    c.cd = CreateFrame("Cooldown", nil, c, "CooldownFrameTemplate")
+    c.cd:SetAllPoints(c.icon)
+    pcall(c.cd.SetSwipeTexture, c.cd, ROUND_MASK)
+    pcall(c.cd.SetUseCircularEdge, c.cd, true)
+    c.cd:SetDrawEdge(false)
+    c.cd:SetSwipeColor(0, 0, 0, 0.5)
+    c.cd:SetReverse(true)
+    c.cd:SetHideCountdownNumbers(true)
+    if c.cd.SetDrawBling then c.cd:SetDrawBling(false) end
+    local top = CreateFrame("Frame", nil, c)
+    top:SetAllPoints()
+    top:SetFrameLevel(c.cd:GetFrameLevel() + 2)
+    c.top = top
+    c.time = top:CreateFontString(nil, "OVERLAY")
+    c.time:SetFont(STANDARD_TEXT_FONT, 15, "THICKOUTLINE")
+    c.time:SetPoint("CENTER", c.icon, "CENTER", 0, 0)
+    c.label = top:CreateFontString(nil, "OVERLAY")
+    c.label:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
+    c.label:SetPoint("BOTTOM", c.icon, "TOP", 0, 12)
+end
+
+local function LitArt(c, p, i)
+    c.lit = Tex(c, "OVERLAY", 0, "pip", PIP + 4)
+    c.lit:SetPoint("CENTER", c, "BOTTOM", PipX(i, p.maxStacks), 12)
+    c.litGlow = Tex(c, "OVERLAY", -1, "glow", PIP * 2.2)
+    c.litGlow:SetPoint("CENTER", c.lit, "CENTER")
+    c.litGlow:SetAlpha(0.6)
+end
+
+local function MaxArt(c, p)
+    c.maxGlow = Tex(c, "BACKGROUND", 1, "glow", 150)
+    c.maxGlow:SetPoint("CENTER", c, "CENTER", 0, 10)
+    c.maxRing = Tex(c, "BORDER", 1, (A.LOOKS[p.school] or A.LOOKS.arcane).inner, 92)
+    c.maxRing:SetPoint("CENTER", c, "CENTER", 0, 10)
+    c.maxText = c:CreateFontString(nil, "OVERLAY")
+    c.maxText:SetFont(STANDARD_TEXT_FONT, 14, "THICKOUTLINE")
+    c.maxText:SetPoint("TOP", c, "BOTTOM", 0, -2)
+    c.maxText:SetText(p.maxLabel or "")
+    c.maxLoops = { Loop(c.maxGlow, "alpha", 0.35, 1, 0.35), Loop(c.maxRing, "spin", 360, nil, 6), Loop(c.maxRing, "scale", 0.95, 1.08, 0.3) }
+end
+
+local function WarnArt(c)
+    c.warnRing = Tex(c, "OVERLAY", 4, "ring", 70)
+    c.warnRing:SetPoint("CENTER", c, "CENTER", 0, 10)
+    c.warnRing:SetVertexColor(RED[1], RED[2], RED[3])
+    c.warnText = c:CreateFontString(nil, "OVERLAY")
+    c.warnText:SetFont(STANDARD_TEXT_FONT, 30, "THICKOUTLINE")
+    c.warnText:SetPoint("LEFT", c, "CENTER", 34, 10)
+    c.warnText:SetTextColor(RED[1], RED[2], RED[3])
+    c.warnLoops = { Loop(c.warnRing, "alpha", 0.15, 1, 0.25), Loop(c.warnRing, "scale", 1, 1.25, 0.25) }
+end
+
+local function Tint(c, p)
+    local col = Colors(p)
+    if c.glow then c.glow:SetVertexColor(col[1], col[2], col[3]) end
+    if c.ring then c.ring:SetVertexColor(col[1], col[2], col[3]) end
+    if c.iconRing then c.iconRing:SetVertexColor(col[4], col[5], col[6]) end
+    if c.slots then for _, s in ipairs(c.slots) do s:SetVertexColor(col[1], col[2], col[3], 0.7) end end
+    if c.label then c.label:SetTextColor(col[4], col[5], col[6]) end
+    if c.lit then c.lit:SetVertexColor(col[4], col[5], col[6]); c.litGlow:SetVertexColor(col[1], col[2], col[3]) end
+    if c.maxGlow then
+        c.maxGlow:SetVertexColor(col[1], col[2], col[3]); c.maxRing:SetVertexColor(col[4], col[5], col[6])
+        c.maxText:SetTextColor(col[4], col[5], col[6])
+    end
+    if c.icon then
+        local id = U.Resolve(p.iconIds) or (p.iconIds and p.iconIds[#p.iconIds])
+        c.icon:SetTexture((id and U.SpellIcon(id)) or ns.FALLBACK_ICON)
+    end
+end
+
+local function PlayAll(list) if list then for _, ag in ipairs(list) do if not ag:IsPlaying() then ag:Play() end end end end
+local function StopAll(list) if list then for _, ag in ipairs(list) do ag:Stop() end end end
+
+----------------------------------------------------------------------
+-- Our own frame (shows the numbers we know: Arcane Blast, a readable Scorch, test mode)
+----------------------------------------------------------------------
+local frames = {}
+St.frames = frames
+
+local function Build(p)
+    local w = max(110, p.maxStacks * (PIP + GAP) + 30)
+    local f = CreateFrame("Frame", "OKSMageAuras_" .. p.key, UIParent)
+    f:SetSize(w, 96)
+    f:SetFrameStrata("HIGH")
+    f:SetClampedToScreen(true)
+    f:Hide()
+    f.proc = p
+    BaseArt(f, p, w)
+    f.lits = {}
+    for i = 1, p.maxStacks do
+        local l = CreateFrame("Frame", nil, f)
+        l:SetAllPoints()
+        LitArt(l, p, i)
+        l:Hide()
+        f.lits[i] = l
+    end
+    local m = CreateFrame("Frame", nil, f)
+    m:SetAllPoints()
+    MaxArt(m, p)
+    m:Hide()
+    f.max = m
+    local wn = CreateFrame("Frame", nil, f)
+    wn:SetAllPoints()
+    wn:SetFrameLevel(f.top:GetFrameLevel() + 1)
+    WarnArt(wn)
+    wn:Hide()
+    f.warn = wn
+    f.burst = Burst(f, 120)
+    f.burst:ClearAllPoints(); f.burst:SetPoint("CENTER", f, "CENTER", 0, 10)
+
+    f.pop = f:CreateAnimationGroup()
+    local s = f.pop:CreateAnimation("Scale")
+    if s.SetScaleFrom then s:SetScaleFrom(1.5, 1.5); s:SetScaleTo(1, 1) else s:SetScale(1, 1) end
+    s:SetDuration(0.25); s:SetSmoothing("OUT")
+    local a = f.pop:CreateAnimation("Alpha"); a:SetFromAlpha(0); a:SetToAlpha(1); a:SetDuration(0.15)
+    f.fade = f:CreateAnimationGroup()
+    local fa = f.fade:CreateAnimation("Alpha"); fa:SetFromAlpha(1); fa:SetToAlpha(0); fa:SetDuration(0.35)
+    f.fade:SetScript("OnFinished", function()
+        f:Hide(); f:SetAlpha(1); StopAll(f.loops); StopAll(f.max.maxLoops); StopAll(f.warn.warnLoops)
+    end)
+
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self) if ns.unlocked then self:StartMoving() end end)
+    f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() ns.SavePosition(p.key, self) end)
+    f.box = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+    f.box:SetAllPoints()
+    f.box:SetColorTexture(0.1, 0.6, 1, 0.18)
+    f.box:Hide()
+    f.boxText = f.top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.boxText:SetPoint("TOP", f, "TOP", 0, -2)
+    f.boxText:Hide()
+    return f
+end
+
+function St.Get(p)
+    frames[p.key] = frames[p.key] or Build(p)
+    return frames[p.key]
+end
+
+local function ShowFrame(f)
+    if not f:IsShown() or f.fade:IsPlaying() then
+        f.fade:Stop(); f:SetAlpha(1); f:Show()
+        f.pop:Stop(); f.pop:Play()
+        PlayAll(f.loops)
+        return true
+    end
+end
+
+local function HideFrame(f, instant)
+    if not f:IsShown() then return end
+    if instant then
+        f.fade:Stop(); f:Hide(); f:SetAlpha(1)
+        StopAll(f.loops); StopAll(f.max.maxLoops); StopAll(f.warn.warnLoops)
+    elseif not f.fade:IsPlaying() then
+        f.fade:Play()
+    end
+    f.timerKey = nil
+end
+
+-- state: stacks, exp, dur, label
+local function Render(p, f, st, now)
+    ShowFrame(f)
+    local n = st.stacks or 0
+    for i = 1, p.maxStacks do f.lits[i]:SetShown(i <= n) end
+    local full = n >= p.maxStacks
+    if full then
+        if not f.max:IsShown() then f.max:Show() PlayAll(f.max.maxLoops) end
+    elseif f.max:IsShown() then
+        f.max:Hide(); StopAll(f.max.maxLoops)
+    end
+    local left = st.exp and (st.exp - now) or nil
+    if left and left < 0 then left = 0 end
+    f.time:SetText((left and ns.db.timers) and ("%d"):format(math.ceil(left)) or "")
+    if ns.db.timers and st.exp and st.dur then
+        local k = st.exp .. ":" .. st.dur
+        if f.timerKey ~= k then f.timerKey = k f.cd:SetCooldown(st.exp - st.dur, st.dur) end
+    elseif f.timerKey then
+        f.cd:Clear(); f.timerKey = nil
+    end
+    local warn = left and p.warn and left <= p.warn and left > 0 and ns.db.bigCountdown ~= false
+    if warn then
+        f.warn.warnText:SetText(("%d"):format(math.ceil(left)))
+        if not f.warn:IsShown() then f.warn:Show() PlayAll(f.warn.warnLoops) end
+    elseif f.warn:IsShown() then
+        f.warn:Hide(); StopAll(f.warn.warnLoops)
+    end
+    f.label:SetText(ns.db.labels and (st.label or p.label) or "")
+end
+
+function St.Apply(p)
+    local f = St.Get(p)
+    local cfg = ns.Cfg(p.key)
+    Tint(f, p)
+    for _, l in ipairs(f.lits) do Tint(l, p) end
+    Tint(f.max, p)
+    f.burst:SetVertexColor(Colors(p)[4], Colors(p)[5], Colors(p)[6])
+    f:SetScale(U.Clamp((ns.db.scale or 1) * (cfg.scale or 1), 0.3, 3))
+    f:ClearAllPoints()
+    f:SetPoint("CENTER", UIParent, "CENTER", cfg.x or 0, cfg.y or 0)
+    f:EnableMouse(ns.unlocked and true or false)
+    f.box:SetShown(ns.unlocked and true or false)
+    f.boxText:SetShown(ns.unlocked and true or false)
+    f.boxText:SetText(U.SpellName(p.nameId) or p.key)
+    St.ApplyGame(p)
+end
+
+----------------------------------------------------------------------
+-- The game's aura container (target debuffs in combat)
+----------------------------------------------------------------------
+local container
+local game = {}      -- proc key -> { slots = { key = button }, contents = { frame } }
+St.game = game
+local pendingApply = false
+
+local function ContainerOK()
+    if container ~= nil then return container or nil end
+    container = false
+    if C_AddOns and C_AddOns.LoadAddOn then pcall(C_AddOns.LoadAddOn, "Blizzard_AuraContainer") end
+    local ok, c = pcall(CreateFrame, "AuraContainer", nil, UIParent, "CustomAuraContainerTemplate")
+    if not ok or type(c) ~= "table" or type(c.AddAuraSlot) ~= "function" then
+        U.Debug("aura container not available: %s", tostring(c))
+        return nil
+    end
+    pcall(c.SetAllPoints, c, UIParent)
+    pcall(c.SetUnit, c, "target")
+    pcall(c.SetEnabled, c, true)
+    container = c
+    return c
+end
+
+-- A colour curve for duration texts: `near` colour/alpha at and under `at` seconds,
+-- `far` above
+local function Curve(at, near, far)
+    if not (C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor) then return nil end
+    local ok, curve = pcall(C_CurveUtil.CreateColorCurve)
+    if not ok or not curve then return nil end
+    pcall(curve.SetType, curve, Enum.LuaCurveType and Enum.LuaCurveType.Step)
+    pcall(curve.AddPoint, curve, 0, CreateColor(near[1], near[2], near[3], near[4] or 1))
+    pcall(curve.AddPoint, curve, at, CreateColor(near[1], near[2], near[3], near[4] or 1))
+    pcall(curve.AddPoint, curve, at + 0.05, CreateColor(far[1], far[2], far[3], far[4] or 1))
+    return curve
+end
+
+local function DurationOptions(curve)
+    local prop = Enum.DurationTextBindingProperty and Enum.DurationTextBindingProperty.RemainingDuration
+    if curve and prop then return { textColor = { curve = curve, property = prop } } end
+    return nil
+end
+
+-- One slot: the game shows `content` while the debuff is up with at least `minApps`
+-- stacks (`maxApps` sets the bar's top; for us only the show/hide matters)
+local function AddSlot(p, g, name, minApps, maxApps, build)
+    local key = "OKSMA_" .. p.key .. "_" .. name
+    local ids = {}
+    for _, id in ipairs(p.buffs) do ids[id] = true end
+    local ok, btn = pcall(container.AddAuraSlot, container, key, "HARMFUL|PLAYER", {
+        templateNames = { "OKSMageAurasSlotTemplate" },
+        candidateFilters = { includeSpellIDs = ids },
+    })
+    if not ok or type(btn) ~= "table" or not btn.bar then
+        U.Debug("slot %s failed: %s", key, tostring(btn))
+        return nil
+    end
+    local content = CreateFrame("Frame", nil, btn.bar)
+    content:SetSize(St.Get(p):GetSize())
+    content:SetPoint("CENTER", St.Get(p), "CENTER")
+    build(content, btn)
+    local okBar = pcall(btn.SetApplicationBar, btn, btn.bar, { minApplications = minApps, maxApplications = maxApps })
+    if not okBar then btn.bar:Show() end
+    g.slots[name] = btn
+    g.contents[#g.contents + 1] = content
+    return btn, content
+end
+
+local function BuildGame(p)
+    local c = ContainerOK()
+    if not c then return nil end
+    local g = { slots = {}, contents = {} }
+    -- base: emblem, empty dots, real time left (red near the end), sweeping ring
+    AddSlot(p, g, "base", 0, p.maxStacks, function(content, btn)
+        BaseArt(content, p)
+        PlayAll(content.loops)
+        pcall(btn.SetDurationCooldown, btn, content.cd)
+        local curve = Curve(p.warn or 0, { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 1 })
+        if not pcall(btn.SetDurationText, btn, content.time, DurationOptions(curve)) then
+            pcall(btn.SetDurationText, btn, content.time)
+        end
+        content.label:SetText(p.label)
+    end)
+    -- one lit dot per stack
+    for i = 1, p.maxStacks do
+        AddSlot(p, g, "pip" .. i, i, i, function(content) LitArt(content, p, i) end)
+    end
+    -- full stacks: big glow, spinning inner ring, text, pulsing
+    AddSlot(p, g, "max", p.maxStacks, p.maxStacks, function(content)
+        MaxArt(content, p)
+        PlayAll(content.maxLoops)
+    end)
+    -- running out: a big red countdown that is invisible until the last `warn` sec
+    if p.warn and ns.db.bigCountdown ~= false then
+        AddSlot(p, g, "warn", 0, p.maxStacks, function(content, btn)
+            content.warnText = content:CreateFontString(nil, "OVERLAY")
+            content.warnText:SetFont(STANDARD_TEXT_FONT, 30, "THICKOUTLINE")
+            content.warnText:SetPoint("LEFT", content, "CENTER", 34, 10)
+            local curve = Curve(p.warn, { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 0 })
+            if not (curve and pcall(btn.SetDurationText, btn, content.warnText, DurationOptions(curve))) then
+                content.warnText:Hide()
+            end
+            local ag = content:CreateAnimationGroup(); ag:SetLooping("BOUNCE")
+            local s = ag:CreateAnimation("Scale")
+            if s.SetScaleFrom then s:SetScaleFrom(1, 1); s:SetScaleTo(1.2, 1.2) else s:SetScale(1.2, 1.2) end
+            s:SetDuration(0.25)
+            ag:Play()
+        end)
+    end
+    return g
+end
+
+local function TalentOK(p)
+    return p.talent == nil or U.AnyKnown(p.talent)
+end
+
+function St.ApplyGame(p)
+    if p.unit ~= "target" then return end
+    if U.InCombat() then pendingApply = true return end
+    local cfg = ns.Cfg(p.key)
+    local want = cfg.enabled and TalentOK(p) and not ns.unlocked and ns.db.gameDraw ~= false
+    local g = game[p.key]
+    if want and not g then
+        g = BuildGame(p)
+        game[p.key] = g or false
+    end
+    if not g then return end
+    local f = St.Get(p)
+    local scale = f:GetScale()
+    for _, content in ipairs(g.contents) do
+        pcall(content.SetScale, content, scale)
+        Tint(content, p)
+    end
+    for name in pairs(g.slots) do pcall(container.SetAuraSlotEnabled, container, "OKSMA_" .. p.key .. "_" .. name, want and true or false) end
+    g.on = want
+end
+
+function St.UsesGame(p)
+    local g = game[p.key]
+    return g and g.on or false
+end
+
+----------------------------------------------------------------------
+-- Reading the stacks
+----------------------------------------------------------------------
+local est = {}   -- proc key -> { [targetKey] = { stacks, exp, dur } }
+St.est = est
+local cur = {}   -- proc key -> last shown state (stacks, exp, src) for sounds and effects
+
+-- The debuff on the target with plain values (out of combat, or when not hidden)
+local function ReadTarget(p)
+    if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return nil end
+    if not (UnitExists and UnitExists("target")) then return false end
+    local hidden = false
+    for i = 1, 40 do
+        local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, "target", i, "HARMFUL|PLAYER")
+        if not ok then return nil end
+        if a == nil then break end
+        if U.IsSecret(a) then hidden = true break end
+        local id = a.spellId
+        if U.IsSecret(id) then hidden = true break end
+        if p.buffSet[id] then
+            local n = U.Num(a.applications)
+            local exp, dur = U.Num(a.expirationTime), U.Num(a.duration)
+            if n == nil then return nil end
+            return true, max(n, 1), exp, dur
+        end
+    end
+    if hidden then return nil end
+    return false
+end
+
+local function TargetKey()
+    local g = UnitGUID and UnitGUID("target")
+    if g == nil then return nil end
+    if U.IsSecret(g) then return "current" end
+    return g
+end
+
+-- Your own Scorch casts: +1 stack, 30 sec (Forever: always applies on hit)
+function St.OnCast(spellID)
+    local now = GetTime()
+    for _, p in ipairs(ns.PROCS) do
+        if p.kind == "stacks" and p.spells then
+            for _, id in ipairs(p.spells) do
+                if id == spellID then
+                    if p.unit == "target" and p.refresh then
+                        local k = TargetKey()
+                        if k then
+                            est[p.key] = est[p.key] or {}
+                            local e = est[p.key][k]
+                            if not e or (e.exp and now > e.exp) then e = { stacks = 0 } est[p.key][k] = e end
+                            e.stacks = min(p.maxStacks, e.stacks + 1)
+                            e.exp, e.dur = now + p.duration, p.duration
+                        end
+                    elseif p.unit == "player" then
+                        St.ArcaneCast(p, now)
+                    end
+                end
+            end
+        end
+    end
+end
+
+function St.OnTargetChanged()
+    for key, list in pairs(est) do list.current = nil end
+    -- forget finished entries
+    local now = GetTime()
+    for _, list in pairs(est) do
+        for k, e in pairs(list) do if e.exp and now > e.exp + 1 then list[k] = nil end end
+    end
+    if container then pcall(container.UpdateAllAuras, container) end
+end
+
+local function TargetState(p, now, inCombat)
+    local on, n, exp, dur = ReadTarget(p)
+    local k = TargetKey()
+    local list = est[p.key]
+    if on == true then
+        -- the real thing: correct our count with it
+        if k then
+            est[p.key] = list or {}
+            est[p.key][k] = { stacks = n, exp = exp, dur = dur }
+        end
+        return { stacks = n, exp = exp, dur = dur, src = "aura" }
+    elseif on == false and not inCombat then
+        -- (in combat "not found" may only mean hidden, so it doesn't clear our count)
+        if list and k then list[k] = nil end
+        return nil
+    end
+    -- hidden: our count
+    local e = list and k and list[k]
+    if e and e.exp and now < e.exp then
+        return { stacks = e.stacks, exp = e.exp, dur = e.dur, src = "count" }
+    end
+    return nil
+end
+
+----------------------------------------------------------------------
+-- Arcane Blast: mana cost and casts
+----------------------------------------------------------------------
+local ab = { count = 0, base = {}, last = nil }
+St.ab = ab
+
+local function Learn(id, v)
+    if v and v > 0 and (not ab.base[id] or v < ab.base[id]) then ab.base[id] = v end
+end
+
+-- Stacks from the cost, or nil when it can't tell (cost hidden, or 0 with Clearcasting)
+function St.ArcaneFromCost(p)
+    local id = U.Resolve(p.spells)
+    if not id then return nil end
+    local c = U.ManaCost(id)
+    if not c or c <= 0 then return nil end
+    Learn(id, c)
+    local rel = c / ab.base[id]
+    local g = 1
+    for _, list in ipairs(p.costRefs) do
+        local r = U.Resolve(list)
+        local rc = r and U.ManaCost(r)
+        if rc and rc > 0 then
+            Learn(r, rc)
+            g = rc / ab.base[r]
+            break
+        end
+    end
+    local a = rel / g - 1
+    local b = rel - g
+    local n = (math.abs(a - floor(a + 0.5)) <= math.abs(b - floor(b + 0.5))) and a or b
+    n = floor(n + 0.5)
+    return U.Clamp(n, 0, p.maxStacks)
+end
+
+function St.ArcaneCast(p, now)
+    if ab.count == 0 or not ab.exp or now > ab.exp then
+        ab.count, ab.first, ab.exp = 0, now, now + p.duration
+    end
+    ab.count = min(p.maxStacks, ab.count + 1)
+    ab.castAt = now
+end
+
+local function ArcaneState(p, now, inCombat)
+    -- the debuff itself, if the client ever lets us see it
+    if C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID then
+        local ok, a = pcall(C_UnitAuras.GetPlayerAuraBySpellID, p.buffs[1])
+        if ok and type(a) == "table" and not U.IsSecret(a) then
+            local n, exp, dur = U.Num(a.applications), U.Num(a.expirationTime), U.Num(a.duration)
+            if n then
+                ab.count, ab.exp = max(n, 1), exp
+                return { stacks = max(n, 1), exp = exp, dur = dur or p.duration, src = "aura" }
+            end
+        elseif ok and a == nil and not inCombat then
+            -- none: this is the base cost
+            local id = U.Resolve(p.spells)
+            local c = id and U.ManaCost(id)
+            if c and c > 0 then ab.base[id] = c end
+            ab.count, ab.exp = 0, nil
+        end
+    end
+    if ab.exp and now > ab.exp + 0.3 then ab.count, ab.exp = 0, nil end
+    local fromCost
+    local n = St.ArcaneFromCost(p)
+    fromCost = n ~= nil
+    local justCast = ab.castAt and now - ab.castAt < 0.4
+    if n ~= nil then
+        if n == 0 then
+            if justCast and ab.count > 0 then n = ab.count else ab.count, ab.exp = 0, nil return nil end
+        else
+            if not ab.exp and ab.castAt and ab.castAt + p.duration > now then
+                -- still up after the 18 sec we expected: count from the last cast
+                ab.exp = ab.castAt + p.duration
+            end
+            if n > ab.count or not justCast then ab.count = n end
+            n = ab.count
+        end
+    else
+        n = ab.count
+        if n == 0 then return nil end
+    end
+    return { stacks = n, exp = ab.exp, dur = p.duration, src = fromCost and "cost" or "count" }
+end
+
+----------------------------------------------------------------------
+-- Evaluating one stack display (called from Core's Tick)
+----------------------------------------------------------------------
+function St.Eval(p, now, inCombat)
+    local f = St.Get(p)
+    local c = cur[p.key] or {}
+    cur[p.key] = c
+    if not TalentOK(p) then
+        HideFrame(f, true)
+        return
+    end
+    local st
+    if p.unit == "player" then st = ArcaneState(p, now, inCombat) else st = TargetState(p, now, inCombat) end
+    local gameDraws = St.UsesGame(p)
+    if st then
+        local n = st.stacks or 0
+        -- sounds: full stacks, and once when running out
+        if n >= p.maxStacks and (c.stacks or 0) < p.maxStacks then
+            ns.PlaySound(ns.Cfg(p.key).sound)
+            if not gameDraws then f.burst.ag:Stop() f.burst.ag:Play() end
+        end
+        local left = st.exp and st.exp - now
+        if left and p.warn and left <= p.warn and left > 0 then
+            if not c.warned then
+                c.warned = true
+                ns.PlaySound(ns.Cfg(p.key).warnSound or p.warnSound)
+            end
+        elseif not left or left > p.warn then
+            c.warned = nil
+        end
+        c.stacks = n
+        if gameDraws then
+            HideFrame(f)
+        else
+            Render(p, f, st, now)
+        end
+    else
+        c.stacks, c.warned = 0, nil
+        HideFrame(f)
+    end
+    c.src = st and st.src or nil
+end
+
+function St.ShowFake(p)
+    local f = St.Get(p)
+    local now = GetTime()
+    Render(p, f, { stacks = p.maxStacks, exp = now + (p.warn or 3) - 0.5, dur = p.duration, label = p.label }, now)
+end
+
+function St.Hide(p, instant)
+    local f = frames[p.key]
+    if f then HideFrame(f, instant) end
+    if cur[p.key] then cur[p.key].stacks = 0 end
+end
+
+function St.SetUnlocked(on)
+    for _, p in ipairs(ns.PROCS) do
+        if p.kind == "stacks" or p.kind == "spellcd" then
+            local f = (p.kind == "stacks") and St.Get(p) or St.GetCd(p)
+            f:EnableMouse(on)
+            f.box:SetShown(on)
+            f.boxText:SetShown(on)
+            if p.kind == "stacks" then St.ApplyGame(p) end
+        end
+    end
+end
+
+-- Out of combat again: apply what had to wait
+function St.OnRegenEnabled()
+    if pendingApply then
+        pendingApply = false
+        for _, p in ipairs(ns.PROCS) do if p.kind == "stacks" then St.ApplyGame(p) end end
+    end
+end
+
+function St.Source(p)
+    return cur[p.key] and cur[p.key].src
+end
+
+----------------------------------------------------------------------
+-- Fire Blast: cooldown ring, a tick 1 sec before ready, a burst when ready
+----------------------------------------------------------------------
+local cds, cdState = {}, {}
+St.cdState = cdState
+
+local function BuildCd(p)
+    local f = CreateFrame("Frame", "OKSMageAuras_" .. p.key, UIParent)
+    f:SetSize(80, 80)
+    f:SetFrameStrata("HIGH")
+    f:SetClampedToScreen(true)
+    f:Hide()
+    f.proc = p
+    local look = A.LOOKS[p.school] or A.LOOKS.arcane
+    f.glow = Tex(f, "BACKGROUND", 0, "glow", 110)
+    f.glow:SetPoint("CENTER")
+    f.ring = Tex(f, "BORDER", 0, look.outer, 84)
+    f.ring:SetPoint("CENTER")
+    f.inner = Tex(f, "BORDER", 1, look.inner, 66)
+    f.inner:SetPoint("CENTER")
+    f.icon = f:CreateTexture(nil, "ARTWORK", nil, 1)
+    f.icon:SetSize(40, 40)
+    f.icon:SetPoint("CENTER")
+    f.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    if f.CreateMaskTexture then
+        local m = f:CreateMaskTexture()
+        m:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        m:SetAllPoints(f.icon)
+        f.icon:AddMaskTexture(m)
+    end
+    f.iconRing = Tex(f, "ARTWORK", 2, "ring", 54)
+    f.iconRing:SetPoint("CENTER")
+    f.cd = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
+    f.cd:SetAllPoints(f.icon)
+    pcall(f.cd.SetSwipeTexture, f.cd, ROUND_MASK)
+    pcall(f.cd.SetUseCircularEdge, f.cd, true)
+    f.cd:SetDrawEdge(false)
+    f.cd:SetSwipeColor(0, 0, 0, 0.65)
+    f.cd:SetHideCountdownNumbers(true)
+    if f.cd.SetDrawBling then f.cd:SetDrawBling(false) end
+    local top = CreateFrame("Frame", nil, f)
+    top:SetAllPoints()
+    top:SetFrameLevel(f.cd:GetFrameLevel() + 2)
+    f.top = top
+    f.time = top:CreateFontString(nil, "OVERLAY")
+    f.time:SetFont(STANDARD_TEXT_FONT, 16, "THICKOUTLINE")
+    f.time:SetPoint("CENTER")
+    f.label = top:CreateFontString(nil, "OVERLAY")
+    f.label:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
+    f.label:SetPoint("TOP", f, "BOTTOM", 0, 6)
+    f.burst = Burst(top, 150)
+    f.readyLoops = { Loop(f.ring, "spin", -360, nil, 7), Loop(f.inner, "spin", 360, nil, 5), Loop(f.glow, "alpha", 0.45, 1, 0.45) }
+    f.soon = Loop(f.iconRing, "scale", 1, 1.25, 0.18)
+
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self) if ns.unlocked then self:StartMoving() end end)
+    f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() ns.SavePosition(p.key, self) end)
+    f.box = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+    f.box:SetAllPoints()
+    f.box:SetColorTexture(0.1, 0.6, 1, 0.18)
+    f.box:Hide()
+    f.boxText = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.boxText:SetPoint("TOP", f, "TOP", 0, -2)
+    f.boxText:Hide()
+    return f
+end
+
+function St.GetCd(p)
+    cds[p.key] = cds[p.key] or BuildCd(p)
+    return cds[p.key]
+end
+
+function St.ApplyCd(p)
+    local f = St.GetCd(p)
+    local cfg = ns.Cfg(p.key)
+    local col = Colors(p)
+    f.glow:SetVertexColor(col[1], col[2], col[3])
+    f.ring:SetVertexColor(col[1], col[2], col[3])
+    f.inner:SetVertexColor(col[4], col[5], col[6])
+    f.iconRing:SetVertexColor(col[4], col[5], col[6])
+    f.burst:SetVertexColor(col[4], col[5], col[6])
+    f.label:SetTextColor(col[4], col[5], col[6])
+    local id = U.Resolve(p.iconIds) or p.iconIds[#p.iconIds]
+    f.icon:SetTexture(U.SpellIcon(id) or ns.FALLBACK_ICON)
+    f:SetScale(U.Clamp((ns.db.scale or 1) * (cfg.scale or 1), 0.3, 3))
+    f:ClearAllPoints()
+    f:SetPoint("CENTER", UIParent, "CENTER", cfg.x or 0, cfg.y or 0)
+    f:EnableMouse(ns.unlocked and true or false)
+    f.box:SetShown(ns.unlocked and true or false)
+    f.boxText:SetShown(ns.unlocked and true or false)
+    f.boxText:SetText(U.SpellName(p.nameId) or p.key)
+end
+
+-- The cooldown's length: learned from the game out of combat, else 8 sec minus
+-- Improved Fire Blast
+local function CdLength(p)
+    local learned = ns.db.cdLength and ns.db.cdLength[p.key]
+    if learned then return learned end
+    local len = p.baseCd
+    if p.cdTalent and U.AnyKnown(p.cdTalent) then len = len - (p.cdTalentCut or 0) end
+    return len
+end
+
+function St.OnCdCast(spellID)
+    local now = GetTime()
+    for _, p in ipairs(ns.PROCS) do
+        if p.kind == "spellcd" then
+            for _, id in ipairs(p.spell) do
+                if id == spellID then
+                    local s = cdState[p.key] or {}
+                    cdState[p.key] = s
+                    s.castAt, s.ticked, s.endAt = now, false, now + CdLength(p)
+                end
+            end
+        end
+    end
+end
+
+local function ShowCd(f, ready)
+    if not f:IsShown() then f:Show() end
+    if ready then
+        f.icon:SetDesaturated(false)
+        f.icon:SetVertexColor(1, 1, 1)
+        f:SetAlpha(1)
+        PlayAll(f.readyLoops)
+        f.glow:Show(); f.inner:Show()
+    else
+        f.icon:SetDesaturated(true)
+        f.icon:SetVertexColor(0.75, 0.75, 0.75)
+        f:SetAlpha(0.85)
+        StopAll(f.readyLoops)
+        f.glow:Hide(); f.inner:Hide()
+    end
+end
+
+function St.EvalCd(p, now, inCombat)
+    local f = St.GetCd(p)
+    local s = cdState[p.key] or {}
+    cdState[p.key] = s
+    local id = U.Resolve(p.spell)
+    if not id or (p.needs and not U.AnyKnown(p.needs)) then
+        f:Hide()
+        return
+    end
+    local info = C_Spell and C_Spell.GetSpellCooldown and U.Tbl(U.Call(C_Spell.GetSpellCooldown, id))
+    local active, gcd, start, dur
+    if info then
+        active, gcd = U.Bool(info.isActive), U.Bool(info.isOnGCD)
+        start, dur = U.Num(info.startTime), U.Num(info.duration)
+        if active == nil and start and dur then active = start > 0 and dur > 0; gcd = dur <= 1.5 end
+    end
+    if active == nil then f:Hide() return end
+    local onCd = active and not gcd
+    if onCd and start and dur and dur > 1.5 then
+        s.endAt = start + dur
+        if not inCombat then
+            ns.db.cdLength = ns.db.cdLength or {}
+            -- only a whole cooldown teaches the length (not one already running at login)
+            if s.castAt and math.abs(start - s.castAt) < 0.5 then ns.db.cdLength[p.key] = dur end
+        end
+    end
+    -- the ring: the game's duration object where it exists, else our numbers
+    if onCd then
+        local shown = false
+        if C_Spell.GetSpellCooldownDuration and f.cd.SetCooldownFromDurationObject then
+            local ok, obj = pcall(C_Spell.GetSpellCooldownDuration, id)
+            if ok and obj ~= nil and s.durKey ~= s.endAt then
+                if pcall(f.cd.SetCooldownFromDurationObject, f.cd, obj, true) then s.durKey = s.endAt; shown = true end
+            elseif s.durKey == s.endAt then
+                shown = true
+            end
+        end
+        if not shown and s.endAt and s.cdKey ~= s.endAt then
+            local len = (start and dur and dur > 1.5) and dur or CdLength(p)
+            f.cd:SetCooldown(s.endAt - len, len)
+            s.cdKey = s.endAt
+        end
+        local left = s.endAt and s.endAt - now
+        f.time:SetText((left and left > 0 and ns.db.timers) and ("%d"):format(math.ceil(left)) or "")
+        -- one second left: tick and a quick pulse
+        if left and left <= (p.tickAt or 1) and left > 0 and not s.ticked then
+            s.ticked = true
+            ns.PlaySound(ns.Cfg(p.key).tickSound or p.tickSound)
+            f.soon:Play()
+        end
+        f.label:SetText("")
+        if inCombat or ns.db.cdOutOfCombat then ShowCd(f, false) else f:Hide() end
+        s.wasOnCd = true
+    else
+        f.time:SetText("")
+        f.soon:Stop()
+        if s.wasOnCd then
+            s.wasOnCd = false
+            s.flashUntil = now + 3
+            s.ticked, s.durKey, s.cdKey = false, nil, nil
+            f.cd:Clear()
+            ns.PlaySound(ns.Cfg(p.key).sound)
+            f.burst.ag:Stop(); f.burst.ag:Play()
+        end
+        local flashing = s.flashUntil and now < s.flashUntil
+        if inCombat or flashing then
+            ShowCd(f, true)
+            f.label:SetText(ns.db.labels and "READY" or "")
+        else
+            f:Hide()
+        end
+    end
+end
+
+function St.ShowFakeCd(p)
+    local f = St.GetCd(p)
+    ShowCd(f, true)
+    f.label:SetText("READY")
+end
+
+function St.HideCd(p)
+    local f = cds[p.key]
+    if f then f:Hide() end
+end

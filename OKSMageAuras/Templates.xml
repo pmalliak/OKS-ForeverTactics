@@ -1,0 +1,11 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- A slot for the game's aura container (Stacks.lua): the game shows the slot
+         while the aura is on the target and shows "bar" from a stack count on. Our art
+         is parented inside "bar". -->
+    <Frame name="OKSMageAurasSlotTemplate" virtual="true">
+        <Size x="60" y="30"/>
+        <Frames>
+            <StatusBar parentKey="bar" setAllPoints="true" hidden="true"/>
+        </Frames>
+    </Frame>
+</Ui>

@@ -1,0 +1,146 @@
+-- OKS Mage Auras: small helpers. Every read of game data goes through here, so that a
+-- secret value (Forever hides many values from addons in combat) or a missing API
+-- can never break the addon: they simply read as nil ("can't tell").
+local ADDON, ns = ...
+
+local U = {}
+ns.U = U
+
+local pcall, type, tonumber = pcall, type, tonumber
+local issecret = _G.issecretvalue
+
+function U.IsSecret(v)
+    if issecret == nil then return false end
+    local ok, r = pcall(issecret, v)
+    return ok and r == true
+end
+
+-- v when it is a plain value of the wanted Lua type, else nil
+local function plain(v, want)
+    if v == nil or U.IsSecret(v) then return nil end
+    if want and type(v) ~= want then return nil end
+    return v
+end
+function U.Num(v) return plain(v, "number") end
+function U.Str(v) return plain(v, "string") end
+function U.Bool(v) return plain(v, "boolean") end
+function U.Tbl(v) return plain(v, "table") end
+
+-- Calls fn(...) safely: its first result, or nil if it is missing or errors
+function U.Call(fn, ...)
+    if type(fn) ~= "function" then return nil end
+    local ok, r = pcall(fn, ...)
+    if ok then return r end
+    return nil
+end
+
+function U.InCombat()
+    return (UnitAffectingCombat and UnitAffectingCombat("player") == true) or
+           (InCombatLockdown and InCombatLockdown() == true) or false
+end
+
+----------------------------------------------------------------------
+-- Spells
+----------------------------------------------------------------------
+local known = {}       -- spell id -> true/false (cleared when spells change)
+local resolved = {}    -- rank list -> highest known id, or false
+
+function U.ClearSpellCache()
+    wipe(known)
+    wipe(resolved)
+end
+
+function U.IsKnown(id)
+    local k = known[id]
+    if k ~= nil then return k end
+    local r = U.Bool(U.Call(IsPlayerSpell, id))
+    if not r then r = U.Bool(U.Call(IsSpellKnown, id)) end
+    if not r and C_SpellBook then
+        r = U.Bool(U.Call(C_SpellBook.IsSpellKnown, id))
+        if not r then r = U.Bool(U.Call(C_SpellBook.IsSpellInSpellBook, id)) end
+    end
+    known[id] = r == true
+    return known[id]
+end
+
+-- The highest known rank of a list of spell ids (lists are ordered low to high)
+function U.Resolve(list)
+    if type(list) == "number" then return U.IsKnown(list) and list or nil end
+    local r = resolved[list]
+    if r ~= nil then return r or nil end
+    for i = #list, 1, -1 do
+        if U.IsKnown(list[i]) then resolved[list] = list[i] return list[i] end
+    end
+    resolved[list] = false
+    return nil
+end
+
+function U.AnyKnown(list)
+    if not list then return false end
+    for i = 1, #list do if U.IsKnown(list[i]) then return true end end
+    return false
+end
+
+function U.SpellName(id)
+    if C_Spell and C_Spell.GetSpellName then return U.Str(U.Call(C_Spell.GetSpellName, id)) end
+    return U.Str(U.Call(GetSpellInfo, id))
+end
+
+function U.SpellIcon(id)
+    if C_Spell and C_Spell.GetSpellTexture then
+        local t = U.Call(C_Spell.GetSpellTexture, id)
+        if not U.IsSecret(t) and t then return t end
+    end
+    local t = U.Call(GetSpellTexture, id)
+    if not U.IsSecret(t) then return t end
+    return nil
+end
+
+-- Cast time in ms, or nil when unreadable
+function U.CastTime(id)
+    if C_Spell and C_Spell.GetSpellInfo then
+        local info = U.Tbl(U.Call(C_Spell.GetSpellInfo, id))
+        return info and U.Num(info.castTime) or nil
+    end
+    local ok, _, _, _, ct = pcall(GetSpellInfo, id)
+    return ok and U.Num(ct) or nil
+end
+
+-- Mana cost, or nil when unreadable. A spell with no cost entry at all reads 0.
+local MANA = (Enum and Enum.PowerType and Enum.PowerType.Mana) or 0
+function U.ManaCost(id)
+    local fn = (C_Spell and C_Spell.GetSpellPowerCost) or GetSpellPowerCost
+    local costs = U.Call(fn, id)
+    if costs == nil or U.IsSecret(costs) or type(costs) ~= "table" then return nil end
+    for i = 1, #costs do
+        local c = U.Tbl(costs[i])
+        if c then
+            local t = U.Num(c.type)
+            if t == nil or t == MANA then
+                local v = c.cost
+                if U.IsSecret(v) then return nil end
+                return tonumber(v)
+            end
+        end
+    end
+    return 0
+end
+
+----------------------------------------------------------------------
+-- Output
+----------------------------------------------------------------------
+local PREFIX = "|cff8a5cffOKS Mage Auras|r: "
+function U.Print(fmt, ...)
+    local msg = select("#", ...) > 0 and fmt:format(...) or fmt
+    DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg)
+end
+
+function U.Debug(fmt, ...)
+    if ns.db and ns.db.debug then U.Print("|cff999999" .. fmt .. "|r", ...) end
+end
+
+function U.Clamp(v, lo, hi)
+    if v < lo then return lo end
+    if v > hi then return hi end
+    return v
+end
