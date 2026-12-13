@@ -101,9 +101,9 @@ local function SoundItems()
 end
 
 -- Sound pick (dropdown), plays what you pick
-local function SoundButton(parent, w, get, set)
+local function SoundButton(parent, w, get, set, p)
     return Dropdown(parent, w, SoundItems, function() return get() or "none" end, set,
-        function(v) ns.PlaySound(v, true) end)
+        function(v) ns.PlaySound(v, true, p) end)
 end
 
 -- A number with - and +
@@ -301,7 +301,7 @@ local function BuildPage(parent, p)
     if p.kind ~= "stacks" and p.kind ~= "shield" then
         local sl = Text(page, p.kind == "spellcd" and "Ready sound" or "Sound")
         sl:SetPoint("TOPLEFT", 280, y - 4)
-        local sb = add(SoundButton(page, 130, function() return cfg().sound end, function(v) cfg().sound = v end))
+        local sb = add(SoundButton(page, 130, function() return cfg().sound end, function(v) cfg().sound = v end, p))
         sb:SetPoint("TOPLEFT", p.kind == "spellcd" and 366 or 330, y)
     end
     y = y - 30
@@ -415,7 +415,7 @@ local function BuildPage(parent, p)
             Tip(sh, "Full: everything moves. Calm: the art stands still. Dots only: just the stack dots. Hidden: nothing on screen (sounds still play).")
             sh:SetPoint("TOPLEFT", 50, y)
             local sb = add(SoundButton(page, 108, function() return ns.Fx(p, n).sound or "none" end,
-                function(v) ns.SetFx(key, n, "sound", v) end))
+                function(v) ns.SetFx(key, n, "sound", v) end, p))
             sb:SetPoint("TOPLEFT", 148, y)
             local gl = add(Check(page, "", function() return ns.Fx(p, n).glow end,
                 function(v) ns.SetFx(key, n, "glow", v) end, "The screen edges glow in this stack's colour while you are at it."))
@@ -444,7 +444,7 @@ local function BuildPage(parent, p)
         local ws = add(Stepper(page, 46, function() return ns.WarnAt(p) end, function(v) cfg().warnAt = v ns.ApplyOne(p) end,
             0, 20, 1, function(v) return (v or 0) <= 0 and "off" or ("%d sec"):format(v) end))
         ws:SetPoint("TOPLEFT", 74, y)
-        local wsb = add(SoundButton(page, 130, function() return ns.WarnSound(p) end, function(v) cfg().warnSound = v end))
+        local wsb = add(SoundButton(page, 130, function() return ns.WarnSound(p) end, function(v) cfg().warnSound = v end, p))
         wsb:SetPoint("TOPLEFT", 200, y)
         local wg = add(Check(page, "Screen glow", function() return cfg().warnGlow end, function(v) cfg().warnGlow = v end))
         wg:SetPoint("TOPLEFT", 342, y)
@@ -459,7 +459,7 @@ local function BuildPage(parent, p)
         local ts = add(Stepper(page, 46, function() return ns.Stacks.TickAt(p) end, function(v) cfg().tickAt = v end,
             0, 30, 1, function(v) return (v or 0) <= 0 and "off" or ("%d sec"):format(v) end))
         ts:SetPoint("TOPLEFT", 74, y)
-        local tsb = add(SoundButton(page, 130, function() return cfg().tickSound or p.tickSound or "tick" end, function(v) cfg().tickSound = v end))
+        local tsb = add(SoundButton(page, 130, function() return cfg().tickSound or p.tickSound or "tick" end, function(v) cfg().tickSound = v end, p))
         tsb:SetPoint("TOPLEFT", 200, y)
         local ncl = Text(page, "Number")
         ncl:SetPoint("TOPLEFT", 346, y - 4)
@@ -480,7 +480,7 @@ local function BuildPage(parent, p)
         y = y - 26
         local ml = Text(page, "Sound")
         ml:SetPoint("TOPLEFT", 40, y - 4)
-        local msb = add(SoundButton(page, 130, function() return cfg().missingSound or "none" end, function(v) cfg().missingSound = v end))
+        local msb = add(SoundButton(page, 130, function() return cfg().missingSound or "none" end, function(v) cfg().missingSound = v end, p))
         msb:SetPoint("TOPLEFT", 90, y)
         y = y - 28
     end
@@ -545,6 +545,33 @@ local function BuildGeneral(parent)
         0.4, 2.5, 0.1, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end)
     st:SetPoint("TOPLEFT", 90, y)
     widgets[#widgets + 1] = st
+    y = y - 30
+
+    -- spoken alerts ("Say ..." sounds): the game's text to speech, with your Windows voices
+    local vl = Text(page, "Voice")
+    vl:SetPoint("TOPLEFT", 16, y - 4)
+    local function VoiceItems()
+        local out = { { 0, "Game default" } }
+        for _, v in ipairs(ns.Voices()) do out[#out + 1] = { v.voiceID, tostring(v.name or v.voiceID) } end
+        return out
+    end
+    local vd = Dropdown(page, 160, VoiceItems, function() return db.voice or 0 end,
+        function(v) db.voice = (v ~= 0) and v or nil end, function() ns.Speak("Pyroblast") end)
+    vd:SetPoint("TOPLEFT", 60, y)
+    widgets[#widgets + 1] = vd
+    local vol = Text(page, "Volume")
+    vol:SetPoint("TOPLEFT", 236, y - 4)
+    local vs = Stepper(page, 40, function() return db.voiceVolume or 100 end, function(v) db.voiceVolume = v end,
+        0, 100, 10, function(v) return ("%d%%"):format(v or 100) end)
+    vs:SetPoint("TOPLEFT", 288, y)
+    widgets[#widgets + 1] = vs
+    local spl = Text(page, "Speed")
+    spl:SetPoint("TOPLEFT", 390, y - 4)
+    local sp = Stepper(page, 30, function() return db.voiceRate or 0 end, function(v) db.voiceRate = v end,
+        -5, 5, 1, function(v) return tostring(v or 0) end)
+    sp:SetPoint("TOPLEFT", 432, y)
+    widgets[#widgets + 1] = sp
+    Tip(vd, "The voice for the \"Say\" sounds (pick one in any sound list, e.g. Say the spell). Picking a voice says Pyroblast.")
     y = y - 36
 
     local test = Button(page, "Test all", 100, function() ns.Test(8) end)

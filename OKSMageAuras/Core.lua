@@ -22,16 +22,76 @@ ns.SOUNDS = {
     { key = "procalert", name = "Proc alert (game)", kit = 23287 },
     { key = "readycheck", name = "Ready check (game)", kit = 8960 },
     { key = "raid",   name = "Raid warning",   kit = 8959 },
+    -- spoken by the game's text to speech (Windows voices): our own words only
+    { key = "say",    name = "Say the spell", say = true },
+    { key = "say_ab", name = "Say: Arcane Blast", say = "Arcane Blast" },
+    { key = "say_am", name = "Say: Arcane Missiles", say = "Arcane Missiles" },
+    { key = "say_cc", name = "Say: Clearcasting", say = "Clearcasting" },
+    { key = "say_sc", name = "Say: Scorch", say = "Scorch" },
+    { key = "say_fb", name = "Say: Fire Blast", say = "Fire Blast" },
+    { key = "say_py", name = "Say: Pyroblast", say = "Pyroblast" },
+    { key = "say_il", name = "Say: Ice Lance", say = "Ice Lance" },
+    { key = "say_rd", name = "Say: Ready", say = "Ready" },
+    { key = "say_ex", name = "Say: Fading", say = "Fading" },
     { key = "none",   name = "None" },
 }
 local SOUND_BY = {}
 for _, s in ipairs(ns.SOUNDS) do SOUND_BY[s.key] = s end
 
 local lastSound = {}
-function ns.PlaySound(key, force)
+-- The words "Say the spell" speaks for an alert: your own, else its spell
+local SAY = { heatingUp = "Pyroblast", missileBarrage = "Arcane Missiles", fingersOfFrost = "Ice Lance",
+    clearcasting = "Clearcasting", presenceOfMind = "Presence of Mind", scorch = "Scorch",
+    wintersChill = "Winter's Chill", arcaneBlast = "Arcane Blast", fireBlast = "Fire Blast",
+    cdPresenceOfMind = "Presence of Mind", cdArcanePower = "Arcane Power", cdCombustion = "Combustion",
+    cdCounterspell = "Counterspell" }
+function ns.SayText(p)
+    if not p then return nil end
+    local c = ns.Cfg(p.key)
+    if type(c.sayText) == "string" and c.sayText ~= "" then return c.sayText end
+    return p.say or SAY[p.key] or (type(p.label) == "string" and p.label) or nil
+end
+
+-- The voice: the one picked in General, else the game's text to speech voice, else the first
+local function Voice()
+    local vs = C_VoiceChat and C_VoiceChat.GetTtsVoices and select(2, pcall(C_VoiceChat.GetTtsVoices))
+    if type(vs) ~= "table" or #vs == 0 then return nil end
+    local want = ns.db.voice
+    for _, v in ipairs(vs) do if v.voiceID == want then return want end end
+    if C_TTSSettings and C_TTSSettings.GetVoiceOptionID and Enum and Enum.TtsVoiceType then
+        local ok, id = pcall(C_TTSSettings.GetVoiceOptionID, Enum.TtsVoiceType.Standard)
+        if ok and type(id) == "number" then return id end
+    end
+    return vs[1].voiceID
+end
+function ns.Voices()
+    local vs = C_VoiceChat and C_VoiceChat.GetTtsVoices and select(2, pcall(C_VoiceChat.GetTtsVoices))
+    return type(vs) == "table" and vs or {}
+end
+
+local lastSaid = {}
+function ns.Speak(text)
+    if type(text) ~= "string" or text == "" then return false end
+    local now = GetTime()
+    if now - (lastSaid[text] or -10) < 1 then return true end
+    lastSaid[text] = now
+    local voice = Voice()
+    if not voice or not (C_VoiceChat and C_VoiceChat.SpeakText) then return false end
+    local rate = ns.db.voiceRate or 0
+    local vol = ns.db.voiceVolume or 100
+    -- 12.0 shape: (voiceID, text, rate, volume, overlap); overlap = a new word cuts in
+    return (pcall(C_VoiceChat.SpeakText, voice, text, rate, vol, true))
+end
+
+function ns.PlaySound(key, force, p)
     if not (ns.db.sound or force) then return end
     local s = SOUND_BY[key or "none"]
     if not s or s.key == "none" then return end
+    if s.say then
+        local text = s.say == true and ns.SayText(p) or s.say
+        if type(text) == "string" and ns.Speak(text) then return end
+        s = SOUND_BY.chime   -- no voice or no speech: a bell instead
+    end
     local now = GetTime()
     if not force and now - (lastSound[s.key] or -10) < 0.4 then return end
     lastSound[s.key] = now
@@ -457,7 +517,7 @@ local function EvalProc(p, now, inCombat)
         if left > 0 and left <= wa then warnLeft = left end
     end
     if warnLeft then
-        if not m.warned then m.warned = true ns.PlaySound(ns.WarnSound(p)) end
+        if not m.warned then m.warned = true ns.PlaySound(ns.WarnSound(p), nil, p) end
     else
         m.warned = nil
     end
@@ -466,9 +526,9 @@ local function EvalProc(p, now, inCombat)
     local prev = fresh and 0 or (prevStacks or 0)
     local fx = stacks and ns.Fx(p, stacks) or {}
     if stacks and stacks > prev and fx.sound and fx.sound ~= "none" then
-        ns.PlaySound(fx.sound)
+        ns.PlaySound(fx.sound, nil, p)
     elseif fresh then
-        ns.PlaySound(ns.Cfg(p.key).sound)
+        ns.PlaySound(ns.Cfg(p.key).sound, nil, p)
     end
     A.Edge(p, (fx.glow or (warnLeft and ns.Cfg(p.key).warnGlow)) and true or false, stacks)
 end
@@ -489,7 +549,7 @@ local function EvalCooldown(p, now, inCombat)
         local fresh = not m.active
         m.active = true
         A.Show(p, { label = "Ready", empowered = flashing })
-        if fresh and flashing then ns.PlaySound(ns.Cfg(p.key).sound) end
+        if fresh and flashing then ns.PlaySound(ns.Cfg(p.key).sound, nil, p) end
     elseif m.active then
         m.active = false
         A.Hide(p)
@@ -537,8 +597,8 @@ local function ShowFake(p)
     end
     if solo and stacks and stacks > (m.fakeStacks or 0) then
         local fx = ns.Fx(p, stacks)
-        if fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound, true)
-        elseif not m.fakeStacks then ns.PlaySound(ns.Cfg(p.key).sound, true) end
+        if fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound, true, p)
+        elseif not m.fakeStacks then ns.PlaySound(ns.Cfg(p.key).sound, true, p) end
     end
     m.fakeStacks = stacks
     local fx = stacks and ns.Fx(p, stacks) or {}
@@ -551,7 +611,7 @@ local function ShowFake(p)
         local left = start + 10 - now
         if left > 0 and left <= wa then
             warnLeft = left
-            if solo and not m.fakeWarned then m.fakeWarned = true ns.PlaySound(ns.WarnSound(p), true) end
+            if solo and not m.fakeWarned then m.fakeWarned = true ns.PlaySound(ns.WarnSound(p), true, p) end
         end
     end
     A.Edge(p, (fx.glow or (warnLeft and ns.Cfg(p.key).warnGlow)) and true or false, stacks)
@@ -725,7 +785,7 @@ function ns.Test(seconds, key, stack)
     if not p then
         ns.PlaySound("arcane", true)
     elseif p.kind ~= "stacks" and p.kind ~= "spellcd" and p.kind ~= "shield" and not p.maxStacks then
-        ns.PlaySound(ns.Cfg(key).sound, true)
+        ns.PlaySound(ns.Cfg(key).sound, true, ns.PROC_BY[key])
     end
 end
 

@@ -739,7 +739,7 @@ function St.Eval(p, now, inCombat)
     -- missing: in combat, a target you can attack and none of your stacks on it
     if not st and cfg.missing and p.unit == "target" and inCombat and UnitExists and UnitExists("target")
         and UnitCanAttack and UnitCanAttack("player", "target") and not (UnitIsDead and UnitIsDead("target")) then
-        if not c.missing then c.missing = true ns.PlaySound(cfg.missingSound or "none") end
+        if not c.missing then c.missing = true ns.PlaySound(cfg.missingSound or "none", nil, p) end
         Render(p, f, { stacks = 0, missing = true, label = (U.SpellName(p.nameId) or p.label) .. " missing" }, now)
         A.Edge(p, false)
         c.stacks, c.warned = 0, nil
@@ -752,7 +752,7 @@ function St.Eval(p, now, inCombat)
         -- sounds: a stack's own sound when reached (full stacks by default), once when running out
         local fx = ns.Fx(p, n)
         if n > (c.stacks or 0) then
-            if fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound) end
+            if fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound, nil, p) end
             if n >= p.maxStacks and not gameDraws and fx.style ~= "dots" then if not ns.Static(p) then f.burst.ag:Stop() f.burst.ag:Play() end end
         end
         local left = st.exp and st.exp - now
@@ -761,7 +761,7 @@ function St.Eval(p, now, inCombat)
         if warning then
             if not c.warned then
                 c.warned = true
-                ns.PlaySound(ns.WarnSound(p))
+                ns.PlaySound(ns.WarnSound(p), nil, p)
             end
         else
             c.warned = nil
@@ -810,12 +810,12 @@ function St.ShowFake(p, solo)
     end
     local fx = ns.Fx(p, n)
     if n > (z.n or 0) then
-        if solo and fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound, true) end
+        if solo and fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound, true, p) end
         if n >= p.maxStacks and fx.style ~= "dots" then if not ns.Static(p) then f.burst.ag:Stop() f.burst.ag:Play() end end
     end
     z.n = n
     local warning = wa > 0 and exp - now <= wa
-    if solo and warning and not z.warned then z.warned = true ns.PlaySound(ns.WarnSound(p), true) end
+    if solo and warning and not z.warned then z.warned = true ns.PlaySound(ns.WarnSound(p), true, p) end
     if now > exp then
         HideFrame(f)
         A.Edge(p, false)
@@ -1078,7 +1078,7 @@ function St.EvalCd(p, now, inCombat)
         CdNumber(f, p, left, soon)
         if soon and not s.ticked then
             s.ticked = true
-            ns.PlaySound(ns.Cfg(p.key).tickSound or p.tickSound or "tick")
+            ns.PlaySound(ns.Cfg(p.key).tickSound or p.tickSound or "tick", nil, p)
             if not ns.Static(p) then f.soon:Play() end
         end
         f.label:SetText("")
@@ -1093,7 +1093,7 @@ function St.EvalCd(p, now, inCombat)
             s.flashUntil = now + 3
             s.ticked, s.durKey, s.cdKey = false, nil, nil
             f.cd:Clear()
-            ns.PlaySound(ns.Cfg(p.key).sound)
+            ns.PlaySound(ns.Cfg(p.key).sound, nil, p)
             if not ns.Static(p) then f.burst.ag:Stop(); f.burst.ag:Play() end
         end
         local flashing = s.flashUntil and now < s.flashUntil
@@ -1127,14 +1127,14 @@ function St.ShowFakeCd(p, solo)
         if readyAt - now <= tickAt and not z.ticked then
             z.ticked = true
             if not ns.Static(p) then f.soon:Play() end
-            if solo then ns.PlaySound(ns.Cfg(p.key).tickSound or p.tickSound or "tick", true) end
+            if solo then ns.PlaySound(ns.Cfg(p.key).tickSound or p.tickSound or "tick", true, p) end
         end
     else
         if not z.ready then
             z.ready = true
             f.cd:Clear(); f.soon:Stop(); f.time:SetText("")
             if not ns.Static(p) then f.burst.ag:Stop(); f.burst.ag:Play() end
-            if solo then ns.PlaySound(ns.Cfg(p.key).sound, true) end
+            if solo then ns.PlaySound(ns.Cfg(p.key).sound, true, p) end
         end
         ShowCd(f, true)
         f.label:SetText("READY")

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.20
+- Spoken alerts: every sound list has "Say the spell" (Heating Up says Pyroblast, Missile Barrage Arcane Missiles...) and fixed words (Say: Arcane Blast, Scorch, Fire Blast, Pyroblast, Clearcasting, Ice Lance, Ready, Fading). Uses the game's text to speech with your Windows voices; General has Voice, Volume and Speed. If no voice is available, a bell plays instead.
+
 ## 0.4.19
 - Cooldown alerts (Fire Blast, Combustion...): from Warn at until ready the number turns bigger and green, and shows even with Seconds left off. Pick its colour per spell (Number, in Before it is ready).
 

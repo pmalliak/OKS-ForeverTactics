@@ -320,7 +320,7 @@ function Sh.Tick(now, inCombat)
                 local tl = ns.testStart and math.max(0, 8 - (now - ns.testStart)) or 42
                 if wa > 0 and tl <= wa and not ns.unlocked then
                     f.time:SetText(("|cffff3030%ds|r"):format(math.ceil(tl)))
-                    if not s.fakeWarned and ns.testOnly == d.key then s.fakeWarned = true ns.PlaySound(ns.WarnSound(d), true) end
+                    if not s.fakeWarned and ns.testOnly == d.key then s.fakeWarned = true ns.PlaySound(ns.WarnSound(d), true, d) end
                     ns.Aura.Edge(d, cfg.warnGlow and true or false)
                 else
                     f.time:SetText(ns.Opt(d.key, "timers") and ("%ds"):format(math.ceil(tl)) or "")
@@ -355,7 +355,7 @@ function Sh.Tick(now, inCombat)
                 s.warned = nil
                 ns.Aura.Edge(d, false)
                 if cfg.missing and inCombat and not UnitIsDeadOrGhost("player") and Castable(d) then
-                    if not s.missingOn then s.missingOn = true ns.PlaySound(cfg.missingSound or "none") end
+                    if not s.missingOn then s.missingOn = true ns.PlaySound(cfg.missingSound or "none", nil, d) end
                     ShowMissing(d, f)
                 else
                     s.missingOn = nil
@@ -390,7 +390,7 @@ function Sh.Tick(now, inCombat)
                 -- running out
                 local wa = ns.WarnAt(d)
                 local warning = left and wa > 0 and left <= wa
-                if warning and not s.warned then s.warned = true ns.PlaySound(ns.WarnSound(d)) end
+                if warning and not s.warned then s.warned = true ns.PlaySound(ns.WarnSound(d), nil, d) end
                 if not warning then s.warned = nil end
                 ns.Aura.Edge(d, (warning and cfg.warnGlow) and true or false)
                 if f:IsShown() then
