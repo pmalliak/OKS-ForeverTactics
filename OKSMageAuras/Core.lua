@@ -250,6 +250,16 @@ function ns.Bright(p)
     return ns.Cfg(p.key).bright or (p.school == "fire" and 0.6) or 1
 end
 
+-- Shrunk alerts: every layer is additive and squeezes into a small spot, so the thin
+-- lines run together into one bright blob. Below 90% size the glow and the inner ring
+-- dim (most at 50% and less); the outer ring stays. Returns glow and inner factors.
+function ns.SizeDim(p)
+    if p.kind == "shield" then return 1, 1 end
+    local sc = U.Clamp((ns.db.scale or 1) * (ns.Cfg(p.key).scale or 1), 0.3, 3)
+    local t = U.Clamp((sc - 0.5) / 0.4, 0, 1)
+    return 0.35 + 0.65 * t, 0.45 + 0.55 * t
+end
+
 -- What happens at stack n: sound, screen glow, colour. Saved picks win over the
 -- built-in ones (Heating Up 3: fire roar and the screen burning; full stacks: their sound)
 function ns.Fx(p, n)

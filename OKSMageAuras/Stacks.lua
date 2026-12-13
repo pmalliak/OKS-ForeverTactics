@@ -121,7 +121,7 @@ local function BaseArt(c, p, w)
     c.top = top
     c.time = top:CreateFontString(nil, "OVERLAY")
     c.time:SetFont(STANDARD_TEXT_FONT, 15, "THICKOUTLINE")
-    c.time:SetPoint("CENTER", c.icon, "CENTER", 0, 0)
+    U.CenterText(c.time, c.icon)
     c.label = top:CreateFontString(nil, "OVERLAY")
     c.label:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
     c.label:SetPoint("BOTTOM", c.icon, "TOP", 0, 12)
@@ -153,7 +153,7 @@ local function WarnArt(c)
     c.warnRing:SetVertexColor(RED[1], RED[2], RED[3])
     c.warnText = c:CreateFontString(nil, "OVERLAY")
     c.warnText:SetFont(STANDARD_TEXT_FONT, 26, "THICKOUTLINE")
-    c.warnText:SetPoint("CENTER", c, "CENTER", 0, 10)   -- on the icon, in place of the time
+    U.CenterText(c.warnText, c.icon)   -- on the icon, in place of the time
     c.warnText:SetTextColor(RED[1], RED[2], RED[3])
     c.warnLoops = { Loop(c.warnRing, "alpha", 0.15, 1, 0.4) }
 end
@@ -161,15 +161,17 @@ end
 local function Tint(c, p, n)
     local col = Colors(p, n)
     local k = ns.Bright(p)
+    local gk, ik = ns.SizeDim(p)
+    local g, r, i = k * gk, k, k * ik
     c.tintN = n
-    if c.glow then c.glow:SetVertexColor(col[1] * k, col[2] * k, col[3] * k) end
-    if c.ring then c.ring:SetVertexColor(col[1] * k, col[2] * k, col[3] * k) end
+    if c.glow then c.glow:SetVertexColor(col[1] * g, col[2] * g, col[3] * g) end
+    if c.ring then c.ring:SetVertexColor(col[1] * r, col[2] * r, col[3] * r) end
     if c.iconRing then c.iconRing:SetVertexColor(col[4], col[5], col[6]) end
     if c.slots then for _, s in ipairs(c.slots) do s:SetVertexColor(col[1], col[2], col[3], 0.7) end end
     if c.label then c.label:SetTextColor(col[4], col[5], col[6]) end
-    if c.lit then c.lit:SetVertexColor(col[4], col[5], col[6]); c.litGlow:SetVertexColor(col[1], col[2], col[3]) end
+    if c.lit then c.lit:SetVertexColor(col[4], col[5], col[6]); c.litGlow:SetVertexColor(col[1] * g, col[2] * g, col[3] * g) end
     if c.maxGlow then
-        c.maxGlow:SetVertexColor(col[1] * k, col[2] * k, col[3] * k); c.maxRing:SetVertexColor(col[4] * k, col[5] * k, col[6] * k)
+        c.maxGlow:SetVertexColor(col[1] * g, col[2] * g, col[3] * g); c.maxRing:SetVertexColor(col[4] * i, col[5] * i, col[6] * i)
         c.maxText:SetTextColor(col[4], col[5], col[6])
     end
     if c.icon then
@@ -348,7 +350,8 @@ function St.Apply(p)
     for i, l in ipairs(f.lits) do Tint(l, p, i) end
     Tint(f.max, p, p.maxStacks)
     local bk = ns.Bright(p)
-    f.burst:SetVertexColor(Colors(p)[4] * bk, Colors(p)[5] * bk, Colors(p)[6] * bk)
+    local gk = ns.SizeDim(p)
+    f.burst:SetVertexColor(Colors(p)[4] * bk * gk, Colors(p)[5] * bk * gk, Colors(p)[6] * bk * gk)
     f:SetScale(U.Clamp((ns.db.scale or 1) * (cfg.scale or 1), 0.3, 3))
     f:ClearAllPoints()
     local ps = f:GetScale() or 1   -- offsets count in the frame's own scale; saved places are screen units
@@ -484,7 +487,7 @@ local function BuildGame(p)
             holder:SetFrameLevel(content:GetFrameLevel() + 20)
             content.warnText = holder:CreateFontString(nil, "OVERLAY")
             content.warnText:SetFont(STANDARD_TEXT_FONT, 26, "THICKOUTLINE")
-            content.warnText:SetPoint("CENTER", content, "CENTER", 0, 10)
+            U.CenterText(content.warnText, content.icon or content, not content.icon and 10 or 0)
             local curve = Curve(ns.WarnAt(p), { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 0 })
             if not (curve and pcall(btn.SetDurationText, btn, content.warnText, DurationOptions(curve))) then
                 content.warnText:Hide()
@@ -896,7 +899,7 @@ local function BuildCd(p)
     f.top = top
     f.time = top:CreateFontString(nil, "OVERLAY")
     f.time:SetFont(STANDARD_TEXT_FONT, 16, "THICKOUTLINE")
-    f.time:SetPoint("CENTER")
+    U.CenterText(f.time, f.icon)
     f.label = top:CreateFontString(nil, "OVERLAY")
     f.label:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
     f.label:SetPoint("TOP", f, "BOTTOM", 0, 6)
@@ -934,11 +937,13 @@ function St.ApplyCd(p)
     local cfg = ns.Cfg(p.key)
     local col = Colors(p)
     local bk = ns.Bright(p)
-    f.glow:SetVertexColor(col[1] * bk, col[2] * bk, col[3] * bk)
-    f.ring:SetVertexColor(col[1] * bk, col[2] * bk, col[3] * bk)
-    f.inner:SetVertexColor(col[4] * bk, col[5] * bk, col[6] * bk)
+    local gk, ik = ns.SizeDim(p)
+    local g, r, i = bk * gk, bk, bk * ik
+    f.glow:SetVertexColor(col[1] * g, col[2] * g, col[3] * g)
+    f.ring:SetVertexColor(col[1] * r, col[2] * r, col[3] * r)
+    f.inner:SetVertexColor(col[4] * i, col[5] * i, col[6] * i)
     f.iconRing:SetVertexColor(col[4], col[5], col[6])
-    f.burst:SetVertexColor(col[4] * bk, col[5] * bk, col[6] * bk)
+    f.burst:SetVertexColor(col[4] * g, col[5] * g, col[6] * g)
     f.label:SetTextColor(col[4], col[5], col[6])
     local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.1, 2)
     if f.speedK ~= k then

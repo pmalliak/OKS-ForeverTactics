@@ -140,6 +140,11 @@ local function Build(p)
     cd:SetDrawEdge(false)
     cd:SetSwipeColor(0, 0, 0, 0.55)
     cd:SetHideCountdownNumbers(false)
+    -- the game's own countdown numbers: on the icon's middle too
+    if cd.GetCountdownFontString then
+        local ok, fs = pcall(cd.GetCountdownFontString, cd)
+        if ok and fs then U.CenterText(fs, f.icon) end
+    end
     cd:SetReverse(true)
     if cd.SetDrawBling then cd:SetDrawBling(false) end
     f.cd = cd
@@ -155,7 +160,7 @@ local function Build(p)
     -- running out: a red countdown on the icon, in place of the timer numbers
     f.warnText = top:CreateFontString(nil, "OVERLAY")
     f.warnText:SetFont(STANDARD_TEXT_FONT, small and 18 or 26, "THICKOUTLINE")
-    f.warnText:SetPoint("CENTER", f, "CENTER", 0, 0)
+    U.CenterText(f.warnText, f.icon)
     f.warnText:SetTextColor(1, 0.19, 0.19)
     f.label = top:CreateFontString(nil, "OVERLAY")
     f.label:SetFont(STANDARD_TEXT_FONT, small and 11 or 15, "OUTLINE")
@@ -302,13 +307,15 @@ end
 local function Tint(f, p, n)
     local c = ns.ColorOf(p, n)
     local k = ns.Bright(p)
+    local gk, ik = ns.SizeDim(p)
+    local g, r, i = k * gk, k, k * ik
     f.tintN = n
-    f.glow:SetVertexColor(c[1] * k, c[2] * k, c[3] * k)
-    f.outer:SetVertexColor(c[1] * k, c[2] * k, c[3] * k)
-    f.inner:SetVertexColor(c[4] * k, c[5] * k, c[6] * k)
+    f.glow:SetVertexColor(c[1] * g, c[2] * g, c[3] * g)
+    f.outer:SetVertexColor(c[1] * r, c[2] * r, c[3] * r)
+    f.inner:SetVertexColor(c[4] * i, c[5] * i, c[6] * i)
     f.iconRing:SetVertexColor(c[4], c[5], c[6])
-    if f.wingL then f.wingL:SetVertexColor(c[1] * k, c[2] * k, c[3] * k); f.wingR:SetVertexColor(c[1] * k, c[2] * k, c[3] * k) end
-    for _, pt in ipairs(f.parts) do pt:SetVertexColor(c[4] * k, c[5] * k, c[6] * k) end
+    if f.wingL then f.wingL:SetVertexColor(c[1] * g, c[2] * g, c[3] * g); f.wingR:SetVertexColor(c[1] * g, c[2] * g, c[3] * g) end
+    for _, pt in ipairs(f.parts) do pt:SetVertexColor(c[4] * r, c[5] * r, c[6] * r) end
     f.label:SetTextColor(c[4], c[5], c[6])
     if f.pips then
         for _, d in ipairs(f.pips) do d.bg:SetVertexColor(c[1], c[2], c[3], 0.8) d.lit:SetVertexColor(c[4], c[5], c[6]) end
@@ -320,7 +327,8 @@ function A.Apply(p)
     local cfg = ns.Cfg(p.key)
     Tint(f, p, nil)
     if f.wingL then
-        f.wingL:SetShown(ns.Opt(p.key, "wings")); f.wingR:SetShown(ns.Opt(p.key, "wings"))
+        local w = ns.Opt(p.key, "wings") and (ns.db.scale or 1) * (cfg.scale or 1) >= 0.75 and f.styleKey ~= "dots"
+        f.wingL:SetShown(w and true or false); f.wingR:SetShown(w and true or false)
     end
     f.count:SetTextColor(1, 1, 1)
     -- animation speed (1 = normal, 0.5 = half as fast)
@@ -373,7 +381,7 @@ local function SetStyle(f, p, style)
     local art = style ~= "dots"
     f.outer:SetShown(art); f.inner:SetShown(art); f.glow:SetShown(art)
     if f.wingL then
-        local w = art and ns.Opt(p.key, "wings")
+        local w = art and ns.Opt(p.key, "wings") and (ns.db.scale or 1) * (ns.Cfg(p.key).scale or 1) >= 0.75
         f.wingL:SetShown(w); f.wingR:SetShown(w)
     end
     if style == "full" then

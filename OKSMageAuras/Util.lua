@@ -151,3 +151,15 @@ function U.Clamp(v, lo, hi)
     if v > hi then return hi end
     return v
 end
+
+-- Numbers on an icon: centred on the icon itself, with room both sides. Digits sit low
+-- in their line (room for letters below the line) and leave a gap on the right, so
+-- they move 1 px up and right to look centred.
+function U.CenterText(fs, anchor, dy)
+    if not fs then return end
+    fs:ClearAllPoints()
+    fs:SetPoint("CENTER", anchor, "CENTER", 1, 1 + (dy or 0))
+    if fs.SetJustifyH then fs:SetJustifyH("CENTER") end
+    if fs.SetJustifyV then fs:SetJustifyV("MIDDLE") end
+    if fs.SetWordWrap then fs:SetWordWrap(false) end
+end
