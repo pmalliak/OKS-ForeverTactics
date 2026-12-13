@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.23
+- Numbers on icons use offsets measured in game: small numbers 2.4 right and 0.6 down, big ones 1.5 right and 2 down (game-drawn too). The cooldown number re-centres when it grows.
+
 ## 0.4.22
 - Scorch / Winter's Chill on the target: the time and the red countdown sat about 3 px left and a little high; now centred (needs /reload).
 

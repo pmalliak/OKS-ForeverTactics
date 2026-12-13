@@ -160,10 +160,12 @@ function U.CenterText(fs, anchor, dy, p, game)
     local ox, oy = 0, 0
     if p and ns.Cfg then local c = ns.Cfg(p.key) ox, oy = c.numX or 0, c.numY or 0 end
     fs:ClearAllPoints()
-    -- the game-drawn time (target stacks) comes out about 3 px left of the middle
-    -- (seen in game, 0.4.18 screenshots), likely a space after the number
-    local bx, by = 1, 1
-    if game then bx, by = 4, 0 end
+    -- measured in game (Panos's screenshots, his font): small digits sit ~2.4 units left
+    -- and ~0.6 high of the middle, big ones ~1.5 left and ~2 high
+    local size = 16
+    if fs.GetFont then local ok, _, sz = pcall(fs.GetFont, fs) if ok and type(sz) == "number" then size = sz end end
+    local bx, by = 2.4, -0.6
+    if size >= 22 then bx, by = 1.5, -2 elseif size > 16 then bx, by = 2, -1.3 end
     fs:SetPoint("CENTER", anchor, "CENTER", bx + ox, by + (dy or 0) + oy)
     if fs.SetJustifyH then fs:SetJustifyH("CENTER") end
     if fs.SetJustifyV then fs:SetJustifyV("MIDDLE") end

@@ -1008,7 +1008,7 @@ local function CdNumber(f, p, left, soon)
     local show = left and left > 0 and (ns.Opt(p.key, "timers") or (soon and ns.Opt(p.key, "bigCountdown")))
     f.time:SetText(show and ("%d"):format(math.ceil(left)) or "")
     local size = soon and 22 or 16
-    if f.timeSize ~= size then f.timeSize = size f.time:SetFont(STANDARD_TEXT_FONT, size, "THICKOUTLINE") end
+    if f.timeSize ~= size then f.timeSize = size f.time:SetFont(STANDARD_TEXT_FONT, size, "THICKOUTLINE") U.CenterText(f.time, f.icon, 0, p) end
     if soon then local c = St.SoonColor(p) f.time:SetTextColor(c[1], c[2], c[3]) else f.time:SetTextColor(1, 1, 1) end
 end
 St.Flag = Flag
