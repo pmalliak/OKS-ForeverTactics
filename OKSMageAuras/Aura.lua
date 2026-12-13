@@ -349,7 +349,7 @@ local function StartLoops(f)
     for _, pt in ipairs(f.parts) do
         local ag = pt.ag
         if ag and not ag:IsPlaying() then
-            C_Timer.After(ag.delay or 0, function() if f:IsShown() then ag:Play() end end)
+            C_Timer.After(ag.delay or 0, function() if f:IsShown() and f.styleKey ~= "calm" and f.styleKey ~= "dots" then ag:Play() end end)
         end
     end
 end

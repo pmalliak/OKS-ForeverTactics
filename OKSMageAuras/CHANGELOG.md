@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.6
+- Embers no longer start a few seconds late on a stack set to Calm or Dots only.
+
 ## 0.4.5
 - Nothing grows or shrinks any more: alerts fade in at their normal size, full stacks brighten and dim instead of swelling, flashes and warnings blink.
 - Each stack's Show is a dropdown: Full, Calm (art stands still), Dots only (just the dots), Hidden (sounds still play).
