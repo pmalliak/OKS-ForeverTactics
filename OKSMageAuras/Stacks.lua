@@ -1037,6 +1037,68 @@ local function ShowCd(f, ready)
     end
 end
 
+-- While active: is the buff up, how long is left (nil = unknown), its stacks
+local function ActiveNow(p, s, now)
+    if not p.act or ns.Cfg(p.key).activeShow == false then return false end
+    local D = ns.Detect
+    local on, stacks, exp = D.Aura(p.act)
+    if on == true then
+        local left = exp and exp > 0 and exp - now or nil
+        return true, left, (p.activeStacks and stacks) or nil
+    elseif on == false then
+        return false
+    end
+    -- unreadable (in combat): the Cooldown Manager icon, if it tracks the buff
+    local m = D.Manager(p.act, now)
+    if m == true then
+        local left = p.activeFor and s.castAt and s.castAt + p.activeFor - now
+        return true, (left and left > 0) and left or nil, p.activeStacks and D.ManagerCount(p.act) or nil
+    elseif m == false then
+        return false
+    end
+    -- last resort: a fixed length from your cast (Arcane Power)
+    if p.activeFor and s.castAt and now < s.castAt + p.activeFor then
+        return true, s.castAt + p.activeFor - now
+    end
+    return false
+end
+
+local function ShowActive(f, p, s, left, stacks, fresh)
+    local cfg = ns.Cfg(p.key)
+    if not f:IsShown() then f:Show() end
+    f:SetAlpha(1)
+    f.icon:SetDesaturated(false); f.icon:SetVertexColor(1, 1, 1)
+    f.cd:SetAlpha(0)
+    local look = cfg.activeLook
+    local bare = look == "none"
+    local lk = (look and look ~= "none" and A.LOOKS[look]) or A.LOOKS[p.school] or A.LOOKS.arcane
+    if f.lookKey ~= lk then f.lookKey = lk f.ring:SetTexture(MEDIA .. lk.outer) f.inner:SetTexture(MEDIA .. lk.inner) end
+    local c = cfg.activeColor or ns.ColorOf(p)
+    local bk = ns.Bright(p)
+    local gk, ik = ns.SizeDim(p)
+    f.glow:SetVertexColor(c[1] * bk * gk, c[2] * bk * gk, c[3] * bk * gk)
+    f.ring:SetVertexColor(c[1] * bk, c[2] * bk, c[3] * bk)
+    f.inner:SetVertexColor((c[4] or c[1]) * bk * ik, (c[5] or c[2]) * bk * ik, (c[6] or c[3]) * bk * ik)
+    f.glow:SetShown(not bare); f.ring:SetShown(not bare); f.inner:SetShown(not bare)
+    if bare or ns.Static(p) or cfg.activeStyle == "calm" then StopAll(f.readyLoops) else PlayAll(f.readyLoops) end
+    -- Combustion: its stacks; Arcane Power: the time left
+    if stacks ~= nil then
+        f.time:SetTextColor(1, 1, 1)
+        pcall(f.time.SetText, f.time, stacks)
+    elseif left and ns.Opt(p.key, "timers") then
+        CdNumber(f, p, left, false)
+    else
+        f.time:SetText("")
+    end
+    f.label:SetText(ns.Opt(p.key, "labels") and "ACTIVE" or "")
+    if fresh then
+        ns.PlaySound(cfg.activeSound or p.activeSound or "none", nil, p)
+        if not bare and not ns.Static(p) then f.burst.ag:Stop(); f.burst.ag:Play() end
+    end
+    local eg = cfg.activeGlow and true or false
+    if f.activeEdge ~= eg then f.activeEdge = eg A.Edge(p, eg) end
+end
+
 function St.EvalCd(p, now, inCombat)
     local f = St.GetCd(p)
     local s = cdState[p.key] or {}
@@ -1045,6 +1107,19 @@ function St.EvalCd(p, now, inCombat)
     if not id or not ns.Specced(p) then
         f:Hide()
         return
+    end
+    -- while active: its own look wins over the cooldown
+    local act, aLeft, aStacks = ActiveNow(p, s, now)
+    if act then
+        ShowActive(f, p, s, aLeft, aStacks, not s.active)
+        s.active = true
+        return
+    elseif s.active then
+        s.active = false
+        f.cd:SetAlpha(1)
+        if f.activeEdge then f.activeEdge = nil A.Edge(p, false) end
+        ns.PlaySound(ns.Cfg(p.key).activeEndSound or "none", nil, p)
+        St.ApplyCd(p)
     end
     local info = C_Spell and C_Spell.GetSpellCooldown and U.Tbl(U.Call(C_Spell.GetSpellCooldown, id))
     local active, gcd, start, dur
@@ -1137,6 +1212,17 @@ function St.ShowFakeCd(p, solo)
             if not ns.Static(p) then f.soon:Play() end
             if solo then ns.PlaySound(ns.Cfg(p.key).tickSound or p.tickSound or "tick", true, p) end
         end
+    elseif p.act and ns.Cfg(p.key).activeShow ~= false and now >= readyAt + 1.5 and now < readyAt + 5 then
+        -- then a short look at it while active
+        ShowActive(f, p, z, readyAt + 5 - now, p.activeStacks and 3 or nil, not z.active)
+        z.active = true
+    elseif z.active then
+        z.active = nil
+        f.cd:SetAlpha(1)
+        if f.activeEdge then f.activeEdge = nil A.Edge(p, false) end
+        St.ApplyCd(p)
+        ShowCd(f, true)
+        f.label:SetText("READY")
     else
         if not z.ready then
             z.ready = true

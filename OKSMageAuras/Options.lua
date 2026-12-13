@@ -485,6 +485,46 @@ local function BuildPage(parent, p)
         y = y - 28
     end
 
+    -- While active (Combustion, Arcane Power, Presence of Mind)
+    if p.act then
+        Head("While active")
+        local ac = add(Check(page, p.activeStacks and "Show it while active, with its stacks"
+            or (p.activeFor and "Show it while active, with the time left" or "Show it while active"),
+            function() return cfg().activeShow ~= false end, function(v) cfg().activeShow = (not v) and false or nil ns.Tick() end))
+        ac:SetPoint("TOPLEFT", 12, y)
+        y = y - 26
+        local arl = Text(page, "Rings")
+        arl:SetPoint("TOPLEFT", 16, y - 4)
+        local ard = add(Dropdown(page, 84, function()
+            return { { "default", "Default" }, { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" }, { "none", "None" } }
+        end, function() return cfg().activeLook or "default" end, function(v) cfg().activeLook = v ~= "default" and v or nil end))
+        ard:SetPoint("TOPLEFT", 58, y)
+        local asl = Text(page, "Style")
+        asl:SetPoint("TOPLEFT", 152, y - 4)
+        local asd = add(Dropdown(page, 76, function() return { { "full", "Full" }, { "calm", "Calm" } } end,
+            function() return cfg().activeStyle or "full" end, function(v) cfg().activeStyle = v ~= "full" and v or nil end))
+        asd:SetPoint("TOPLEFT", 190, y)
+        local acl = Text(page, "Colour")
+        acl:SetPoint("TOPLEFT", 280, y - 4)
+        local acs = add(Swatch(page, function() return cfg().activeColor or ns.ColorOf(p) end,
+            function(c) cfg().activeColor = c end, function() return cfg().activeColor ~= nil end))
+        acs:SetPoint("TOPLEFT", 328, y)
+        local agl = add(Check(page, "Screen glow", function() return cfg().activeGlow end, function(v) cfg().activeGlow = v or nil end))
+        agl:SetPoint("TOPLEFT", 370, y)
+        y = y - 28
+        local sl1 = Text(page, "Sound: starts")
+        sl1:SetPoint("TOPLEFT", 16, y - 4)
+        local s1 = add(SoundButton(page, 120, function() return cfg().activeSound or p.activeSound or "none" end,
+            function(v) cfg().activeSound = v end, p))
+        s1:SetPoint("TOPLEFT", 100, y)
+        local sl2 = Text(page, "ends")
+        sl2:SetPoint("TOPLEFT", 232, y - 4)
+        local s2 = add(SoundButton(page, 120, function() return cfg().activeEndSound or "none" end,
+            function(v) cfg().activeEndSound = v end, p))
+        s2:SetPoint("TOPLEFT", 266, y)
+        y = y - 28
+    end
+
     -- Missing
     if p.kind == "shield" or (p.kind == "stacks" and p.unit == "target") then
         Head("Missing")

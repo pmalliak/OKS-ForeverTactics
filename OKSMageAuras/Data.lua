@@ -159,6 +159,8 @@ ns.PROCS = {
     -- burst when ready, then shown while ready in combat. All per alert in /oma.
     {
         key = "cdPresenceOfMind", school = "gold", kind = "spellcd", small = true,
+        -- while active (the buff is up): its own look; ids from raid logs
+        activeBuffs = { 12043 }, activeSound = "none",
         nameId = 12043, iconIds = S.PRESENCE_OF_MIND, spell = S.PRESENCE_OF_MIND,
         baseCd = 180, showOnCd = false, tickAt = 5, tickSound = "tick",
         sound = "ready", defaultOff = true,
@@ -166,6 +168,8 @@ ns.PROCS = {
     },
     {
         key = "cdArcanePower", school = "arcane", kind = "spellcd", small = true,
+        -- while active (the buff is up): its own look; ids from raid logs
+        activeBuffs = { 12042 }, activeFor = 15, activeSound = "none",
         nameId = 12042, iconIds = S.ARCANE_POWER, spell = S.ARCANE_POWER,
         baseCd = 180, showOnCd = false, tickAt = 5, tickSound = "tick",
         sound = "ready", defaultOff = true,
@@ -173,6 +177,8 @@ ns.PROCS = {
     },
     {
         key = "cdCombustion", school = "fire", kind = "spellcd", small = true,
+        -- while active (the buff is up): its own look; ids from raid logs
+        activeBuffs = { 28682 }, activeStacks = true, activeSound = "none",
         nameId = 11129, iconIds = S.COMBUSTION, spell = S.COMBUSTION,
         baseCd = 180, showOnCd = false, tickAt = 5, tickSound = "tick",
         sound = "ready", defaultOff = true,
@@ -211,6 +217,11 @@ for _, p in ipairs(ns.PROCS) do
     p.buffSet = {}
     for _, id in ipairs(p.buffs or {}) do p.buffSet[id] = true end
     for _, id in ipairs(p.talent or {}) do p.buffSet[id] = true end
+    if p.activeBuffs then
+        -- a shadow entry for reading the active buff (aura or Cooldown Manager icon)
+        p.act = { key = p.key .. "#active", buffs = p.activeBuffs, buffSet = {} }
+        for _, id in ipairs(p.activeBuffs) do p.act.buffSet[id] = true end
+    end
     if p.glow then
         p.glowSet = {}
         for _, id in ipairs(p.glow) do p.glowSet[id] = true end

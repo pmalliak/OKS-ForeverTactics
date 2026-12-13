@@ -811,6 +811,11 @@ end
 
 -- Test: every enabled alert, or only one (key) with its sounds
 function ns.Test(seconds, key, stack)
+    -- a cooldown with an active look: long enough for cooldown, ready and active
+    local tp = key and ns.PROC_BY[key]
+    if tp and tp.act and seconds and not stack then
+        seconds = math.max(seconds, math.max(3, ns.Stacks.TickAt(tp) + 2) + 5.5)
+    end
     ns.testUntil = GetTime() + (seconds or 8)
     ns.testOnly, ns.testStart, ns.testStacks = key, GetTime(), stack
     A.EdgeOff()
