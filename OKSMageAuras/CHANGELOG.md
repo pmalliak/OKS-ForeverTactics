@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.12
+- Arcane Blast: Forever's Arcane Blast spell (400574 and its four higher ranks) is now recognised, so it no longer says "not in this spec", and its mana cost and casts are read from the right spell.
+- Game-drawn red countdown sits above the icon and time.
+
 ## 0.4.11
 - Running out: the red countdown now sits centred on the icon and takes the place of the normal time (stacks, game-drawn stacks and procs), instead of a second number beside it.
 

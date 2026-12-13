@@ -152,7 +152,7 @@ local function WarnArt(c)
     c.warnRing:SetPoint("CENTER", c, "CENTER", 0, 10)
     c.warnRing:SetVertexColor(RED[1], RED[2], RED[3])
     c.warnText = c:CreateFontString(nil, "OVERLAY")
-    c.warnText:SetFont(STANDARD_TEXT_FONT, 24, "THICKOUTLINE")
+    c.warnText:SetFont(STANDARD_TEXT_FONT, 26, "THICKOUTLINE")
     c.warnText:SetPoint("CENTER", c, "CENTER", 0, 10)   -- on the icon, in place of the time
     c.warnText:SetTextColor(RED[1], RED[2], RED[3])
     c.warnLoops = { Loop(c.warnRing, "alpha", 0.15, 1, 0.4) }
@@ -477,8 +477,12 @@ local function BuildGame(p)
     -- running out: a big red countdown that is invisible until the last `warn` sec
     if ns.WarnAt(p) > 0 and ns.Opt(p.key, "bigCountdown") then
         AddSlot(p, g, "warn", first, p.maxStacks, function(content, btn)
-            content.warnText = content:CreateFontString(nil, "OVERLAY")
-            content.warnText:SetFont(STANDARD_TEXT_FONT, 24, "THICKOUTLINE")
+            -- above the base slot's icon, swipe and time (another slot's frame)
+            local holder = CreateFrame("Frame", nil, content)
+            holder:SetAllPoints()
+            holder:SetFrameLevel(content:GetFrameLevel() + 20)
+            content.warnText = holder:CreateFontString(nil, "OVERLAY")
+            content.warnText:SetFont(STANDARD_TEXT_FONT, 26, "THICKOUTLINE")
             content.warnText:SetPoint("CENTER", content, "CENTER", 0, 10)
             local curve = Curve(ns.WarnAt(p), { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 0 })
             if not (curve and pcall(btn.SetDurationText, btn, content.warnText, DurationOptions(curve))) then

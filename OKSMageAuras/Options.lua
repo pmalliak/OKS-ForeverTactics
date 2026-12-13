@@ -199,7 +199,7 @@ local DISPLAY = {
     },
     stacks = {
         { "labels", "Label" }, { "timers", "Time left" },
-        { "bigCountdown", "Big red countdown", "The last seconds as a big red number. For the game-drawn target stacks a change needs a /reload." },
+        { "bigCountdown", "Big red countdown", "The last seconds as a big red number on the icon, in place of the normal time. For the game-drawn target stacks a change needs a /reload." },
         { "gameDraw", "Game draws target stacks", "Scorch and Winter's Chill on your target are hidden from addons in combat. On: the game draws their real dots and time with our art. Off: counted from your casts. Needs a /reload.",
             function(p) return p.unit == "target" end },
     },

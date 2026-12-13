@@ -2,7 +2,7 @@
 ## Title: |cff8a5cffOKS|r Mage Auras
 ## Notes: Animated proc alerts for Mages on WoW Forever: Clearcasting, Missile Barrage, Heating Up, Fingers of Frost, Presence of Mind, Scorch and Winter's Chill stacks, Arcane Blast stacks, Fire Blast cooldown, shield arcs (Ice Barrier, Mana Shield, Wards) and armor / Intellect reminders. Made for One Knight Stands. /oma
 ## Author: OKS (One Knight Stands)
-## Version: 0.4.11
+## Version: 0.4.12
 ## IconTexture: Interface\Icons\Spell_Arcane_Arcane04
 ## SavedVariables: OKSMageAurasDB
 ## OptionalDeps: ForeverAuras
