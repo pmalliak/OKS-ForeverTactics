@@ -299,6 +299,7 @@ local function Render(p, f, st, now)
     if f.styleLook ~= fx.look then
         f.styleLook = fx.look
         f.ring:SetShown(style ~= "dots" and fx.look ~= "none")
+        f.glow:SetShown(style ~= "dots" and fx.look ~= "none")   -- None: no glow either
     end
     local tn = n > 0 and n or nil
     if f.tintN ~= tn then Tint(f, p, tn) end
@@ -306,7 +307,7 @@ local function Render(p, f, st, now)
     f.icon:SetDesaturated(st.missing and true or false)
     for i = 1, p.maxStacks do f.lits[i]:SetShown(i <= n) end
     local full = n >= p.maxStacks
-    if full and style ~= "dots" then
+    if full and style ~= "dots" and fx.look ~= "none" then
         if not f.max:IsShown() then f.max:Show() end
         if style == "full" then PlayAll(f.max.maxLoops) else StopAll(f.max.maxLoops) end
     elseif f.max:IsShown() then
@@ -448,7 +449,7 @@ local function BuildGame(p)
         BaseArt(content, p)
         U.CenterText(content.time, content.icon, 0, p, true)
         local own = ns.Fx(p, 0)
-        if own.look == "none" then content.ring:Hide()
+        if own.look == "none" then content.ring:Hide(); content.glow:Hide()
         elseif own.look then content.ring:SetTexture(MEDIA .. (A.LOOKS[own.look] or A.LOOKS.arcane).outer) end
         if own.style == "dots" then
             -- dots only: no emblem, just the empty dots and the time
@@ -473,7 +474,7 @@ local function BuildGame(p)
         AddSlot(p, g, "pip" .. i, math.max(i, first), math.max(i, first), function(content) content.fxN = i LitArt(content, p, i) end)
     end
     -- full stacks: big glow, spinning inner ring, text, pulsing
-    if ns.Fx(p, 0).style ~= "dots" then AddSlot(p, g, "max", p.maxStacks, p.maxStacks, function(content)
+    if ns.Fx(p, 0).style ~= "dots" and ns.Fx(p, 0).look ~= "none" then AddSlot(p, g, "max", p.maxStacks, p.maxStacks, function(content)
         content.fxN = p.maxStacks
         MaxArt(content, p)
         local own = ns.Fx(p, 0)
@@ -754,7 +755,7 @@ function St.Eval(p, now, inCombat)
         local fx = ns.Fx(p, n)
         if n > (c.stacks or 0) then
             if fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound, nil, p) end
-            if n >= p.maxStacks and not gameDraws and fx.style ~= "dots" then if not ns.Static(p) then f.burst.ag:Stop() f.burst.ag:Play() end end
+            if n >= p.maxStacks and not gameDraws and fx.style ~= "dots" and fx.look ~= "none" then if not ns.Static(p) then f.burst.ag:Stop() f.burst.ag:Play() end end
         end
         local left = st.exp and st.exp - now
         local wa = ns.WarnAt(p)
@@ -812,7 +813,7 @@ function St.ShowFake(p, solo)
     local fx = ns.Fx(p, n)
     if n > (z.n or 0) then
         if solo and fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound, true, p) end
-        if n >= p.maxStacks and fx.style ~= "dots" then if not ns.Static(p) then f.burst.ag:Stop() f.burst.ag:Play() end end
+        if n >= p.maxStacks and fx.style ~= "dots" and fx.look ~= "none" then if not ns.Static(p) then f.burst.ag:Stop() f.burst.ag:Play() end end
     end
     z.n = n
     local warning = wa > 0 and exp - now <= wa

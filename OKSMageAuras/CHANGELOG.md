@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.28
+- Stack alerts with Rings None: no glow, no full-stacks glow and no burst either, just the icon and dots (target stacks: /reload).
+
 ## 0.4.27
 - Icon only: Rings None now also removes the glow, embers and movement on procs, and cooldown alerts (Fire Blast, Combustion...) get a Rings dropdown too (another school's art, or None = just the icon, no burst).
 
