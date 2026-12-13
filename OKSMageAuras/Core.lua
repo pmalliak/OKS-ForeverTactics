@@ -70,18 +70,31 @@ function ns.Voices()
 end
 
 local lastSaid = {}
+local told
 function ns.Speak(text, preview)
     if type(text) ~= "string" or text == "" then return false end
     local now = GetTime()
     if not preview and now - (lastSaid[text] or -10) < 1 then return true end
     local voice = Voice()
-    if not voice or not (C_VoiceChat and C_VoiceChat.SpeakText) then return false end
+    if not (C_VoiceChat and C_VoiceChat.SpeakText) then ns.SpeakProblem("the game has no text to speech here") return false end
+    if not voice then ns.SpeakProblem("no voice found (Windows text to speech voices)") return false end
     local rate = ns.db.voiceRate or 0
     local vol = ns.db.voiceVolume or 100
-    -- 12.0 shape: (voiceID, text, rate, volume, overlap); overlap = a new word cuts in
-    local ok = pcall(C_VoiceChat.SpeakText, voice, text, rate, vol, true)
+    -- 12.0 shape: (voiceID, text, rate, volume, overlap); older: (voiceID, text, destination, rate, volume)
+    local ok, err = pcall(C_VoiceChat.SpeakText, voice, text, rate, vol, true)
+    if not ok then
+        local dest = (Enum and Enum.VoiceTtsDestination and Enum.VoiceTtsDestination.LocalPlayback) or 1
+        local ok2, err2 = pcall(C_VoiceChat.SpeakText, voice, text, dest, rate, vol)
+        if ok2 then ok = true else ns.SpeakProblem(tostring(err) .. " / " .. tostring(err2)) end
+    end
     if ok then lastSaid[text] = now end
     return ok
+end
+function ns.SpeakProblem(why)
+    ns.lastSpeakProblem = why
+    if told then return end
+    told = true
+    U.Print("speech did not work: %s. A bell plays instead. /oma say to try again.", why)
 end
 
 function ns.PlaySound(key, force, p)
@@ -848,7 +861,15 @@ SlashCmdList.OKSMAGEAURAS = function(msg)
     if not ns.db then return end
     msg = (msg or ""):lower():match("^%s*(.-)%s*$")
     if not ns.isMage then U.Print("this addon is for Mages.") return end
-    if msg == "test" then
+    if msg == "say" or msg:match("^say ") then
+        local text = msg:match("^say%s+(.+)") or "Arcane Blast"
+        local vs = ns.Voices()
+        U.Print("voices: %d, picked: %s, speech: %s", #vs, tostring(ns.db.voice or "game default"),
+            (C_VoiceChat and C_VoiceChat.SpeakText) and "yes" or "no")
+        for _, v in ipairs(vs) do U.Print("  %s = %s", tostring(v.voiceID), tostring(v.name)) end
+        told = false
+        if ns.Speak(text, true) then U.Print("said: %s", text) end
+    elseif msg == "test" then
         ns.Test(8)
     elseif msg:match("^test ") then
         local key = FindProc(msg:sub(6))
