@@ -312,6 +312,7 @@ function Sh.Tick(now, inCombat)
         if ns.unlocked or (ns.testUntil and now < ns.testUntil) then
             local show = cfg.enabled
             if ns.testOnly and not ns.unlocked then show = ns.testOnly == d.key end
+            if ns.moveOnly then show = ns.moveOnly == d.key end
             if show then
                 Show(d, f)
                 local frac = 1

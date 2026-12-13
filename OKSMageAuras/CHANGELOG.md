@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.3
+- Each stack row now also has: Show (untick to keep the alert hidden at that stack, e.g. Heating Up only at 3), Icon (hide the spell icon at that stack) and Look (Default, Arcane, Fire, Frost or Gold rings).
+- Game-drawn Scorch / Winter's Chill: hiding the first stacks makes the game show nothing until the first shown stack (after a /reload).
+- Move a single alert: a Move button on its page shows only that alert to drag (Lock when done), with X / Y buttons and Reset place.
+- Fire Ward's mark is now a real flame (it looked like a drop).
+- Animation speed also reaches the game-drawn Scorch and Winter's Chill (after a /reload), and has its own row.
+
 ## 0.4.2
 - Heating Up and the other fire alerts animate much more calmly (flicker, wobble, spin, embers, the 3-stack pulse, the screen glow).
 - Texts (label, stack number, countdown) no longer grow and shrink with the pulse.

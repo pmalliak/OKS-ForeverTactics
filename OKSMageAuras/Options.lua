@@ -6,7 +6,7 @@
 local ADDON, ns = ...
 local U, A = ns.U, ns.Aura
 
-local W, H = 760, 600
+local W, H = 760, 660
 local LIST_W = 186
 local frame
 
@@ -241,6 +241,14 @@ local function BuildPage(parent, p)
     end
     local test = Button(page, "Test", 70, function() ns.Test(8, key) end)
     test:SetPoint("TOPRIGHT", -14, y)
+    local mv = add(Button(page, "Move", 70))
+    mv:SetPoint("RIGHT", test, "LEFT", -6, 0)
+    mv.Refresh = function(self) self:SetText((ns.unlocked and ns.moveOnly == key) and "Lock" or "Move") end
+    mv:SetScript("OnClick", function(self)
+        if ns.unlocked and ns.moveOnly == key then ns.SetUnlocked(false) else ns.SetUnlocked(true, key) end
+        page.Refresh()
+    end)
+    Tip(mv, "Shows only this alert so you can drag it. Click again (Lock) when done. The X and Y buttons nudge it.")
     y = y - 28
 
     local sizeL = Text(page, "Size")
@@ -253,12 +261,10 @@ local function BuildPage(parent, p)
     local sw = add(Swatch(page, function() return ns.ColorOf(p) end,
         function(c) cfg().color = c apply() end, function() return cfg().color ~= nil end))
     sw:SetPoint("TOPLEFT", 236, y)
-    if p.kind == "proc" or p.kind == "stacks" then
-        local al = Text(page, "Animation speed")
-        al:SetPoint("TOPRIGHT", -150, y - 34)
-        local as = add(Stepper(page, 46, function() return cfg().animSpeed or 1 end, function(v) cfg().animSpeed = v ns.ApplyOne(p) end,
-            0.25, 2, 0.25, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
-        as:SetPoint("TOPRIGHT", -14, y - 30)
+    -- place: nudge by 1 (shift: 10)
+    local function Nudge(axis)
+        return add(Stepper(page, 40, function() return cfg()[axis] or 0 end, function(v) cfg()[axis] = v ns.ApplyOne(p) end,
+            -2000, 2000, 1, function(v) return tostring(math.floor((v or 0) + 0.5)) end))
     end
     if p.kind ~= "stacks" and p.kind ~= "shield" then
         local sl = Text(page, p.kind == "spellcd" and "Ready sound" or "Sound")
@@ -267,6 +273,28 @@ local function BuildPage(parent, p)
         sb:SetPoint("TOPLEFT", p.kind == "spellcd" and 366 or 330, y)
     end
     y = y - 30
+    local pl = Text(page, "Place  X")
+    pl:SetPoint("TOPLEFT", 16, y - 4)
+    Nudge("x"):SetPoint("TOPLEFT", 74, y)
+    local yl = Text(page, "Y")
+    yl:SetPoint("TOPLEFT", 176, y - 4)
+    Nudge("y"):SetPoint("TOPLEFT", 190, y)
+    local rp = Button(page, "Reset place", 96, function()
+        local c = cfg()
+        c.x, c.y = p.defaults.x, p.defaults.y
+        ns.ApplyOne(p)
+        page.Refresh()
+    end)
+    rp:SetPoint("TOPLEFT", 300, y)
+    y = y - 28
+    if p.kind == "proc" or p.kind == "stacks" then
+        local al = Text(page, "Animation speed")
+        al:SetPoint("TOPLEFT", 16, y - 4)
+        local as = add(Stepper(page, 46, function() return cfg().animSpeed or 1 end, function(v) cfg().animSpeed = v ns.ApplyOne(p) end,
+            0.25, 2, 0.25, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
+        as:SetPoint("TOPLEFT", 130, y)
+        y = y - 28
+    end
 
     -- Display
     Head("Display")
@@ -284,22 +312,51 @@ local function BuildPage(parent, p)
 
     -- Per stack
     if p.maxStacks then
-        Head("Each stack: sound when reached, screen glow, colour")
+        Head("Each stack")
+        local cols = { { "Show", 54 }, { "Sound when reached", 92 }, { "Glow", 212 }, { "Colour", 256 }, { "Look", 312 }, { "Icon", 398 } }
+        for _, c in ipairs(cols) do
+            local t = Text(page, c[1], "GameFontDisableSmall")
+            t:SetPoint("TOPLEFT", c[2], y)
+        end
+        y = y - 14
+        local LOOKS = { false, "arcane", "fire", "frost", "gold" }
+        local LOOK_NAME = { arcane = "Arcane", fire = "Fire", frost = "Frost", gold = "Gold" }
         for n = 1, p.maxStacks do
-            local l = Text(page, n == p.maxStacks and ("Stack %d (full)"):format(n) or ("Stack %d"):format(n))
+            local l = Text(page, n == p.maxStacks and ("%d (full)"):format(n) or tostring(n))
             l:SetPoint("TOPLEFT", 16, y - 4)
-            local sb = add(SoundButton(page, 130, function() return ns.Fx(p, n).sound or "none" end,
+            local sh = add(Check(page, "", function() return not ns.Fx(p, n).hide end,
+                function(v) ns.SetFx(key, n, "hide", (not v) or nil) end,
+                "Untick to keep the alert hidden at this stack (e.g. show Heating Up only at 3)."))
+            sh:SetPoint("TOPLEFT", 54, y)
+            local sb = add(SoundButton(page, 116, function() return ns.Fx(p, n).sound or "none" end,
                 function(v) ns.SetFx(key, n, "sound", v) end))
-            sb:SetPoint("TOPLEFT", 120, y)
-            local gl = add(Check(page, "Screen glow", function() return ns.Fx(p, n).glow end,
+            sb:SetPoint("TOPLEFT", 90, y)
+            local gl = add(Check(page, "", function() return ns.Fx(p, n).glow end,
                 function(v) ns.SetFx(key, n, "glow", v) end, "The screen edges glow in this stack's colour while you are at it."))
-            gl:SetPoint("TOPLEFT", 262, y)
+            gl:SetPoint("TOPLEFT", 212, y)
             local cs = add(Swatch(page, function() return ns.ColorOf(p, n) end,
                 function(c) ns.SetFx(key, n, "color", c) apply() end,
                 function() local c = cfg() return c.fx and c.fx[n] and c.fx[n].color ~= nil end))
-            cs:SetPoint("TOPLEFT", 386, y)
-            local pv = Button(page, "Preview", 74, function() ns.PreviewStack(key, n) end)
-            pv:SetPoint("TOPLEFT", 420, y)
+            cs:SetPoint("TOPLEFT", 262, y)
+            local lb = add(Button(page, "", 80))
+            lb:SetPoint("TOPLEFT", 296, y)
+            lb.Refresh = function(self)
+                local lk = ns.Fx(p, n).look
+                self:SetText(lk and LOOK_NAME[lk] or "Default")
+            end
+            lb:SetScript("OnClick", function(self)
+                local cur = ns.Fx(p, n).look or false
+                local i = 1
+                for k, v in ipairs(LOOKS) do if v == cur then i = k end end
+                ns.SetFx(key, n, "look", LOOKS[i % #LOOKS + 1] or nil)
+                self:Refresh()
+            end)
+            Tip(lb, "The rings at this stack: Default (the spell's school), Arcane runes, Fire flames, Frost ice or Gold.")
+            local ic = add(Check(page, "", function() return not ns.Fx(p, n).noIcon end,
+                function(v) ns.SetFx(key, n, "noIcon", (not v) or nil) end, "Untick to hide the spell icon at this stack."))
+            ic:SetPoint("TOPLEFT", 398, y)
+            local pv = Button(page, "Preview", 68, function() ns.PreviewStack(key, n) end)
+            pv:SetPoint("TOPLEFT", 436, y)
             y = y - 26
         end
     end

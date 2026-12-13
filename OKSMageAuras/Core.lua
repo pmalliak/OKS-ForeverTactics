@@ -107,6 +107,9 @@ function ns.Fx(p, n)
     out.glow = own.glow
     if out.glow == nil then out.glow = def.glow end
     out.color = own.color
+    out.hide = own.hide            -- the alert stays hidden at this stack
+    out.noIcon = own.noIcon        -- the spell icon is hidden at this stack
+    out.look = own.look            -- "arcane" | "fire" | "frost" | "gold": the rings at this stack
     return out
 end
 
@@ -403,7 +406,9 @@ local function Tick()
     if ns.unlocked or (ns.testUntil and now < ns.testUntil) then
         for _, p in ipairs(ns.PROCS) do
             local show
-            if ns.testOnly and not ns.unlocked then show = ns.testOnly == p.key else show = ns.Cfg(p.key).enabled end
+            if ns.testOnly and not ns.unlocked then show = ns.testOnly == p.key
+            elseif ns.moveOnly then show = ns.moveOnly == p.key
+            else show = ns.Cfg(p.key).enabled end
             if show then Safe(p.key, ShowFake, p) else ns.HideOne(p, true) A.Edge(p, false) end
         end
         return
@@ -510,8 +515,10 @@ end)
 ----------------------------------------------------------------------
 -- Commands
 ----------------------------------------------------------------------
-function ns.SetUnlocked(on)
+-- Move mode: every alert, or only one (key)
+function ns.SetUnlocked(on, key)
     ns.unlocked = on
+    ns.moveOnly = on and key or nil
     A.SetUnlocked(on)
     St.SetUnlocked(on)
     ns.Shields.ApplyAll()

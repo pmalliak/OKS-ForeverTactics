@@ -281,8 +281,17 @@ end
 
 -- state: stacks, exp, dur, label
 local function Render(p, f, st, now)
-    ShowFrame(f)
     local n = st.stacks or 0
+    local fx = n > 0 and ns.Fx(p, n) or {}
+    if fx.hide and not ns.unlocked and not st.missing then
+        HideFrame(f)
+        return
+    end
+    local L = A.LOOKS[fx.look or p.school] or A.LOOKS.arcane
+    if f.lookKey ~= L then f.lookKey = L f.ring:SetTexture(MEDIA .. L.outer) end
+    f.icon:SetShown(not fx.noIcon)
+    f.iconRing:SetShown(not fx.noIcon)
+    ShowFrame(f)
     local tn = n > 0 and n or nil
     if f.tintN ~= tn then Tint(f, p, tn) end
     f:SetAlpha(st.missing and 0.55 or 1)
@@ -408,8 +417,14 @@ local function BuildGame(p)
     local c = ContainerOK()
     if not c then return nil end
     local g = { slots = {}, contents = {} }
+    -- stacks set to hidden at the start: the game shows nothing until the first shown one
+    local first = 0
+    for n = 1, p.maxStacks do
+        if ns.Fx(p, n).hide then first = n + 1 else break end
+    end
+    first = math.min(first, p.maxStacks)
     -- base: emblem, empty dots, real time left (red near the end), sweeping ring
-    AddSlot(p, g, "base", 0, p.maxStacks, function(content, btn)
+    AddSlot(p, g, "base", first, p.maxStacks, function(content, btn)
         BaseArt(content, p)
         PlayAll(content.loops)
         pcall(btn.SetDurationCooldown, btn, content.cd)
@@ -431,7 +446,7 @@ local function BuildGame(p)
     end)
     -- running out: a big red countdown that is invisible until the last `warn` sec
     if ns.WarnAt(p) > 0 and ns.Opt(p.key, "bigCountdown") then
-        AddSlot(p, g, "warn", 0, p.maxStacks, function(content, btn)
+        AddSlot(p, g, "warn", first, p.maxStacks, function(content, btn)
             content.warnText = content:CreateFontString(nil, "OVERLAY")
             content.warnText:SetFont(STANDARD_TEXT_FONT, 30, "THICKOUTLINE")
             content.warnText:SetPoint("LEFT", content, "CENTER", 34, 10)
@@ -460,12 +475,18 @@ function St.ApplyGame(p)
     local want = cfg.enabled and TalentOK(p) and not ns.unlocked and ns.Opt(p.key, "gameDraw")
     local g = game[p.key]
     if want and not g then
+        local anims = {}
+        rec = anims
         g = BuildGame(p)
+        rec = nil
+        if g then g.speedAnims = anims end
         game[p.key] = g or false
     end
     if not g then return end
     local f = St.Get(p)
     local scale = f:GetScale()
+    local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.25, 2)
+    for _, r in ipairs(g.speedAnims or {}) do r.a:SetDuration(r.dur * k) end
     for _, content in ipairs(g.contents) do
         pcall(content.SetScale, content, scale)
         Tint(content, p, content.fxN)

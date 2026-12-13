@@ -363,8 +363,25 @@ end
 
 -- state = { stacks, count (maybe secret), label, empowered, timer = {start, dur} |
 --           {durationObject} | nil }
+-- The rings' look (arcane runes, fire flames, frost ice, gold), per stack
+local function SetLook(f, p, look)
+    look = look or p.school
+    if f.lookKey == look then return end
+    f.lookKey = look
+    local L = A.LOOKS[look] or A.LOOKS.arcane
+    f.outer:SetTexture(MEDIA .. L.outer)
+    f.inner:SetTexture(MEDIA .. L.inner)
+end
+
 function A.Show(p, state)
     local f = A.Get(p)
+    -- this stack hidden (e.g. show Heating Up only at 3)
+    local sn0 = (not U.Has(state.count)) and state.stacks or nil
+    local fx = sn0 and ns.Fx(p, sn0) or {}
+    if fx.hide and not ns.unlocked then
+        A.Hide(p)
+        return false
+    end
     local fresh = not f:IsShown() or f.fade:IsPlaying()
     if f.fade:IsPlaying() then f.fade:Stop() end
     f:SetAlpha(1)
@@ -376,6 +393,9 @@ function A.Show(p, state)
     -- a stack's own colour
     local sn = (not U.Has(state.count)) and state.stacks or nil
     if f.tintN ~= sn then Tint(f, p, sn) end
+    SetLook(f, p, fx.look)
+    f.icon:SetShown(not fx.noIcon)
+    f.iconRing:SetShown(not fx.noIcon)
     -- stack dots: only from a plain number
     if f.pips then
         local n = (not U.Has(state.count) and state.stacks) or nil
