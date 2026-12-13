@@ -336,6 +336,9 @@ function A.Apply(p)
     f.name = U.SpellName(p.nameId) or p.key
 
     f.cd:SetHideCountdownNumbers(not ns.Opt(p.key, "timerNumbers"))
+    -- with numbers on, the timer sits on the outer frame so the pulse doesn't scale them
+    f.cd:SetParent(ns.Opt(p.key, "timerNumbers") and f or f.body)
+    f.cd:SetFrameLevel(f.body:GetFrameLevel() + 1)
     f:SetScale(U.Clamp((ns.db.scale or 1) * (cfg.scale or 1), 0.3, 3))
     f:ClearAllPoints()
     f:SetPoint("CENTER", UIParent, "CENTER", cfg.x or 0, cfg.y or 0)
