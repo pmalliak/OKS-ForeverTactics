@@ -461,6 +461,12 @@ local function BuildPage(parent, p)
         ts:SetPoint("TOPLEFT", 74, y)
         local tsb = add(SoundButton(page, 130, function() return cfg().tickSound or p.tickSound or "tick" end, function(v) cfg().tickSound = v end))
         tsb:SetPoint("TOPLEFT", 200, y)
+        local ncl = Text(page, "Number")
+        ncl:SetPoint("TOPLEFT", 346, y - 4)
+        local ncs = add(Swatch(page, function() return ns.Stacks.SoonColor(p) end,
+            function(c) cfg().soonColor = c end, function() return cfg().soonColor ~= nil end))
+        ncs:SetPoint("TOPLEFT", 404, y)
+        Tip(ncs, "The colour of the countdown number from the Warn at time until it is ready.")
         y = y - 28
     end
 

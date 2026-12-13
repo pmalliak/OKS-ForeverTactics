@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.19
+- Cooldown alerts (Fire Blast, Combustion...): from Warn at until ready the number turns bigger and green, and shows even with Seconds left off. Pick its colour per spell (Number, in Before it is ready).
+
 ## 0.4.18
 - Small alerts (under 90% size) no longer turn into a bright blob: the glow and the inner ring dim, and the side wings go below 75%.
 - Countdown numbers (the time, the red countdown and the game's own numbers) are centred on the icon, 1 px up and right for how digits sit in the font.

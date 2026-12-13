@@ -998,6 +998,18 @@ local function Flag(p, name, def)
     return v
 end
 function St.TickAt(p) return Flag(p, "tickAt", 1) end
+-- the countdown number's colour once it is about to be ready (green unless picked)
+local GREEN = { 0.25, 1, 0.3 }
+function St.SoonColor(p) return ns.Cfg(p.key).soonColor or GREEN end
+-- the number on a cooldown alert: white while it counts, bigger and green once it is
+-- about to be ready (shown then even with "Seconds left" off, unless the big countdown is off)
+local function CdNumber(f, p, left, soon)
+    local show = left and left > 0 and (ns.Opt(p.key, "timers") or (soon and ns.Opt(p.key, "bigCountdown")))
+    f.time:SetText(show and ("%d"):format(math.ceil(left)) or "")
+    local size = soon and 22 or 16
+    if f.timeSize ~= size then f.timeSize = size f.time:SetFont(STANDARD_TEXT_FONT, size, "THICKOUTLINE") end
+    if soon then local c = St.SoonColor(p) f.time:SetTextColor(c[1], c[2], c[3]) else f.time:SetTextColor(1, 1, 1) end
+end
 St.Flag = Flag
 
 local function ShowCd(f, ready)
@@ -1060,10 +1072,10 @@ function St.EvalCd(p, now, inCombat)
             s.cdKey = s.endAt
         end
         local left = s.endAt and s.endAt - now
-        f.time:SetText((left and left > 0 and ns.Opt(p.key, "timers")) and ("%d"):format(math.ceil(left)) or "")
         -- one second left: tick and a quick pulse
         local tickAt = St.TickAt(p)
         local soon = left and tickAt > 0 and left <= tickAt and left > 0
+        CdNumber(f, p, left, soon)
         if soon and not s.ticked then
             s.ticked = true
             ns.PlaySound(ns.Cfg(p.key).tickSound or p.tickSound or "tick")
@@ -1110,7 +1122,7 @@ function St.ShowFakeCd(p, solo)
     if now < readyAt then
         if not z.cd then z.cd = true f.cd:SetCooldown(ns.testStart, readyAt - ns.testStart) end
         ShowCd(f, false)
-        f.time:SetText(ns.Opt(p.key, "timers") and ("%d"):format(math.ceil(readyAt - now)) or "")
+        CdNumber(f, p, readyAt - now, tickAt > 0 and readyAt - now <= tickAt)
         f.label:SetText("")
         if readyAt - now <= tickAt and not z.ticked then
             z.ticked = true
