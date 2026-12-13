@@ -57,7 +57,7 @@ local function Voice()
     local vs = C_VoiceChat and C_VoiceChat.GetTtsVoices and select(2, pcall(C_VoiceChat.GetTtsVoices))
     if type(vs) ~= "table" or #vs == 0 then return nil end
     local want = ns.db.voice
-    for _, v in ipairs(vs) do if v.voiceID == want then return want end end
+    if want ~= nil then for _, v in ipairs(vs) do if v.voiceID == want then return want end end end
     if C_TTSSettings and C_TTSSettings.GetVoiceOptionID and Enum and Enum.TtsVoiceType then
         local ok, id = pcall(C_TTSSettings.GetVoiceOptionID, Enum.TtsVoiceType.Standard)
         if ok and type(id) == "number" then return id end
@@ -70,17 +70,18 @@ function ns.Voices()
 end
 
 local lastSaid = {}
-function ns.Speak(text)
+function ns.Speak(text, preview)
     if type(text) ~= "string" or text == "" then return false end
     local now = GetTime()
-    if now - (lastSaid[text] or -10) < 1 then return true end
-    lastSaid[text] = now
+    if not preview and now - (lastSaid[text] or -10) < 1 then return true end
     local voice = Voice()
     if not voice or not (C_VoiceChat and C_VoiceChat.SpeakText) then return false end
     local rate = ns.db.voiceRate or 0
     local vol = ns.db.voiceVolume or 100
     -- 12.0 shape: (voiceID, text, rate, volume, overlap); overlap = a new word cuts in
-    return (pcall(C_VoiceChat.SpeakText, voice, text, rate, vol, true))
+    local ok = pcall(C_VoiceChat.SpeakText, voice, text, rate, vol, true)
+    if ok then lastSaid[text] = now end
+    return ok
 end
 
 function ns.PlaySound(key, force, p)
@@ -89,7 +90,7 @@ function ns.PlaySound(key, force, p)
     if not s or s.key == "none" then return end
     if s.say then
         local text = s.say == true and ns.SayText(p) or s.say
-        if type(text) == "string" and ns.Speak(text) then return end
+        if type(text) == "string" and ns.Speak(text, force) then return end
         s = SOUND_BY.chime   -- no voice or no speech: a bell instead
     end
     local now = GetTime()

@@ -551,12 +551,14 @@ local function BuildGeneral(parent)
     local vl = Text(page, "Voice")
     vl:SetPoint("TOPLEFT", 16, y - 4)
     local function VoiceItems()
-        local out = { { 0, "Game default" } }
+        local out = { { "default", "Game default" } }
         for _, v in ipairs(ns.Voices()) do out[#out + 1] = { v.voiceID, tostring(v.name or v.voiceID) } end
         return out
     end
-    local vd = Dropdown(page, 160, VoiceItems, function() return db.voice or 0 end,
-        function(v) db.voice = (v ~= 0) and v or nil end, function() ns.Speak("Pyroblast") end)
+    local vd = Dropdown(page, 160, VoiceItems, function() if db.voice == nil then return "default" end return db.voice end,
+        function(v) if v == "default" then db.voice = nil else db.voice = v end end,
+        function(v) local keep = db.voice if v == "default" then db.voice = nil else db.voice = v end
+            ns.Speak("Pyroblast", true) db.voice = keep end)
     vd:SetPoint("TOPLEFT", 60, y)
     widgets[#widgets + 1] = vd
     local vol = Text(page, "Volume")
