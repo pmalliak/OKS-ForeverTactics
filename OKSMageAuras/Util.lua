@@ -155,12 +155,16 @@ end
 -- Numbers on an icon: centred on the icon itself, with room both sides. Digits sit low
 -- in their line (room for letters below the line) and leave a gap on the right, so
 -- they move 1 px up and right to look centred.
-function U.CenterText(fs, anchor, dy, p)
+function U.CenterText(fs, anchor, dy, p, game)
     if not fs or not anchor then return end
     local ox, oy = 0, 0
     if p and ns.Cfg then local c = ns.Cfg(p.key) ox, oy = c.numX or 0, c.numY or 0 end
     fs:ClearAllPoints()
-    fs:SetPoint("CENTER", anchor, "CENTER", 1 + ox, 1 + (dy or 0) + oy)
+    -- the game-drawn time (target stacks) comes out about 3 px left of the middle
+    -- (seen in game, 0.4.18 screenshots), likely a space after the number
+    local bx, by = 1, 1
+    if game then bx, by = 4, 0 end
+    fs:SetPoint("CENTER", anchor, "CENTER", bx + ox, by + (dy or 0) + oy)
     if fs.SetJustifyH then fs:SetJustifyH("CENTER") end
     if fs.SetJustifyV then fs:SetJustifyV("MIDDLE") end
     if fs.SetWordWrap then fs:SetWordWrap(false) end

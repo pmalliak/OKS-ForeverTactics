@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.22
+- Scorch / Winter's Chill on the target: the time and the red countdown sat about 3 px left and a little high; now centred (needs /reload).
+
 ## 0.4.21
 - Voice picks: a voice numbered 0 can be chosen; previews always speak; with no voice the bell always plays.
 

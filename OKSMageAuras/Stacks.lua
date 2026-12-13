@@ -446,6 +446,7 @@ local function BuildGame(p)
     -- base: emblem, empty dots, real time left (red near the end), sweeping ring
     AddSlot(p, g, "base", first, p.maxStacks, function(content, btn)
         BaseArt(content, p)
+        U.CenterText(content.time, content.icon, 0, p, true)
         local own = ns.Fx(p, 0)
         if own.look == "none" then content.ring:Hide()
         elseif own.look then content.ring:SetTexture(MEDIA .. (A.LOOKS[own.look] or A.LOOKS.arcane).outer) end
@@ -489,7 +490,7 @@ local function BuildGame(p)
             holder:SetFrameLevel(content:GetFrameLevel() + 20)
             content.warnText = holder:CreateFontString(nil, "OVERLAY")
             content.warnText:SetFont(STANDARD_TEXT_FONT, 26, "THICKOUTLINE")
-            U.CenterText(content.warnText, content.icon or content, not content.icon and 10 or 0, p)
+            U.CenterText(content.warnText, content.icon or content, not content.icon and 10 or 0, p, true)
             local curve = Curve(ns.WarnAt(p), { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 0 })
             if not (curve and pcall(btn.SetDurationText, btn, content.warnText, DurationOptions(curve))) then
                 content.warnText:Hide()
