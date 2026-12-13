@@ -786,7 +786,10 @@ end
 -- Test mode: the dots fill one by one, then the last seconds count down. Alone
 -- (solo) it also plays the full-stack and running-out sounds.
 local fake = {}
-function St.ResetFake() wipe(fake) end
+function St.ResetFake()
+    wipe(fake)
+    if St.EndAllActive then St.EndAllActive() end
+end
 
 function St.ShowFake(p, solo)
     local f = St.Get(p)
@@ -1038,22 +1041,22 @@ local function ShowCd(f, ready)
 end
 
 -- While active: is the buff up, how long is left (nil = unknown), its stacks
-local function ActiveNow(p, s, now)
+local function ActiveNow(p, s, now, inCombat)
     if not p.act or ns.Cfg(p.key).activeShow == false then return false end
     local D = ns.Detect
     local on, stacks, exp = D.Aura(p.act)
     if on == true then
         local left = exp and exp > 0 and exp - now or nil
         return true, left, (p.activeStacks and stacks) or nil
-    elseif on == false then
-        return false
+    elseif on == false and not inCombat then
+        return false   -- in combat a hidden buff may read as "not there"
     end
     -- unreadable (in combat): the Cooldown Manager icon, if it tracks the buff
     local m = D.Manager(p.act, now)
     if m == true then
         local left = p.activeFor and s.castAt and s.castAt + p.activeFor - now
         return true, (left and left > 0) and left or nil, p.activeStacks and D.ManagerCount(p.act) or nil
-    elseif m == false then
+    elseif m == false and not (p.activeFor and s.castAt and now < s.castAt + p.activeFor) then
         return false
     end
     -- last resort: a fixed length from your cast (Arcane Power)
@@ -1063,7 +1066,21 @@ local function ActiveNow(p, s, now)
     return false
 end
 
+-- back from the active look to the normal cooldown look
+local function EndActive(f, p, s)
+    if s then s.active = nil end
+    if not f then return end
+    f.cd:SetAlpha(1)
+    if f.activeEdge then f.activeEdge = nil A.Edge(p, false) end
+    if f.wasActive then f.wasActive = nil St.ApplyCd(p) end
+end
+St.EndActive = EndActive
+function St.EndAllActive()
+    for key, f in pairs(cds) do if f.wasActive then EndActive(f, ns.PROC_BY[key], cdState[key]) end end
+end
+
 local function ShowActive(f, p, s, left, stacks, fresh)
+    f.wasActive = true
     local cfg = ns.Cfg(p.key)
     if not f:IsShown() then f:Show() end
     f:SetAlpha(1)
@@ -1105,21 +1122,19 @@ function St.EvalCd(p, now, inCombat)
     cdState[p.key] = s
     local id = U.Resolve(p.spell)
     if not id or not ns.Specced(p) then
+        if s.active or f.wasActive then EndActive(f, p, s) end
         f:Hide()
         return
     end
     -- while active: its own look wins over the cooldown
-    local act, aLeft, aStacks = ActiveNow(p, s, now)
+    local act, aLeft, aStacks = ActiveNow(p, s, now, inCombat)
     if act then
         ShowActive(f, p, s, aLeft, aStacks, not s.active)
         s.active = true
         return
     elseif s.active then
-        s.active = false
-        f.cd:SetAlpha(1)
-        if f.activeEdge then f.activeEdge = nil A.Edge(p, false) end
+        EndActive(f, p, s)
         ns.PlaySound(ns.Cfg(p.key).activeEndSound or "none", nil, p)
-        St.ApplyCd(p)
     end
     local info = C_Spell and C_Spell.GetSpellCooldown and U.Tbl(U.Call(C_Spell.GetSpellCooldown, id))
     local active, gcd, start, dur
@@ -1217,10 +1232,7 @@ function St.ShowFakeCd(p, solo)
         ShowActive(f, p, z, readyAt + 5 - now, p.activeStacks and 3 or nil, not z.active)
         z.active = true
     elseif z.active then
-        z.active = nil
-        f.cd:SetAlpha(1)
-        if f.activeEdge then f.activeEdge = nil A.Edge(p, false) end
-        St.ApplyCd(p)
+        EndActive(f, p, z)
         ShowCd(f, true)
         f.label:SetText("READY")
     else
@@ -1237,5 +1249,6 @@ end
 
 function St.HideCd(p)
     local f = cds[p.key]
+    if f and f.wasActive then EndActive(f, p, cdState[p.key]) end
     if f then f:Hide() end
 end

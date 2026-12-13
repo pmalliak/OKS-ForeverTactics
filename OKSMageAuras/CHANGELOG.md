@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.30
+- While active: in a fight a hidden buff no longer counts as gone (the Cooldown Manager and Arcane Power's cast timer still get their turn); the normal look always comes back after a test, a spec change or hiding; the Cooldown Manager icon is also matched by the spell.
+
 ## 0.4.29
 - While active (Combustion, Arcane Power, Presence of Mind): the cooldown alert shows while the buff is up with its own look: Rings, Style, Colour, Screen glow, a sound when it starts and when it ends. Combustion shows its stacks, Arcane Power the time left. Read from the buff, else the Cooldown Manager icon (track the buff there for fights), else Arcane Power from your cast + 15 sec. Test shows cooldown, ready, then active.
 

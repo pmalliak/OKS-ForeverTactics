@@ -221,6 +221,7 @@ for _, p in ipairs(ns.PROCS) do
         -- a shadow entry for reading the active buff (aura or Cooldown Manager icon)
         p.act = { key = p.key .. "#active", buffs = p.activeBuffs, buffSet = {} }
         for _, id in ipairs(p.activeBuffs) do p.act.buffSet[id] = true end
+        for _, id in ipairs(p.spell or {}) do p.act.buffSet[id] = true end   -- the Manager may list it by the spell
     end
     if p.glow then
         p.glowSet = {}
