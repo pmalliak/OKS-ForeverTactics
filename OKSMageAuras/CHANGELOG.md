@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.4
+- Game-drawn Scorch / Winter's Chill with the first stacks hidden: their dots no longer show early on their own.
+
 ## 0.4.3
 - Each stack row now also has: Show (untick to keep the alert hidden at that stack, e.g. Heating Up only at 3), Icon (hide the spell icon at that stack) and Look (Default, Arcane, Fire, Frost or Gold rings).
 - Game-drawn Scorch / Winter's Chill: hiding the first stacks makes the game show nothing until the first shown stack (after a /reload).

@@ -436,7 +436,7 @@ local function BuildGame(p)
     end)
     -- one lit dot per stack
     for i = 1, p.maxStacks do
-        AddSlot(p, g, "pip" .. i, i, i, function(content) content.fxN = i LitArt(content, p, i) end)
+        AddSlot(p, g, "pip" .. i, math.max(i, first), math.max(i, first), function(content) content.fxN = i LitArt(content, p, i) end)
     end
     -- full stacks: big glow, spinning inner ring, text, pulsing
     AddSlot(p, g, "max", p.maxStacks, p.maxStacks, function(content)
