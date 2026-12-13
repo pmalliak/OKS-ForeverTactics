@@ -348,6 +348,15 @@ local function BuildPage(parent, p)
         local as = add(Stepper(page, 46, function() return cfg().animSpeed or 1 end, function(v) cfg().animSpeed = v ns.ApplyOne(p) end,
             0, 2, 0.1, function(v) if (v or 1) <= 0 then return "static" end return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
         as:SetPoint("TOPLEFT", 130, y)
+        if p.kind == "spellcd" then
+            local rl = Text(page, "Rings")
+            rl:SetPoint("TOPLEFT", 240, y - 4)
+            local rd = add(Dropdown(page, 84, function()
+                return { { "default", "Default" }, { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" }, { "none", "None" } }
+            end, function() return cfg().look or "default" end, function(v) cfg().look = v ~= "default" and v or nil ns.ApplyOne(p) ns.Tick() page.Refresh() end))
+            rd:SetPoint("TOPLEFT", 282, y)
+            Tip(rd, "The rings and glow around the icon. None: only the icon, no effect.")
+        end
         if p.kind ~= "spellcd" then
             local rl = Text(page, "Rings")
             rl:SetPoint("TOPLEFT", 240, y - 4)
@@ -355,7 +364,7 @@ local function BuildPage(parent, p)
                 return { { "default", "Default" }, { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" }, { "none", "None" } }
             end, function() return cfg().look or "default" end, function(v) cfg().look = v ~= "default" and v or nil ns.Tick() page.Refresh() end))
             rd:SetPoint("TOPLEFT", 282, y)
-            Tip(rd, "The rings for the whole alert. None: only the icon and the dots. Each stack can still pick its own below." ..
+            Tip(rd, "The rings for the whole alert. None: only the icon and the dots, no glow or effects. Each stack can still pick its own below." ..
                 (p.unit == "target" and " In combat the game draws this one: only this whole-alert choice counts there, and a change needs a /reload." or ""))
             local stl = Text(page, "Style")
             stl:SetPoint("TOPLEFT", 376, y - 4)

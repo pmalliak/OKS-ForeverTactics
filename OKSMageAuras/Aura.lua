@@ -433,13 +433,14 @@ function A.Show(p, state)
     local sn = (not U.Has(state.count)) and state.stacks or nil
     if f.tintN ~= sn then Tint(f, p, sn) end
     SetLook(f, p, fx.look)
-    SetStyle(f, p, fx.style)
+    if fx.look ~= "none" then SetStyle(f, p, fx.style)
+    elseif f.styleKey ~= "bare" then f.styleKey = "bare" StopLoops(f) end   -- icon only: nothing moves
     if fx.look == "none" then
         -- no rings: the icon (and dots) alone
-        f.outer:Hide(); f.inner:Hide()
+        f.outer:Hide(); f.inner:Hide(); f.glow:Hide()
         if f.wingL then f.wingL:Hide(); f.wingR:Hide() end
     elseif fx.style ~= "dots" then
-        f.outer:Show(); f.inner:Show()
+        f.outer:Show(); f.inner:Show(); f.glow:Show()
     end
     local dots = fx.style == "dots"
     f.icon:SetShown(not fx.noIcon and not dots)

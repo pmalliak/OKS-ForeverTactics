@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.27
+- Icon only: Rings None now also removes the glow, embers and movement on procs, and cooldown alerts (Fire Blast, Combustion...) get a Rings dropdown too (another school's art, or None = just the icon, no burst).
+
 ## 0.4.26
 - Numbers on shrunk alerts get smaller on their own (75% at half size) with a thinner outline below 80%. New per alert: Numbers Size (50-150%). The red countdown on stack alerts starts smaller (22). Number centring now slides between the two measured sizes. Target stacks need a /reload.
 

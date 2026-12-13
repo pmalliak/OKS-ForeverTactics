@@ -960,6 +960,10 @@ function St.ApplyCd(p)
     local ps = f:GetScale() or 1   -- offsets count in the frame's own scale; saved places are screen units
     f:SetPoint("CENTER", UIParent, "CENTER", (cfg.x or 0) / ps, (cfg.y or 0) / ps)
     f.timeSize = nil; U.NumFont(f.time, 16, p); U.CenterText(f.time, f.icon, 0, p)
+    -- Rings: another school's art, or None (the icon alone)
+    local lk = cfg.look and cfg.look ~= "none" and A.LOOKS[cfg.look] or A.LOOKS[p.school] or A.LOOKS.arcane
+    if f.lookKey ~= lk then f.lookKey = lk f.ring:SetTexture(MEDIA .. lk.outer) f.inner:SetTexture(MEDIA .. lk.inner) end
+    if cfg.look == "none" then f.glow:Hide(); f.inner:Hide(); f.ring:Hide() StopAll(f.readyLoops) end
     f:EnableMouse(ns.unlocked and true or false)
     f.box:SetShown(ns.unlocked and true or false)
     f.boxText:SetShown(ns.unlocked and true or false)
@@ -1019,14 +1023,16 @@ local function ShowCd(f, ready)
         f.icon:SetDesaturated(false)
         f.icon:SetVertexColor(1, 1, 1)
         f:SetAlpha(1)
-        if ns.Static(f.proc) then StopAll(f.readyLoops) else PlayAll(f.readyLoops) end
-        f.glow:Show(); f.inner:Show()
+        local bare = ns.Cfg(f.proc.key).look == "none"   -- Rings: None = the icon alone
+        if ns.Static(f.proc) or bare then StopAll(f.readyLoops) else PlayAll(f.readyLoops) end
+        f.glow:SetShown(not bare); f.inner:SetShown(not bare); f.ring:SetShown(not bare)
     else
         f.icon:SetDesaturated(true)
         f.icon:SetVertexColor(0.75, 0.75, 0.75)
         f:SetAlpha(0.85)
         StopAll(f.readyLoops)
         f.glow:Hide(); f.inner:Hide()
+        f.ring:SetShown(ns.Cfg(f.proc.key).look ~= "none")
     end
 end
 
@@ -1095,7 +1101,7 @@ function St.EvalCd(p, now, inCombat)
             s.ticked, s.durKey, s.cdKey = false, nil, nil
             f.cd:Clear()
             ns.PlaySound(ns.Cfg(p.key).sound, nil, p)
-            if not ns.Static(p) then f.burst.ag:Stop(); f.burst.ag:Play() end
+            if not ns.Static(p) and ns.Cfg(p.key).look ~= "none" then f.burst.ag:Stop(); f.burst.ag:Play() end
         end
         local flashing = s.flashUntil and now < s.flashUntil
         if (inCombat and Flag(p, "showReady", true)) or flashing then
@@ -1134,7 +1140,7 @@ function St.ShowFakeCd(p, solo)
         if not z.ready then
             z.ready = true
             f.cd:Clear(); f.soon:Stop(); f.time:SetText("")
-            if not ns.Static(p) then f.burst.ag:Stop(); f.burst.ag:Play() end
+            if not ns.Static(p) and ns.Cfg(p.key).look ~= "none" then f.burst.ag:Stop(); f.burst.ag:Play() end
             if solo then ns.PlaySound(ns.Cfg(p.key).sound, true, p) end
         end
         ShowCd(f, true)
