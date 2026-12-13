@@ -115,10 +115,15 @@ function ns.SpeakProblem(why)
     U.Print("speech did not work: %s. A bell plays instead. /oma say to try again.", why)
 end
 
+local warnedOff
 function ns.PlaySound(key, force, p)
     if not (ns.db.sound or force) then return end
     local s = SOUND_BY[key or "none"]
     if not s or s.key == "none" then return end
+    if not ns.db.sound and not warnedOff then
+        warnedOff = true
+        U.Print("Sounds are off (General): you hear this test, but real alerts stay silent.")
+    end
     if s.say then
         local text = s.say == true and ns.SayText(p) or s.say
         if type(text) == "string" and ns.Speak(text, force) then return end

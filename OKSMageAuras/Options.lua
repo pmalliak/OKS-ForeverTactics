@@ -532,6 +532,7 @@ local function BuildGeneral(parent)
     for _, g in ipairs(rows) do
         local cb = Check(page, g[1], function() return db[g[2]] end, function(v)
             db[g[2]] = v
+            if g[2] == "sound" and OKSMageAurasOptions and OKSMageAurasOptions.RefreshSoundsOff then OKSMageAurasOptions.RefreshSoundsOff() end
             if g[2] == "minimap" then ns.SetMinimap(v) end
             if g[2] == "grid" and ns.unlocked then ns.ShowGuides(true) end
         end, g[3])
@@ -689,7 +690,18 @@ local function Build()
         y = y - 21
     end
     f.listBottom = -y
+    -- Sounds off: a red line at the bottom (only Test plays them then)
+    local off = CreateFrame("Frame", nil, f)
+    off:SetSize(W - LIST_W - 20, 24)
+    off:SetPoint("BOTTOMRIGHT", -12, 8)
+    local offT = Text(off, "|cffff5555Sounds are off: only Test plays them, real alerts stay silent.|r")
+    offT:SetPoint("LEFT", 4, 0)
+    local offB = Button(off, "Turn on", 80, function() ns.db.sound = true f.RefreshSoundsOff()
+        if pages._general then pages._general:Hide() pages._general:Show() end end)
+    offB:SetPoint("RIGHT", 0, 0)
+    f.RefreshSoundsOff = function() off:SetShown(not ns.db.sound) end
     f:SetScript("OnShow", function()
+        f.RefreshSoundsOff()
         for _, b in ipairs(buttons) do b:Refresh() end
         if pages[f.selected] and pages[f.selected].Refresh then pages[f.selected]:Refresh() end
     end)

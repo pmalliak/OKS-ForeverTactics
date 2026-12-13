@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.25
+- With Sounds off, the options window shows a red line with a Turn on button, and the first test sound says so in chat.
+
 ## 0.4.24
 - Fire roar remade without the bell notes: a deep boom and a longer roar (restart WoW).
 - Speech: tries the older text to speech call too, and says in chat once why it failed. /oma voice (or /oma say [words]) lists your voices, the Sounds switch, speed and volume, tries to speak and reports started / finished / failed. "Game default" falls back to the first voice when the game's choice is not in the list. A failed line plays the bell.
