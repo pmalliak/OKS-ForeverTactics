@@ -14,9 +14,13 @@ Animated mage alerts for WoW: Forever, with our own art and sounds. Made for One
 
 **Fire Blast**: the cooldown sweeping round the icon, a tick 1 sec before it is ready, a burst and sparkle sound when it is.
 
-**Shield arcs**: Ice Barrier, Mana Shield, Fire Ward, Frost Ward (amount and time left).
+**Shields**: Ice Barrier (ice crystals), Mana Shield (arcane arc), Fire Ward and Frost Ward: they drain as they absorb, vanish when broken, and show the amount and time left. Optional: shown empty in combat when down and ready to cast.
 
-**Reminders** out of combat: missing armor, missing Arcane Intellect. Optional cooldown alerts.
+**Cooldowns** (Presence of Mind, Arcane Power, Combustion, Counterspell, off by default): a warning sound before ready, a burst when ready.
+
+**Reminders** out of combat: missing armor, missing Arcane Intellect.
+
+**Per alert settings** (/oma, one page per alert): on/off, size, colour, sound, what each stack does (sound, screen glow, colour, preview), running-out warning (seconds, sound, glow), cooldown warning, missing alerts, display switches, Test, and Copy to all.
 
 Each aura shows only when you have its talent or spell, so Fire (raids) and Frost (dungeons) each get their own set.
 

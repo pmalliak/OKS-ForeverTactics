@@ -49,6 +49,14 @@ local DEFAULTS = {
     edgeGlow = true, gameDraw = true, cdOutOfCombat = false, minimap = true, bigCountdown = true, autoSpec = true,
 }
 
+-- A per-alert setting, falling back to the general one (so old settings carry over)
+function ns.Opt(key, name)
+    local c = ns.Cfg(key)
+    local v = c[name]
+    if v == nil then v = ns.db[name] end
+    return v
+end
+
 function ns.Cfg(key)
     local db = ns.db
     db.procs[key] = db.procs[key] or {}
@@ -72,10 +80,58 @@ function ns.SavePosition(key, f)
     ns.ApplyOne(ns.PROC_BY[key])
 end
 
+-- Colours: the alert's own pick, a stack's own pick, else the school's
+local function Light(c) return { c[1], c[2], c[3], c[1] + (1 - c[1]) * 0.6, c[2] + (1 - c[2]) * 0.6, c[3] + (1 - c[3]) * 0.6 } end
+function ns.ColorOf(p, n)
+    local cfg = ns.Cfg(p.key)
+    local fx = n and cfg.fx and cfg.fx[n]
+    local c = (fx and fx.color) or cfg.color
+    if c then return Light(c) end
+    if p.color then return Light(p.color) end
+    return A.COLORS[cfg.tint or p.tint or p.school] or A.COLORS.arcane
+end
+
+-- What happens at stack n: sound, screen glow, colour. Saved picks win over the
+-- built-in ones (Heating Up 3: fire roar and the screen burning; full stacks: their sound)
+function ns.Fx(p, n)
+    local cfg = ns.Cfg(p.key)
+    local own = cfg.fx and cfg.fx[n] or {}
+    local def = {}
+    if p.maxStacks and n == p.maxStacks then
+        if p.kind == "stacks" then def.sound = cfg.sound else def.sound = cfg.maxSound or p.maxSound end
+        def.glow = p.edgeAtMax and ns.Opt(p.key, "edgeGlow") or false
+    end
+    local out = {}
+    out.sound = own.sound
+    if out.sound == nil then out.sound = def.sound end
+    out.glow = own.glow
+    if out.glow == nil then out.glow = def.glow end
+    out.color = own.color
+    return out
+end
+
+function ns.SetFx(key, n, field, v)
+    local cfg = ns.Cfg(key)
+    cfg.fx = cfg.fx or {}
+    cfg.fx[n] = cfg.fx[n] or {}
+    cfg.fx[n][field] = v
+end
+
+-- Running out: seconds before the end (0 = off), its sound and screen glow
+function ns.WarnAt(p)
+    local v = ns.Cfg(p.key).warnAt
+    if v == nil then v = p.warn or 0 end
+    return v
+end
+function ns.WarnSound(p)
+    local cfg = ns.Cfg(p.key)
+    return cfg.warnSound or p.warnSound or "expire"
+end
+
 -- Follow the spec: an alert whose talent you don't have stays hidden, so Fire and
 -- Frost each get their own set without ticking anything
 function ns.Specced(p)
-    if not ns.db.autoSpec then return true end
+    if not ns.Opt(p.key, "autoSpec") then return true end
     if p.talent and not U.AnyKnown(p.talent) then return false end
     if p.needs and not U.AnyKnown(p.needs) then return false end
     return true
@@ -101,6 +157,14 @@ local function InitDB()
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = v end end
     db.procs = db.procs or {}
     ns.db = db
+    -- 0.4: the shields have new art and new places; old spots would overlap it
+    if not db.v4shields then
+        db.v4shields = true
+        for _, d in ipairs(ns.Shields.DEFS) do
+            local c = db.procs[d.key]
+            if c then c.x, c.y = nil, nil end
+        end
+    end
 end
 
 ----------------------------------------------------------------------
@@ -126,7 +190,7 @@ local function TimerFor(p, m, now, aExp, aDur, inst)
         end
         if m.durObj ~= nil then return { durationObject = m.durObj } end
     end
-    if ns.db.estimate and p.duration and m.since then
+    if ns.Opt(p.key, "estimate") and p.duration and m.since then
         return { start = m.since, dur = p.duration }
     end
     return nil
@@ -186,7 +250,8 @@ local function EvalProc(p, now, inCombat)
             m.active, m.since, m.stacks, m.durObj, m.durAt = false, nil, nil, nil, nil
             A.Hide(p)
         end
-        if p.edgeAtMax then A.Edge(p, false) end
+        A.Edge(p, false)
+        m.warned = nil
         return
     end
 
@@ -198,14 +263,28 @@ local function EvalProc(p, now, inCombat)
     timer = TimerFor(p, m, now, aExp, aDur, aInst)
     local empowered = p.maxStacks and stacks and stacks >= p.maxStacks and p.maxLabel ~= nil
     local label = empowered and p.maxLabel or p.label
-    A.Show(p, { stacks = stacks, count = count, label = label, empowered = empowered, timer = timer })
-    local reachedMax = empowered and (not prevStacks or prevStacks < p.maxStacks)
-    if reachedMax and p.maxSound then
-        ns.PlaySound(ns.Cfg(p.key).maxSound or p.maxSound)
-    elseif fresh or reachedMax then
+    -- running out (only when the real time left is known)
+    local warnLeft
+    local wa = ns.WarnAt(p)
+    if wa > 0 and timer and timer.start and timer.dur then
+        local left = timer.start + timer.dur - now
+        if left > 0 and left <= wa then warnLeft = left end
+    end
+    if warnLeft then
+        if not m.warned then m.warned = true ns.PlaySound(ns.WarnSound(p)) end
+    else
+        m.warned = nil
+    end
+    A.Show(p, { stacks = stacks, count = count, label = label, empowered = empowered, timer = timer, warnLeft = warnLeft })
+    -- sounds: a stack's own sound when it is reached, else the alert's sound when it shows
+    local prev = fresh and 0 or (prevStacks or 0)
+    local fx = stacks and ns.Fx(p, stacks) or {}
+    if stacks and stacks > prev and fx.sound and fx.sound ~= "none" then
+        ns.PlaySound(fx.sound)
+    elseif fresh then
         ns.PlaySound(ns.Cfg(p.key).sound)
     end
-    if p.edgeAtMax then A.Edge(p, empowered and ns.db.edgeGlow) end
+    A.Edge(p, (fx.glow or (warnLeft and ns.Cfg(p.key).warnGlow)) and true or false, stacks)
 end
 
 local function EvalCooldown(p, now, inCombat)
@@ -218,7 +297,7 @@ local function EvalCooldown(p, now, inCombat)
     local ready = not onCd
     if m.wasOnCd and ready then m.flashUntil = now + 3 end
     m.wasOnCd = onCd
-    local show = ready and (inCombat or not ns.db.combatOnlyCooldowns)
+    local show = ready and (inCombat or not ns.Opt(p.key, "combatOnlyCooldowns"))
     local flashing = m.flashUntil and now < m.flashUntil
     if show or (ready and flashing) then
         local fresh = not m.active
@@ -263,20 +342,37 @@ local function ShowFake(p)
     if p.kind == "stacks" then St.ShowFake(p, solo) return end
     if p.kind == "spellcd" then St.ShowFakeCd(p, solo) return end
     local stacks = p.maxStacks
-    if stacks and ns.testStart and not ns.unlocked then
+    local m = M(p)
+    if ns.testStacks and stacks then
+        stacks = math.min(ns.testStacks, p.maxStacks)
+    elseif stacks and ns.testStart and not ns.unlocked then
         -- stacks build up one by one, like in a fight
         stacks = math.min(p.maxStacks, 1 + math.floor((GetTime() - ns.testStart) / 1.2))
-        local m = M(p)
-        if solo and stacks >= p.maxStacks and (m.fakeStacks or 0) < p.maxStacks then
-            ns.PlaySound(ns.Cfg(p.key).maxSound or p.maxSound or ns.Cfg(p.key).sound, true)
-        end
-        m.fakeStacks = stacks
     end
-    if p.edgeAtMax then A.Edge(p, ns.db.edgeGlow and stacks == p.maxStacks) end
+    if solo and stacks and stacks > (m.fakeStacks or 0) then
+        local fx = ns.Fx(p, stacks)
+        if fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound, true)
+        elseif not m.fakeStacks then ns.PlaySound(ns.Cfg(p.key).sound, true) end
+    end
+    m.fakeStacks = stacks
+    local fx = stacks and ns.Fx(p, stacks) or {}
+    -- the test timer runs 10 sec, so a warning set up to 10 sec shows near its end
+    local now = GetTime()
+    local start = ns.testStart or now
+    local warnLeft
+    local wa = ns.WarnAt(p)
+    if p.kind == "proc" and wa > 0 and not ns.unlocked then
+        local left = start + 10 - now
+        if left > 0 and left <= wa then
+            warnLeft = left
+            if solo and not m.fakeWarned then m.fakeWarned = true ns.PlaySound(ns.WarnSound(p), true) end
+        end
+    end
+    A.Edge(p, (fx.glow or (warnLeft and ns.Cfg(p.key).warnGlow)) and true or false, stacks)
     A.Show(p, {
         stacks = stacks, label = (p.maxLabel and stacks == p.maxStacks) and p.maxLabel or p.label or "Ready",
         empowered = p.maxLabel ~= nil and stacks == p.maxStacks,
-        timer = p.kind == "proc" and { start = GetTime(), dur = 10 } or nil,
+        timer = p.kind == "proc" and { start = start, dur = 10 } or nil, warnLeft = warnLeft,
     })
 end
 ns.ShowFake = ShowFake
@@ -289,12 +385,12 @@ local function Tick()
         for _, p in ipairs(ns.PROCS) do
             local show
             if ns.testOnly and not ns.unlocked then show = ns.testOnly == p.key else show = ns.Cfg(p.key).enabled end
-            if show then ShowFake(p) else ns.HideOne(p, true) if p.edgeAtMax then A.Edge(p, false) end end
+            if show then ShowFake(p) else ns.HideOne(p, true) A.Edge(p, false) end
         end
         return
     elseif ns.testUntil then
-        ns.testUntil, ns.testOnly, ns.testStart = nil, nil, nil
-        for _, p in ipairs(ns.PROCS) do M(p).fakeStacks = nil end
+        ns.testUntil, ns.testOnly, ns.testStart, ns.testStacks = nil, nil, nil, nil
+        for _, p in ipairs(ns.PROCS) do M(p).fakeStacks = nil M(p).fakeWarned = nil end
         for _, p in ipairs(ns.PROCS) do ns.HideOne(p) M(p).active = false end
         A.EdgeOff()
     end
@@ -309,7 +405,7 @@ local function Tick()
         elseif M(p).active or p.kind == "stacks" or p.kind == "spellcd" then
             M(p).active = false
             ns.HideOne(p, true)
-            if p.edgeAtMax then A.Edge(p, false) end
+            A.Edge(p, false)
         end
     end
 end
@@ -411,19 +507,25 @@ function ns.SetUnlocked(on)
 end
 
 -- Test: every enabled alert, or only one (key) with its sounds
-function ns.Test(seconds, key)
+function ns.Test(seconds, key, stack)
     ns.testUntil = GetTime() + (seconds or 8)
-    ns.testOnly, ns.testStart = key, GetTime()
-    for _, p in ipairs(ns.PROCS) do ns.HideOne(p, true) M(p).active = false M(p).fakeStacks = nil end
+    ns.testOnly, ns.testStart, ns.testStacks = key, GetTime(), stack
+    A.EdgeOff()
+    for _, p in ipairs(ns.PROCS) do ns.HideOne(p, true) M(p).active = false M(p).fakeStacks = nil M(p).fakeWarned = nil end
     St.ResetFake()
     ns.Shields.HideAll()
     Tick()
     local p = key and ns.PROC_BY[key]
     if not p then
         ns.PlaySound("arcane", true)
-    elseif p.kind ~= "stacks" and p.kind ~= "spellcd" and not p.maxStacks then
+    elseif p.kind ~= "stacks" and p.kind ~= "spellcd" and p.kind ~= "shield" and not p.maxStacks then
         ns.PlaySound(ns.Cfg(key).sound, true)
     end
+end
+
+-- Preview one stack of an alert: shown at that stack with its own sound and glow
+function ns.PreviewStack(key, n)
+    ns.Test(4, key, n)
 end
 
 -- "/oma test scorch": an alert by key or by the start of its name

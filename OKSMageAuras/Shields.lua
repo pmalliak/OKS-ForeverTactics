@@ -24,24 +24,24 @@ local GetTime = GetTime
 Sh.DEFS = {
     {
         key = "shIceBarrier", nameId = 11426, ids = { 11426, 13031, 13032, 13033, 1213278 },
-        total = true, dur = 60, art = "icearc", side = "R", color = { 0.55, 0.85, 1.0 },
-        defaults = { x = 120, y = -10 },
+        total = true, dur = 60, art = "crystalR", edge = "crystaledgeR", w = 72, h = 152, textBelow = true, font = 17,
+        color = { 0.70, 0.95, 1.00 }, defaults = { x = 130, y = -30 },
     },
     {
         key = "shManaShield", nameId = 1463,
         ids = { 1463, 8494, 8495, 10191, 10192, 10193, 412116, 412118, 412120, 412121, 412122, 412123 },
-        total = false, dur = 60, art = "arc", side = "L", color = { 0.62, 0.45, 1.0 },
-        defaults = { x = -120, y = -10 },
+        total = false, dur = 60, art = "shieldarcL", edge = "shieldarcedgeL", w = 60, h = 128, textBelow = true, font = 15,
+        color = { 0.78, 0.45, 1.00 }, defaults = { x = -130, y = -30 },
     },
     {
         key = "shFireWard", nameId = 543, ids = { 543, 8457, 8458, 10223, 10225, 412214, 412218, 412230, 412231, 412232 },
-        total = true, dur = 30, art = "arc", side = "R", color = { 1.0, 0.5, 0.12 },
-        defaults = { x = 175, y = -10 },
+        total = true, dur = 30, art = "ward", edge = "wardedge", mark = "flamemark", w = 56, h = 56, font = 15,
+        color = { 1.00, 0.48, 0.12 }, defaults = { x = 128, y = -156 },
     },
     {
         key = "shFrostWard", nameId = 6143, ids = { 6143, 8461, 8462, 10177, 28609, 412202, 412205, 412207, 412209, 412210 },
-        total = true, dur = 30, art = "icearc", side = "L", color = { 0.4, 0.75, 1.0 },
-        defaults = { x = -175, y = -10 },
+        total = true, dur = 30, art = "ward", edge = "wardedge", mark = "snowmark", w = 56, h = 56, font = 15,
+        color = { 0.36, 0.74, 1.00 }, defaults = { x = -128, y = -156 },
     },
 }
 Sh.BY = {}
@@ -67,54 +67,101 @@ local function Short(v)
     return tostring(math.floor(v + 0.5))
 end
 
+-- Layout: the art box is w x h. Everything (art, glow, numbers) sits in a clipping
+-- frame whose top follows an invisible "gate" bar fed with the same amount as the
+-- shield bar (range -1..1, twice the clip's height): at 0 the clip has no height, so a
+-- broken shield vanishes at once even when the amount is a secret the addon can't read.
+local PAD_TOP, PAD_BOTTOM = 22, 26
+
 local function Build(d)
+    local cfgArt = MEDIA .. d.art
     local f = CreateFrame("Frame", "OKSMageAuras_" .. d.key, UIParent)
-    f:SetSize(110, 110)
+    f:SetSize(d.w, d.h)
     f:SetFrameStrata("MEDIUM")
     f:SetClampedToScreen(true)
     f:Hide()
     f.proc = d
-    local art = MEDIA .. d.art .. d.side
 
-    f.glow = f:CreateTexture(nil, "BACKGROUND")
-    f.glow:SetTexture(art)
-    f.glow:SetAllPoints()
+    local H = d.h + PAD_TOP + PAD_BOTTOM
+    local gate = CreateFrame("StatusBar", nil, f)
+    gate:SetOrientation("VERTICAL")
+    gate:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    gate:SetStatusBarColor(1, 1, 1, 0)
+    gate:SetSize(2, H * 2)
+    gate:SetPoint("TOP", f, "TOP", 0, PAD_TOP)
+    gate:SetMinMaxValues(-1, 1)
+    gate:SetValue(1)
+    f.gate = gate
+
+    local clip = CreateFrame("Frame", nil, f)
+    if clip.SetClipsChildren then clip:SetClipsChildren(true) end
+    local wide = d.w * 1.5
+    clip:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", -wide, -PAD_BOTTOM)
+    clip:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", wide, -PAD_BOTTOM)
+    local gt = gate:GetStatusBarTexture()
+    if gt then clip:SetPoint("TOP", gt, "TOP") else clip:SetPoint("TOP", f, "TOP", 0, PAD_TOP) end
+    f.clip = clip
+
+    local c = CreateFrame("Frame", nil, clip)
+    c:SetAllPoints(f)
+    f.content = c
+
+    f.glow = c:CreateTexture(nil, "BACKGROUND")
+    f.glow:SetTexture(MEDIA .. "glow")
+    f.glow:SetSize(d.w * 2.4, d.h * 1.5)
+    f.glow:SetPoint("CENTER")
     f.glow:SetBlendMode("ADD")
     local ag = f.glow:CreateAnimationGroup(); ag:SetLooping("BOUNCE")
-    local a = ag:CreateAnimation("Alpha"); a:SetFromAlpha(0.12); a:SetToAlpha(0.35); a:SetDuration(1.4); a:SetSmoothing("IN_OUT")
+    local a = ag:CreateAnimation("Alpha"); a:SetFromAlpha(0.15); a:SetToAlpha(0.35); a:SetDuration(1.6); a:SetSmoothing("IN_OUT")
     f.breathe = ag
 
-    local bar = CreateFrame("StatusBar", nil, f)
+    -- the empty part: the same art, dim
+    f.track = c:CreateTexture(nil, "BORDER")
+    f.track:SetTexture(cfgArt)
+    f.track:SetAllPoints()
+
+    local bar = CreateFrame("StatusBar", nil, c)
     bar:SetAllPoints()
     bar:SetOrientation("VERTICAL")
-    bar:SetStatusBarTexture(art)
+    bar:SetStatusBarTexture(cfgArt)
     bar:SetMinMaxValues(0, 1)
     bar:SetValue(1)
-    local t = bar:GetStatusBarTexture()
-    if t then t:SetBlendMode("ADD") end
     f.bar = bar
 
-    local top = CreateFrame("Frame", nil, f)
+    local top = CreateFrame("Frame", nil, c)
     top:SetAllPoints()
     top:SetFrameLevel(bar:GetFrameLevel() + 2)
-    local outer = d.side == "R" and "RIGHT" or "LEFT"
-    f.icon = top:CreateTexture(nil, "OVERLAY")
-    f.icon:SetSize(20, 20)
-    f.icon:SetPoint("BOTTOM", f, "BOTTOM", d.side == "R" and 18 or -18, -14)
-    f.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    f.edge = top:CreateTexture(nil, "ARTWORK")
+    f.edge:SetTexture(MEDIA .. d.edge)
+    f.edge:SetAllPoints()
+    f.edge:SetBlendMode("ADD")
+    if d.mark then
+        f.mark = top:CreateTexture(nil, "ARTWORK", nil, 1)
+        f.mark:SetTexture(MEDIA .. d.mark)
+        f.mark:SetSize(d.w * 0.42, d.w * 0.42)
+        f.mark:SetPoint("CENTER", f, "CENTER", 0, d.h * 0.2)
+        f.mark:SetAlpha(0.55)
+    end
     f.amount = top:CreateFontString(nil, "OVERLAY")
-    f.amount:SetFont(STANDARD_TEXT_FONT, 14, "OUTLINE")
-    f.amount:SetPoint("TOP", f.icon, "BOTTOM", 0, -1)
+    f.amount:SetFont(STANDARD_TEXT_FONT, d.font or 15, "OUTLINE")
+    if d.textBelow then
+        f.amount:SetPoint("TOP", f, "BOTTOM", 0, -5)
+    else
+        f.amount:SetPoint("CENTER", f, "CENTER", 0, -d.h * 0.08)
+    end
     f.time = top:CreateFontString(nil, "OVERLAY")
-    f.time:SetFont(STANDARD_TEXT_FONT, 11, "OUTLINE")
-    f.time:SetPoint("BOTTOM", f, "TOP", d.side == "R" and 18 or -18, 2)
-    f.time:SetTextColor(0.85, 0.85, 0.85)
+    f.time:SetFont(STANDARD_TEXT_FONT, (d.font or 15) - 3, "OUTLINE")
+    f.time:SetPoint("BOTTOM", f, "TOP", 0, 6)
+    f.time:SetTextColor(1, 1, 1)
 
     f.pop = f:CreateAnimationGroup()
     local s = f.pop:CreateAnimation("Scale")
-    if s.SetScaleFrom then s:SetScaleFrom(0.6, 1.3); s:SetScaleTo(1, 1) else s:SetScale(1, 1) end
+    if s.SetScaleFrom then s:SetScaleFrom(0.7, 1.25); s:SetScaleTo(1, 1) else s:SetScale(1, 1) end
     s:SetDuration(0.25); s:SetSmoothing("OUT")
     local al = f.pop:CreateAnimation("Alpha"); al:SetFromAlpha(0); al:SetToAlpha(1); al:SetDuration(0.2)
+
+    f.warnPulse = f.time:CreateAnimationGroup(); f.warnPulse:SetLooping("BOUNCE")
+    local wp = f.warnPulse:CreateAnimation("Alpha"); wp:SetFromAlpha(0.3); wp:SetToAlpha(1); wp:SetDuration(0.3)
 
     f.fade = f:CreateAnimationGroup()
     local fa = f.fade:CreateAnimation("Alpha"); fa:SetFromAlpha(1); fa:SetToAlpha(0); fa:SetDuration(0.4)
@@ -132,6 +179,15 @@ local function Build(d)
     return f
 end
 
+-- Feed one amount (a number or a secret) to the bar, the gate and the text
+local function SetAmount(f, full, amount, secret)
+    pcall(f.bar.SetMinMaxValues, f.bar, 0, full)
+    SetVal(f.bar, amount)
+    pcall(f.gate.SetValue, f.gate, amount)
+    if secret then pcall(f.amount.SetText, f.amount, amount)
+    else f.amount:SetText(BreakUpLargeNumbers and BreakUpLargeNumbers(math.floor(amount + 0.5)) or tostring(math.floor(amount + 0.5))) end
+end
+
 function Sh.Get(d)
     frames[d.key] = frames[d.key] or Build(d)
     return frames[d.key]
@@ -140,11 +196,17 @@ end
 function Sh.Apply(d)
     local f = Sh.Get(d)
     local cfg = ns.Cfg(d.key)
-    local c = d.color
+    local c = cfg.color or d.color
+    local light = { c[1] + (1 - c[1]) * 0.6, c[2] + (1 - c[2]) * 0.6, c[3] + (1 - c[3]) * 0.6 }
     f.glow:SetVertexColor(c[1], c[2], c[3])
-    f.bar:SetStatusBarColor(c[1], c[2], c[3])
-    f.amount:SetTextColor(math.min(1, c[1] + 0.3), math.min(1, c[2] + 0.3), math.min(1, c[3] + 0.3))
-    f.icon:SetTexture(U.SpellIcon(U.Resolve(d.ids) or d.nameId) or ns.FALLBACK_ICON)
+    f.track:SetVertexColor(c[1] * 0.6, c[2] * 0.6, c[3] * 0.6, 0.32)
+    local t = f.bar:GetStatusBarTexture()
+    local ok = t and CreateColor and t.SetGradient and pcall(t.SetGradient, t, "VERTICAL",
+        CreateColor(light[1], light[2], light[3], 1), CreateColor(c[1], c[2], c[3], 1))
+    if not ok then f.bar:SetStatusBarColor(c[1], c[2], c[3]) end
+    f.edge:SetVertexColor(light[1], light[2], light[3], 0.8)
+    if f.mark then f.mark:SetVertexColor(light[1], light[2], light[3]) end
+    f.amount:SetTextColor(c[1] + (1 - c[1]) * 0.75, c[2] + (1 - c[2]) * 0.75, c[3] + (1 - c[3]) * 0.75)
     f:SetScale(U.Clamp((ns.db.scale or 1) * (cfg.scale or 1), 0.3, 3))
     f:ClearAllPoints()
     f:SetPoint("CENTER", UIParent, "CENTER", cfg.x or 0, cfg.y or 0)
@@ -153,6 +215,7 @@ function Sh.Apply(d)
 end
 
 local function Show(d, f)
+    if f.missing then f.missing = nil f:SetAlpha(1) end
     if not f:IsShown() or f.fade:IsPlaying() then
         f.fade:Stop()
         f:SetAlpha(1)
@@ -187,6 +250,34 @@ local function ReadAura(d)
     return false
 end
 
+-- Known and off cooldown (for the "missing" ghost)
+local function Castable(d)
+    local id = U.Resolve(d.ids)
+    if not id then return false end
+    if not (C_Spell and C_Spell.GetSpellCooldown) then return true end
+    local info = U.Tbl(U.Call(C_Spell.GetSpellCooldown, id))
+    if not info then return true end
+    local active, gcd = U.Bool(info.isActive), U.Bool(info.isOnGCD)
+    if active == nil then
+        local st, du = U.Num(info.startTime), U.Num(info.duration)
+        if st and du then active = st > 0 and du > 0 gcd = du <= 1.5 end
+    end
+    if active == nil then return true end
+    return not active or gcd
+end
+
+-- The ghost: the empty shield, dim, saying it is missing
+local function ShowMissing(d, f)
+    Show(d, f)
+    f:SetAlpha(0.6)
+    pcall(f.bar.SetMinMaxValues, f.bar, 0, 1)
+    f.bar:SetValue(0)
+    f.gate:SetValue(1)
+    f.amount:SetText("|cffff5050missing|r")
+    f.time:SetText("")
+    f.missing = true
+end
+
 local function TotalAbsorbs()
     if not UnitGetTotalAbsorbs then return nil end
     local ok, v = pcall(UnitGetTotalAbsorbs, "player")
@@ -208,10 +299,10 @@ end
 function Sh.Tick(now, inCombat)
     if not ns.db then return end
     -- how many shields that the total counts are up (only one: the total is that one's)
-    local totalUp = 0
+    local newest, newestAt = nil, -1
     for _, d in ipairs(Sh.DEFS) do
         local s = state[d.key]
-        if d.total and s and s.active then totalUp = totalUp + 1 end
+        if d.total and s and s.active and (s.castAt or 0) > newestAt then newest, newestAt = d.key, s.castAt or 0 end
     end
     for _, d in ipairs(Sh.DEFS) do
         local cfg = ns.Cfg(d.key)
@@ -223,14 +314,27 @@ function Sh.Tick(now, inCombat)
             if ns.testOnly and not ns.unlocked then show = ns.testOnly == d.key end
             if show then
                 Show(d, f)
-                f.bar:SetMinMaxValues(0, 1000); SetVal(f.bar, 650)
-                f.amount:SetText("650"); f.time:SetText("42s")
+                local frac = 1
+                if ns.testStart and not ns.unlocked then frac = math.max(0.15, 1 - (now - ns.testStart) / 7) end
+                SetAmount(f, 1000, 1000 * frac, false)
+                local wa = ns.WarnAt(d)
+                local tl = ns.testStart and math.max(0, 8 - (now - ns.testStart)) or 42
+                if wa > 0 and tl <= wa and not ns.unlocked then
+                    f.time:SetText(("|cffff3030%ds|r"):format(math.ceil(tl)))
+                    if not s.fakeWarned and ns.testOnly == d.key then s.fakeWarned = true ns.PlaySound(ns.WarnSound(d), true) end
+                    ns.Aura.Edge(d, cfg.warnGlow and true or false)
+                else
+                    f.time:SetText(ns.Opt(d.key, "timers") and ("%ds"):format(math.ceil(tl)) or "")
+                end
             else
                 Hide(d, f, true)
             end
         elseif not cfg.enabled then
+            s.fakeWarned = nil
+            ns.Aura.Edge(d, false)
             Hide(d, f, true)
         else
+            s.fakeWarned = nil
             local on, amount, exp, dur = ReadAura(d)
             if on == true then
                 s.active = true
@@ -249,9 +353,19 @@ function Sh.Tick(now, inCombat)
                 end
             end
             if not s.active then
-                Hide(d, f)
+                s.warned = nil
+                ns.Aura.Edge(d, false)
+                if cfg.missing and inCombat and not UnitIsDeadOrGhost("player") and Castable(d) then
+                    if not s.missingOn then s.missingOn = true ns.PlaySound(cfg.missingSound or "none") end
+                    ShowMissing(d, f)
+                else
+                    s.missingOn = nil
+                    if f.missing then f.missing = nil Hide(d, f, true) else Hide(d, f) end
+                end
             else
-                if amount == nil and d.total and totalUp == 1 then amount = TotalAbsorbs() end
+                s.missingOn = nil
+                -- the game's total absorb: given to the newest of the shields it counts
+                if amount == nil and d.total and newest == d.key then amount = TotalAbsorbs() end
                 if amount ~= nil then
                     local secret = U.IsSecret(amount)
                     if not secret and amount <= 0 and not inCombat then
@@ -262,9 +376,7 @@ function Sh.Tick(now, inCombat)
                         if s.captureUntil and now < s.captureUntil then s.full = amount end
                         if not secret and (s.full == nil or (not U.IsSecret(s.full) and amount > s.full)) then s.full = amount end
                         if s.full == nil then s.full = amount end
-                        pcall(f.bar.SetMinMaxValues, f.bar, 0, s.full)
-                        SetVal(f.bar, amount)
-                        if secret then pcall(f.amount.SetText, f.amount, amount) else f.amount:SetText(Short(amount)) end
+                        SetAmount(f, s.full, amount, secret)
                         Show(d, f)
                     end
                 else
@@ -272,11 +384,24 @@ function Sh.Tick(now, inCombat)
                     local total = s.dur or d.dur
                     f.bar:SetMinMaxValues(0, total)
                     SetVal(f.bar, left or total)
+                    f.gate:SetValue(1)
                     f.amount:SetText("")
                     Show(d, f)
                 end
+                -- running out
+                local wa = ns.WarnAt(d)
+                local warning = left and wa > 0 and left <= wa
+                if warning and not s.warned then s.warned = true ns.PlaySound(ns.WarnSound(d)) end
+                if not warning then s.warned = nil end
+                ns.Aura.Edge(d, (warning and cfg.warnGlow) and true or false)
                 if f:IsShown() then
-                    f.time:SetText(left and ns.db.timers and ("%ds"):format(math.ceil(left)) or "")
+                    if warning then
+                        f.time:SetText(("|cffff3030%ds|r"):format(math.ceil(left)))
+                        if not f.warnPulse:IsPlaying() then f.warnPulse:Play() end
+                    else
+                        f.time:SetText(left and ns.Opt(d.key, "timers") and ("%ds"):format(math.ceil(left)) or "")
+                        f.warnPulse:Stop()
+                    end
                 end
             end
         end

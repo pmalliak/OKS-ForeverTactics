@@ -155,30 +155,34 @@ ns.PROCS = {
         sound = "ready", tickSound = "tick", tickAt = 1,
         defaults = { x = 0, y = -60 },
     },
-    -- Cooldowns: shown when the spell is ready (in combat by default), with a flash
-    -- the moment it comes off cooldown.
+    -- Cooldowns: hidden while on cooldown except the last seconds (a tick sound), a
+    -- burst when ready, then shown while ready in combat. All per alert in /oma.
     {
-        key = "cdPresenceOfMind", school = "gold", kind = "cooldown", small = true,
+        key = "cdPresenceOfMind", school = "gold", kind = "spellcd", small = true,
         nameId = 12043, iconIds = S.PRESENCE_OF_MIND, spell = S.PRESENCE_OF_MIND,
-        sound = "pulse", defaultOff = true,
+        baseCd = 180, showOnCd = false, tickAt = 5, tickSound = "tick",
+        sound = "ready", defaultOff = true,
         defaults = { x = -120, y = -110 },
     },
     {
-        key = "cdArcanePower", school = "arcane", kind = "cooldown", small = true,
+        key = "cdArcanePower", school = "arcane", kind = "spellcd", small = true,
         nameId = 12042, iconIds = S.ARCANE_POWER, spell = S.ARCANE_POWER,
-        sound = "pulse", defaultOff = true,
+        baseCd = 180, showOnCd = false, tickAt = 5, tickSound = "tick",
+        sound = "ready", defaultOff = true,
         defaults = { x = -40, y = -110 },
     },
     {
-        key = "cdCombustion", school = "fire", kind = "cooldown", small = true,
+        key = "cdCombustion", school = "fire", kind = "spellcd", small = true,
         nameId = 11129, iconIds = S.COMBUSTION, spell = S.COMBUSTION,
-        sound = "pulse", defaultOff = true,
+        baseCd = 180, showOnCd = false, tickAt = 5, tickSound = "tick",
+        sound = "ready", defaultOff = true,
         defaults = { x = 40, y = -110 },
     },
     {
-        key = "cdCounterspell", school = "arcane", kind = "cooldown", small = true, tint = "arcaneBlue",
+        key = "cdCounterspell", school = "arcane", kind = "spellcd", small = true, tint = "arcaneBlue",
         nameId = 2139, iconIds = S.COUNTERSPELL, spell = S.COUNTERSPELL,
-        sound = "pulse", defaultOff = true,
+        baseCd = 30, showOnCd = false, tickAt = 3, tickSound = "tick",
+        sound = "ready", defaultOff = true,
         defaults = { x = 120, y = -110 },
     },
     -- Reminders: out of combat, when the buff is missing and you know the spell

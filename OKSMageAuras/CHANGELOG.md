@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+- New /oma window: every alert and shield has its own page (list on the left). The old general switches (labels, time left, wings, estimate, countdown, game drawing, out of combat, Follow my talents) are now per alert, with "Copy display settings to all alerts". General keeps sound on/off, minimap, size of all, Test all, Move, Reset.
+- Colour per alert (click the square, right click for the default) and per stack.
+- Each stack: its own sound when reached, screen-edge glow while at it, its own colour, and a Preview button.
+- Running out: warn N seconds before the end with a sound and optional screen glow, for procs (when the real time left is known), stacks and shields.
+- Cooldowns (Presence of Mind, Arcane Power, Combustion, Counterspell, Fire Blast): a warning N seconds before ready with its own sound, a burst when ready; show while on cooldown / while ready are switches.
+- Missing: shields show empty and dim in combat when down and ready to cast; Scorch and Winter's Chill show "missing" in combat when your target has none. Off by default.
+- New shield art: Ice Barrier as a column of ice crystals, Mana Shield as an arcane arc, Fire and Frost Ward as shields with a flame or snowflake. They drain as they absorb, vanish the moment they break, show the amount and the time left. Their places are reset once to the new defaults.
+- Several alerts can light the screen edges at once.
+
 ## 0.3.3
 - Options: "not in this spec" now sits after the alert's name instead of under the sound button; the window is wider.
 

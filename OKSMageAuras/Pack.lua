@@ -191,7 +191,7 @@ function Pack.Build()
     for _, p in ipairs(ns.PROCS) do
         local gid
         if p.kind == "proc" then gid = ProcGroup(p, top, list)
-        elseif p.kind == "cooldown" then gid = CooldownGroup(p, top, list) end
+        elseif (p.kind == "cooldown" or (p.kind == "spellcd" and p.defaultOff)) then gid = CooldownGroup(p, top, list) end
         if gid then kids[#kids + 1] = gid end
     end
     return { m = "d", d = root, c = list, v = 2000, s = "OKS 0.2" }

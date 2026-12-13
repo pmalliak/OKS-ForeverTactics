@@ -282,30 +282,35 @@ function A.Get(p)
 end
 
 -- Colour, icon, size and place, from the settings
-function A.Apply(p)
-    local f = A.Get(p)
-    local cfg = ns.Cfg(p.key)
-    local c = A.COLORS[cfg.tint or p.tint or p.school] or A.COLORS.arcane
+local function Tint(f, p, n)
+    local c = ns.ColorOf(p, n)
+    f.tintN = n
     f.glow:SetVertexColor(c[1], c[2], c[3])
     f.outer:SetVertexColor(c[1], c[2], c[3])
     f.inner:SetVertexColor(c[4], c[5], c[6])
     f.iconRing:SetVertexColor(c[4], c[5], c[6])
-    if f.wingL then
-        f.wingL:SetVertexColor(c[1], c[2], c[3]); f.wingR:SetVertexColor(c[1], c[2], c[3])
-        f.wingL:SetShown(ns.db.wings); f.wingR:SetShown(ns.db.wings)
-    end
+    if f.wingL then f.wingL:SetVertexColor(c[1], c[2], c[3]); f.wingR:SetVertexColor(c[1], c[2], c[3]) end
     for _, pt in ipairs(f.parts) do pt:SetVertexColor(c[4], c[5], c[6]) end
     f.label:SetTextColor(c[4], c[5], c[6])
-    f.count:SetTextColor(1, 1, 1)
     if f.pips then
         for _, d in ipairs(f.pips) do d.bg:SetVertexColor(c[1], c[2], c[3], 0.8) d.lit:SetVertexColor(c[4], c[5], c[6]) end
     end
+end
+
+function A.Apply(p)
+    local f = A.Get(p)
+    local cfg = ns.Cfg(p.key)
+    Tint(f, p, nil)
+    if f.wingL then
+        f.wingL:SetShown(ns.Opt(p.key, "wings")); f.wingR:SetShown(ns.Opt(p.key, "wings"))
+    end
+    f.count:SetTextColor(1, 1, 1)
 
     local iconId = U.Resolve(p.iconIds) or (p.iconIds and p.iconIds[#p.iconIds])
     f.icon:SetTexture((iconId and U.SpellIcon(iconId)) or ns.FALLBACK_ICON)
     f.name = U.SpellName(p.nameId) or p.key
 
-    f.cd:SetHideCountdownNumbers(not ns.db.timerNumbers)
+    f.cd:SetHideCountdownNumbers(not ns.Opt(p.key, "timerNumbers"))
     f:SetScale(U.Clamp((ns.db.scale or 1) * (cfg.scale or 1), 0.3, 3))
     f:ClearAllPoints()
     f:SetPoint("CENTER", UIParent, "CENTER", cfg.x or 0, cfg.y or 0)
@@ -340,6 +345,9 @@ function A.Show(p, state)
         f.pop:Stop(); f.pop:Play()
         StartLoops(f)
     end
+    -- a stack's own colour
+    local sn = (state.count == nil) and state.stacks or nil
+    if f.tintN ~= sn then Tint(f, p, sn) end
     -- stack dots: only from a plain number
     if f.pips then
         local n = (state.count == nil and state.stacks) or nil
@@ -357,21 +365,23 @@ function A.Show(p, state)
     else
         f.count:SetText("")
     end
-    -- label
-    if ns.db.labels then
+    -- label (running out: the seconds left, in red)
+    if state.warnLeft then
+        f.label:SetText(("|cffff3030%d|r"):format(math.ceil(state.warnLeft)))
+    elseif ns.Opt(p.key, "labels") then
         f.label:SetText(state.label or "")
     else
         f.label:SetText("")
     end
-    -- full stacks: faster pulse
-    if state.empowered then
+    -- full stacks or running out: faster pulse
+    if state.empowered or state.warnLeft then
         if not f.pulse:IsPlaying() then f.pulse:Play() end
     elseif f.pulse:IsPlaying() then
         f.pulse:Stop()
     end
     -- timer
     local t = state.timer
-    if ns.db.timers and t then
+    if ns.Opt(p.key, "timers") and t then
         if t.durationObject ~= nil and f.cd.SetCooldownFromDurationObject then
             if f.timerKey ~= t.durationObject then
                 f.timerKey = t.durationObject
@@ -452,23 +462,44 @@ local function BuildEdge()
     return e
 end
 
-local edgeOwner
-function A.Edge(p, on)
+-- Several alerts can light the edges at once: the newest one's colour shows, and the
+-- glow stays while any of them wants it
+local owners, order = {}, 0
+local function Refresh()
+    local best, bestAt
+    for key, o in pairs(owners) do
+        if not bestAt or o.at > bestAt then best, bestAt = o, o.at end
+    end
+    if not best then
+        if edge and edge:IsShown() then edge.ag:Stop(); edge:Hide() end
+        return
+    end
+    edge = edge or BuildEdge()
+    local c = best.c
+    edge.l:SetVertexColor(c[1], c[2], c[3]); edge.r:SetVertexColor(c[1], c[2], c[3])
+    if not edge:IsShown() then
+        edge:Show(); edge.pop:Play(); edge.ag:Play()
+    end
+end
+
+function A.Edge(p, on, n)
+    local o = owners[p.key]
     if on then
-        edge = edge or BuildEdge()
-        local c = A.COLORS[ns.Cfg(p.key).tint or p.tint or p.school] or A.COLORS.arcane
-        edge.l:SetVertexColor(c[1], c[2], c[3]); edge.r:SetVertexColor(c[1], c[2], c[3])
-        if not edge:IsShown() then
-            edge:Show(); edge.pop:Play(); edge.ag:Play()
+        local c = ns.ColorOf(p, n)
+        if not o then
+            order = order + 1
+            owners[p.key] = { at = order, c = c }
+        else
+            o.c = c
         end
-        edgeOwner = p.key
-    elseif edge and edge:IsShown() and edgeOwner == p.key then
-        edge.ag:Stop(); edge:Hide()
-        edgeOwner = nil
+        Refresh()
+    elseif o then
+        owners[p.key] = nil
+        Refresh()
     end
 end
 
 function A.EdgeOff()
-    if edge then edge.ag:Stop() edge:Hide() end
-    edgeOwner = nil
+    wipe(owners)
+    Refresh()
 end

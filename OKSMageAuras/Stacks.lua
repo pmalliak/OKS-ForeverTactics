@@ -73,10 +73,7 @@ local function Burst(parent, size)
     return t
 end
 
-local function Colors(p)
-    local c = A.COLORS[ns.Cfg(p.key).tint or p.tint or p.school] or A.COLORS.arcane
-    return c
-end
+local function Colors(p, n) return ns.ColorOf(p, n) end
 
 -- x offset of dot i of n, centred
 local function PipX(i, n) return (i - (n + 1) / 2) * (PIP + GAP) end
@@ -162,8 +159,9 @@ local function WarnArt(c)
     c.warnLoops = { Loop(c.warnRing, "alpha", 0.15, 1, 0.25), Loop(c.warnRing, "scale", 1, 1.25, 0.25) }
 end
 
-local function Tint(c, p)
-    local col = Colors(p)
+local function Tint(c, p, n)
+    local col = Colors(p, n)
+    c.tintN = n
     if c.glow then c.glow:SetVertexColor(col[1], col[2], col[3]) end
     if c.ring then c.ring:SetVertexColor(col[1], col[2], col[3]) end
     if c.iconRing then c.iconRing:SetVertexColor(col[4], col[5], col[6]) end
@@ -274,6 +272,10 @@ end
 local function Render(p, f, st, now)
     ShowFrame(f)
     local n = st.stacks or 0
+    local tn = n > 0 and n or nil
+    if f.tintN ~= tn then Tint(f, p, tn) end
+    f:SetAlpha(st.missing and 0.55 or 1)
+    f.icon:SetDesaturated(st.missing and true or false)
     for i = 1, p.maxStacks do f.lits[i]:SetShown(i <= n) end
     local full = n >= p.maxStacks
     if full then
@@ -283,29 +285,30 @@ local function Render(p, f, st, now)
     end
     local left = st.exp and (st.exp - now) or nil
     if left and left < 0 then left = 0 end
-    f.time:SetText((left and ns.db.timers) and ("%d"):format(math.ceil(left)) or "")
-    if ns.db.timers and st.exp and st.dur then
+    f.time:SetText((left and ns.Opt(p.key, "timers")) and ("%d"):format(math.ceil(left)) or "")
+    if ns.Opt(p.key, "timers") and st.exp and st.dur then
         local k = st.exp .. ":" .. st.dur
         if f.timerKey ~= k then f.timerKey = k f.cd:SetCooldown(st.exp - st.dur, st.dur) end
     elseif f.timerKey then
         f.cd:Clear(); f.timerKey = nil
     end
-    local warn = left and p.warn and left <= p.warn and left > 0 and ns.db.bigCountdown ~= false
+    local wa = ns.WarnAt(p)
+    local warn = left and wa > 0 and left <= wa and left > 0 and ns.Opt(p.key, "bigCountdown")
     if warn then
         f.warn.warnText:SetText(("%d"):format(math.ceil(left)))
         if not f.warn:IsShown() then f.warn:Show() PlayAll(f.warn.warnLoops) end
     elseif f.warn:IsShown() then
         f.warn:Hide(); StopAll(f.warn.warnLoops)
     end
-    f.label:SetText(ns.db.labels and (st.label or p.label) or "")
+    f.label:SetText(ns.Opt(p.key, "labels") and (st.label or p.label) or "")
 end
 
 function St.Apply(p)
     local f = St.Get(p)
     local cfg = ns.Cfg(p.key)
-    Tint(f, p)
-    for _, l in ipairs(f.lits) do Tint(l, p) end
-    Tint(f.max, p)
+    Tint(f, p, nil)
+    for i, l in ipairs(f.lits) do Tint(l, p, i) end
+    Tint(f.max, p, p.maxStacks)
     f.burst:SetVertexColor(Colors(p)[4], Colors(p)[5], Colors(p)[6])
     f:SetScale(U.Clamp((ns.db.scale or 1) * (cfg.scale or 1), 0.3, 3))
     f:ClearAllPoints()
@@ -394,7 +397,7 @@ local function BuildGame(p)
         BaseArt(content, p)
         PlayAll(content.loops)
         pcall(btn.SetDurationCooldown, btn, content.cd)
-        local curve = Curve(p.warn or 0, { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 1 })
+        local curve = Curve(ns.WarnAt(p), { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 1 })
         if not pcall(btn.SetDurationText, btn, content.time, DurationOptions(curve)) then
             pcall(btn.SetDurationText, btn, content.time)
         end
@@ -402,20 +405,21 @@ local function BuildGame(p)
     end)
     -- one lit dot per stack
     for i = 1, p.maxStacks do
-        AddSlot(p, g, "pip" .. i, i, i, function(content) LitArt(content, p, i) end)
+        AddSlot(p, g, "pip" .. i, i, i, function(content) content.fxN = i LitArt(content, p, i) end)
     end
     -- full stacks: big glow, spinning inner ring, text, pulsing
     AddSlot(p, g, "max", p.maxStacks, p.maxStacks, function(content)
+        content.fxN = p.maxStacks
         MaxArt(content, p)
         PlayAll(content.maxLoops)
     end)
     -- running out: a big red countdown that is invisible until the last `warn` sec
-    if p.warn and ns.db.bigCountdown ~= false then
+    if ns.WarnAt(p) > 0 and ns.Opt(p.key, "bigCountdown") then
         AddSlot(p, g, "warn", 0, p.maxStacks, function(content, btn)
             content.warnText = content:CreateFontString(nil, "OVERLAY")
             content.warnText:SetFont(STANDARD_TEXT_FONT, 30, "THICKOUTLINE")
             content.warnText:SetPoint("LEFT", content, "CENTER", 34, 10)
-            local curve = Curve(p.warn, { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 0 })
+            local curve = Curve(ns.WarnAt(p), { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 0 })
             if not (curve and pcall(btn.SetDurationText, btn, content.warnText, DurationOptions(curve))) then
                 content.warnText:Hide()
             end
@@ -437,7 +441,7 @@ function St.ApplyGame(p)
     if p.unit ~= "target" then return end
     if U.InCombat() then pendingApply = true return end
     local cfg = ns.Cfg(p.key)
-    local want = cfg.enabled and TalentOK(p) and not ns.unlocked and ns.db.gameDraw ~= false
+    local want = cfg.enabled and TalentOK(p) and not ns.unlocked and ns.Opt(p.key, "gameDraw")
     local g = game[p.key]
     if want and not g then
         g = BuildGame(p)
@@ -448,7 +452,7 @@ function St.ApplyGame(p)
     local scale = f:GetScale()
     for _, content in ipairs(g.contents) do
         pcall(content.SetScale, content, scale)
-        Tint(content, p)
+        Tint(content, p, content.fxN)
     end
     for name in pairs(g.slots) do pcall(container.SetAuraSlotEnabled, container, "OKSMA_" .. p.key .. "_" .. name, want and true or false) end
     g.on = want
@@ -648,27 +652,44 @@ function St.Eval(p, now, inCombat)
     cur[p.key] = c
     if not TalentOK(p) then
         HideFrame(f, true)
+        A.Edge(p, false)
         return
     end
     local st
     if p.unit == "player" then st = ArcaneState(p, now, inCombat) else st = TargetState(p, now, inCombat) end
     local gameDraws = St.UsesGame(p)
+    local cfg = ns.Cfg(p.key)
+    -- missing: in combat, a target you can attack and none of your stacks on it
+    if not st and cfg.missing and p.unit == "target" and inCombat and UnitExists and UnitExists("target")
+        and UnitCanAttack and UnitCanAttack("player", "target") and not (UnitIsDead and UnitIsDead("target")) then
+        if not c.missing then c.missing = true ns.PlaySound(cfg.missingSound or "none") end
+        Render(p, f, { stacks = 0, missing = true, label = (U.SpellName(p.nameId) or p.label) .. " missing" }, now)
+        A.Edge(p, false)
+        c.stacks, c.warned = 0, nil
+        c.src = nil
+        return
+    end
+    c.missing = nil
     if st then
         local n = st.stacks or 0
-        -- sounds: full stacks, and once when running out
-        if n >= p.maxStacks and (c.stacks or 0) < p.maxStacks then
-            ns.PlaySound(ns.Cfg(p.key).sound)
-            if not gameDraws then f.burst.ag:Stop() f.burst.ag:Play() end
+        -- sounds: a stack's own sound when reached (full stacks by default), once when running out
+        local fx = ns.Fx(p, n)
+        if n > (c.stacks or 0) then
+            if fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound) end
+            if n >= p.maxStacks and not gameDraws then f.burst.ag:Stop() f.burst.ag:Play() end
         end
         local left = st.exp and st.exp - now
-        if left and p.warn and left <= p.warn and left > 0 then
+        local wa = ns.WarnAt(p)
+        local warning = left and wa > 0 and left <= wa and left > 0
+        if warning then
             if not c.warned then
                 c.warned = true
-                ns.PlaySound(ns.Cfg(p.key).warnSound or p.warnSound)
+                ns.PlaySound(ns.WarnSound(p))
             end
-        elseif not left or left > p.warn then
+        else
             c.warned = nil
         end
+        A.Edge(p, (fx.glow or (warning and cfg.warnGlow)) and true or false, n)
         c.stacks = n
         if gameDraws then
             HideFrame(f)
@@ -677,6 +698,7 @@ function St.Eval(p, now, inCombat)
         end
     else
         c.stacks, c.warned = 0, nil
+        A.Edge(p, false)
         HideFrame(f)
     end
     c.src = st and st.src or nil
@@ -690,25 +712,39 @@ function St.ResetFake() wipe(fake) end
 function St.ShowFake(p, solo)
     local f = St.Get(p)
     local now = GetTime()
+    local wa = ns.WarnAt(p)
+    local warnFor = wa > 0 and wa or 3
     if ns.unlocked or not ns.testStart then
-        Render(p, f, { stacks = p.maxStacks, exp = now + (p.warn or 3), dur = p.duration, label = p.label }, now)
+        Render(p, f, { stacks = p.maxStacks, exp = now + warnFor, dur = p.duration, label = p.label }, now)
         return
     end
-    local t = now - ns.testStart
-    local step = 0.7
-    local n = min(p.maxStacks, 1 + floor(t / step))
-    local fillEnd = ns.testStart + step * p.maxStacks
-    local exp = fillEnd + (p.warn or 3) + 0.5
     local z = fake[p.key] or {}
     fake[p.key] = z
-    if solo then
-        if n >= p.maxStacks and not z.full then z.full = true ns.PlaySound(ns.Cfg(p.key).sound, true) f.burst.ag:Play() end
-        if p.warn and exp - now <= p.warn and not z.warned then z.warned = true ns.PlaySound(ns.Cfg(p.key).warnSound or p.warnSound, true) end
+    local t = now - ns.testStart
+    local step = 0.7
+    local n, exp
+    if ns.testStacks then
+        -- one stack on its own (the stack preview)
+        n = min(p.maxStacks, ns.testStacks)
+        exp = ns.testStart + 30
+    else
+        n = min(p.maxStacks, 1 + floor(t / step))
+        exp = ns.testStart + step * p.maxStacks + warnFor + 0.5
     end
+    local fx = ns.Fx(p, n)
+    if n > (z.n or 0) then
+        if solo and fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound, true) end
+        if n >= p.maxStacks then f.burst.ag:Stop() f.burst.ag:Play() end
+    end
+    z.n = n
+    local warning = wa > 0 and exp - now <= wa
+    if solo and warning and not z.warned then z.warned = true ns.PlaySound(ns.WarnSound(p), true) end
     if now > exp then
         HideFrame(f)
+        A.Edge(p, false)
         return
     end
+    A.Edge(p, (fx.glow or (warning and ns.Cfg(p.key).warnGlow)) and true or false, n)
     Render(p, f, { stacks = n, exp = exp, dur = exp - ns.testStart, label = p.label }, now)
 end
 
@@ -861,6 +897,16 @@ function St.OnCdCast(spellID)
     end
 end
 
+-- per-alert cooldown settings
+local function Flag(p, name, def)
+    local v = ns.Cfg(p.key)[name]
+    if v == nil then v = p[name] end
+    if v == nil then v = def end
+    return v
+end
+function St.TickAt(p) return Flag(p, "tickAt", 1) end
+St.Flag = Flag
+
 local function ShowCd(f, ready)
     if not f:IsShown() then f:Show() end
     if ready then
@@ -921,15 +967,18 @@ function St.EvalCd(p, now, inCombat)
             s.cdKey = s.endAt
         end
         local left = s.endAt and s.endAt - now
-        f.time:SetText((left and left > 0 and ns.db.timers) and ("%d"):format(math.ceil(left)) or "")
+        f.time:SetText((left and left > 0 and ns.Opt(p.key, "timers")) and ("%d"):format(math.ceil(left)) or "")
         -- one second left: tick and a quick pulse
-        if left and left <= (p.tickAt or 1) and left > 0 and not s.ticked then
+        local tickAt = St.TickAt(p)
+        local soon = left and tickAt > 0 and left <= tickAt and left > 0
+        if soon and not s.ticked then
             s.ticked = true
-            ns.PlaySound(ns.Cfg(p.key).tickSound or p.tickSound)
+            ns.PlaySound(ns.Cfg(p.key).tickSound or p.tickSound or "tick")
             f.soon:Play()
         end
         f.label:SetText("")
-        if inCombat or ns.db.cdOutOfCombat then ShowCd(f, false) else f:Hide() end
+        local visible = Flag(p, "showOnCd", true) or soon
+        if visible and (inCombat or ns.Opt(p.key, "cdOutOfCombat")) then ShowCd(f, false) else f:Hide() end
         s.wasOnCd = true
     else
         f.time:SetText("")
@@ -943,9 +992,9 @@ function St.EvalCd(p, now, inCombat)
             f.burst.ag:Stop(); f.burst.ag:Play()
         end
         local flashing = s.flashUntil and now < s.flashUntil
-        if inCombat or flashing then
+        if (inCombat and Flag(p, "showReady", true)) or flashing then
             ShowCd(f, true)
-            f.label:SetText(ns.db.labels and "READY" or "")
+            f.label:SetText(ns.Opt(p.key, "labels") and "READY" or "")
         else
             f:Hide()
         end
@@ -963,16 +1012,17 @@ function St.ShowFakeCd(p, solo)
     end
     local z = fake[p.key] or {}
     fake[p.key] = z
-    local readyAt = ns.testStart + 3
+    local tickAt = St.TickAt(p)
+    local readyAt = ns.testStart + max(3, tickAt + 2)
     if now < readyAt then
-        if not z.cd then z.cd = true f.cd:SetCooldown(ns.testStart, 3) end
+        if not z.cd then z.cd = true f.cd:SetCooldown(ns.testStart, readyAt - ns.testStart) end
         ShowCd(f, false)
-        f.time:SetText(ns.db.timers and ("%d"):format(math.ceil(readyAt - now)) or "")
+        f.time:SetText(ns.Opt(p.key, "timers") and ("%d"):format(math.ceil(readyAt - now)) or "")
         f.label:SetText("")
-        if readyAt - now <= (p.tickAt or 1) and not z.ticked then
+        if readyAt - now <= tickAt and not z.ticked then
             z.ticked = true
             f.soon:Play()
-            if solo then ns.PlaySound(ns.Cfg(p.key).tickSound or p.tickSound, true) end
+            if solo then ns.PlaySound(ns.Cfg(p.key).tickSound or p.tickSound or "tick", true) end
         end
     else
         if not z.ready then

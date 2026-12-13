@@ -1,9 +1,32 @@
 -- OKS Mage Auras: the options window (/oma).
+--
+-- Left: every alert and shield. Right: the picked alert's own page (colour, size,
+-- sound, what each stack does, running out, cooldown, missing, display), or the
+-- General page (master sound, minimap, Test all, Move, Reset).
 local ADDON, ns = ...
 local U, A = ns.U, ns.Aura
 
-local W, ROW = 590, 26
+local W, H = 760, 600
+local LIST_W = 186
 local frame
+
+----------------------------------------------------------------------
+-- Widgets
+----------------------------------------------------------------------
+local function Tip(w, text)
+    if not text then return end
+    w:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(text, nil, nil, nil, nil, true); GameTooltip:Show()
+    end)
+    w:HookScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+local function Text(parent, text, font)
+    local fs = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
+    fs:SetJustifyH("LEFT")
+    fs:SetText(text or "")
+    return fs
+end
 
 local function Check(parent, label, get, set, tip)
     local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
@@ -13,14 +36,10 @@ local function Check(parent, label, get, set, tip)
     cb.text:SetPoint("LEFT", cb, "RIGHT", 2, 0)
     cb.text:SetFontObject("GameFontHighlight")
     cb.text:SetText(label)
-    cb:SetScript("OnShow", function(self) self:SetChecked(get() and true or false) end)
+    cb.Refresh = function(self) self:SetChecked(get() and true or false) end
+    cb:SetScript("OnShow", cb.Refresh)
     cb:SetScript("OnClick", function(self) set(self:GetChecked() and true or false) end)
-    if tip then
-        cb:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(tip, nil, nil, nil, nil, true); GameTooltip:Show()
-        end)
-        cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    end
+    Tip(cb, tip)
     return cb
 end
 
@@ -28,7 +47,7 @@ local function Button(parent, label, w, onClick)
     local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     b:SetSize(w, 22)
     b:SetText(label)
-    b:SetScript("OnClick", onClick)
+    if onClick then b:SetScript("OnClick", onClick) end
     return b
 end
 
@@ -37,16 +56,384 @@ local function SoundIndex(key)
     return #ns.SOUNDS
 end
 
+-- A button that cycles the sounds (right click goes back) and plays the pick
+local function SoundButton(parent, w, get, set)
+    local b = Button(parent, "", w)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b.Refresh = function(self) self:SetText(ns.SOUNDS[SoundIndex(get() or "none")].name) end
+    b:SetScript("OnClick", function(self, button)
+        local n = #ns.SOUNDS
+        local i = SoundIndex(get() or "none")
+        i = (button == "RightButton") and ((i - 2) % n + 1) or (i % n + 1)
+        set(ns.SOUNDS[i].key)
+        self:Refresh()
+        ns.PlaySound(ns.SOUNDS[i].key, true)
+    end)
+    b:SetScript("OnShow", b.Refresh)
+    Tip(b, "Click: next sound. Right click: previous. It plays as you pick.")
+    return b
+end
+
+-- A number with - and +
+local function Stepper(parent, w, get, set, lo, hi, step, fmt)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(w + 52, 22)
+    local minus = Button(f, "-", 22)
+    minus:SetPoint("LEFT")
+    local t = Text(f, "")
+    t:SetWidth(w)
+    t:SetJustifyH("CENTER")
+    t:SetPoint("LEFT", minus, "RIGHT", 2, 0)
+    local plus = Button(f, "+", 22)
+    plus:SetPoint("LEFT", t, "RIGHT", 2, 0)
+    f.Refresh = function() t:SetText(fmt(get())) end
+    local function go(d)
+        local v = U.Clamp(math.floor(((get() or 0) + d) * 100 + 0.5) / 100, lo, hi)
+        set(v)
+        f.Refresh()
+    end
+    minus:SetScript("OnClick", function() go(-step) end)
+    plus:SetScript("OnClick", function() go(step) end)
+    f:SetScript("OnShow", f.Refresh)
+    return f
+end
+
+-- Colour square: click to pick, right click back to the default
+local function PickColor(r, g, b, onChange)
+    local CPF = ColorPickerFrame
+    if not CPF then return end
+    local function apply()
+        local nr, ng, nb = CPF:GetColorRGB()
+        onChange(nr, ng, nb)
+    end
+    local function cancel() onChange(r, g, b) end
+    if CPF.SetupColorPickerAndShow then
+        CPF:SetupColorPickerAndShow({ r = r, g = g, b = b, hasOpacity = false, swatchFunc = apply, cancelFunc = cancel })
+    else
+        CPF.hasOpacity = false
+        CPF.func, CPF.swatchFunc, CPF.cancelFunc = apply, apply, cancel
+        CPF.previousValues = { r, g, b }
+        if CPF.SetColorRGB then CPF:SetColorRGB(r, g, b) end
+        if ShowUIPanel then ShowUIPanel(CPF) else CPF:Show() end
+    end
+end
+
+local function Swatch(parent, getColor, set, isOwn)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(22, 22)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    local border = b:CreateTexture(nil, "BACKGROUND")
+    border:SetAllPoints()
+    local fill = b:CreateTexture(nil, "ARTWORK")
+    fill:SetPoint("TOPLEFT", 2, -2)
+    fill:SetPoint("BOTTOMRIGHT", -2, 2)
+    b.Refresh = function()
+        local c = getColor()
+        fill:SetColorTexture(c[1], c[2], c[3], 1)
+        if isOwn() then border:SetColorTexture(1, 0.85, 0.2, 1) else border:SetColorTexture(0.45, 0.45, 0.45, 1) end
+    end
+    b:SetScript("OnClick", function(_, button)
+        if button == "RightButton" then set(nil) b.Refresh() return end
+        local c = getColor()
+        PickColor(c[1], c[2], c[3], function(r, g, bl) set({ r, g, bl }) b.Refresh() end)
+    end)
+    b:SetScript("OnShow", b.Refresh)
+    Tip(b, "Click: pick a colour. Right click: back to the default. A gold border means your own colour.")
+    return b
+end
+
+----------------------------------------------------------------------
+-- What an alert is, in words
+----------------------------------------------------------------------
+local function NameOf(p)
+    if p.kind == "reminder" then return p.label end
+    return U.SpellName(p.nameId) or p.key
+end
+
+local KIND_TEXT = {
+    proc = "Proc: shows while the buff is up.",
+    stacks = "Stacks: a dot per stack, the time left, and what each stack does.",
+    spellcd = "Cooldown: a warning before it is ready, a burst when it is.",
+    reminder = "Reminder: out of combat, when the buff is missing.",
+    shield = "Shield: drains as it absorbs, with the amount and the time left.",
+}
+
+local DISPLAY = {
+    proc = {
+        { "labels", "Label under it" }, { "timers", "Time left" },
+        { "timerNumbers", "Numbers on the timer", "Off: only the ring sweeping round the icon." },
+        { "wings", "Side wings", nil, function(p) return not p.small end },
+        { "estimate", "Estimated timer in combat", "When the real time left can't be read, count down the usual duration from when it was seen. It can't see refreshes." },
+    },
+    stacks = {
+        { "labels", "Label" }, { "timers", "Time left" },
+        { "bigCountdown", "Big red countdown", "The last seconds as a big red number. For the game-drawn target stacks a change needs a /reload." },
+        { "gameDraw", "Game draws target stacks", "Scorch and Winter's Chill on your target are hidden from addons in combat. On: the game draws their real dots and time with our art. Off: counted from your casts. Needs a /reload.",
+            function(p) return p.unit == "target" end },
+    },
+    spellcd = {
+        { "labels", "READY label" }, { "timers", "Seconds left" },
+        { "showOnCd", "Show while on cooldown", "Off: hidden while on cooldown, except its warning seconds." },
+        { "showReady", "Show while ready in combat" },
+        { "cdOutOfCombat", "Also out of combat" },
+    },
+    reminder = { { "labels", "Label" } },
+    shield = { { "timers", "Time left" } },
+}
+
+-- the display settings copied by "Copy to all"
+local COPY = { "labels", "timers", "timerNumbers", "wings", "estimate", "bigCountdown", "gameDraw", "cdOutOfCombat", "autoSpec", "scale" }
+
+local function Flag(p, name)
+    local v = ns.Cfg(p.key)[name]
+    if v == nil then v = p[name] end
+    if v == nil then v = ns.db[name] end
+    if v == nil and (name == "showOnCd" or name == "showReady") then v = true end
+    return v
+end
+
+----------------------------------------------------------------------
+-- One alert's page
+----------------------------------------------------------------------
+local function BuildPage(parent, p)
+    local key = p.key
+    local page = CreateFrame("Frame", nil, parent)
+    page:SetAllPoints()
+    page:Hide()
+    local widgets = {}
+    local function add(w) widgets[#widgets + 1] = w return w end
+    local function cfg() return ns.Cfg(key) end
+    local function apply() ns.ApplyOne(p) ns.Tick() end
+    local y = -8
+
+    local title = Text(page, "", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 12, y)
+    local sub = Text(page, KIND_TEXT[p.kind] or "", "GameFontDisableSmall")
+    sub:SetPoint("TOPLEFT", 12, y - 22)
+    page.Refresh = function()
+        title:SetText(NameOf(p) .. (ns.Specced(p) and "" or "  |cff888888(not in this spec)|r"))
+        for _, w in ipairs(widgets) do if w.Refresh then w:Refresh() end end
+    end
+    y = y - 46
+
+    local function Head(text)
+        y = y - 6
+        local h = Text(page, text, "GameFontNormal")
+        h:SetPoint("TOPLEFT", 12, y)
+        local line = page:CreateTexture(nil, "ARTWORK")
+        line:SetColorTexture(1, 0.82, 0, 0.25)
+        line:SetHeight(1)
+        line:SetPoint("LEFT", h, "RIGHT", 8, 0)
+        line:SetPoint("RIGHT", page, "RIGHT", -12, 0)
+        y = y - 20
+    end
+
+    -- Basics
+    local en = add(Check(page, "On", function() return cfg().enabled end, function(v)
+        cfg().enabled = v apply() if ns.RefreshOptions then ns.RefreshOptions() end
+    end))
+    en:SetPoint("TOPLEFT", 12, y)
+    if p.talent or p.needs then
+        local sp = add(Check(page, "Follow my talents", function() return ns.Opt(key, "autoSpec") end,
+            function(v) cfg().autoSpec = v ns.ApplyOne(p) page.Refresh() ns.Tick() end,
+            "On: shows only when you have its talent, so Fire and Frost each get their own alerts without ticking."))
+        sp:SetPoint("TOPLEFT", 90, y)
+    end
+    local test = Button(page, "Test", 70, function() ns.Test(8, key) end)
+    test:SetPoint("TOPRIGHT", -14, y)
+    y = y - 28
+
+    local sizeL = Text(page, "Size")
+    sizeL:SetPoint("TOPLEFT", 16, y - 4)
+    local size = add(Stepper(page, 46, function() return cfg().scale or 1 end, function(v) cfg().scale = v ns.ApplyOne(p) end,
+        0.4, 2.5, 0.1, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
+    size:SetPoint("TOPLEFT", 52, y)
+    local colL = Text(page, "Colour")
+    colL:SetPoint("TOPLEFT", 186, y - 4)
+    local sw = add(Swatch(page, function() return ns.ColorOf(p) end,
+        function(c) cfg().color = c apply() end, function() return cfg().color ~= nil end))
+    sw:SetPoint("TOPLEFT", 236, y)
+    if p.kind ~= "stacks" and p.kind ~= "shield" then
+        local sl = Text(page, p.kind == "spellcd" and "Ready sound" or "Sound")
+        sl:SetPoint("TOPLEFT", 280, y - 4)
+        local sb = add(SoundButton(page, 130, function() return cfg().sound end, function(v) cfg().sound = v end))
+        sb:SetPoint("TOPLEFT", p.kind == "spellcd" and 366 or 330, y)
+    end
+    y = y - 30
+
+    -- Display
+    Head("Display")
+    local col = 0
+    for _, d in ipairs(DISPLAY[p.kind] or {}) do
+        if not d[4] or d[4](p) then
+            local name = d[1]
+            local cb = add(Check(page, d[2], function() return Flag(p, name) end, function(v) cfg()[name] = v apply() end, d[3]))
+            cb:SetPoint("TOPLEFT", 12 + col * 260, y)
+            col = col + 1
+            if col == 2 then col = 0 y = y - 24 end
+        end
+    end
+    if col ~= 0 then y = y - 24 end
+
+    -- Per stack
+    if p.maxStacks then
+        Head("Each stack: sound when reached, screen glow, colour")
+        for n = 1, p.maxStacks do
+            local l = Text(page, n == p.maxStacks and ("Stack %d (full)"):format(n) or ("Stack %d"):format(n))
+            l:SetPoint("TOPLEFT", 16, y - 4)
+            local sb = add(SoundButton(page, 130, function() return ns.Fx(p, n).sound or "none" end,
+                function(v) ns.SetFx(key, n, "sound", v) end))
+            sb:SetPoint("TOPLEFT", 120, y)
+            local gl = add(Check(page, "Screen glow", function() return ns.Fx(p, n).glow end,
+                function(v) ns.SetFx(key, n, "glow", v) end, "The screen edges glow in this stack's colour while you are at it."))
+            gl:SetPoint("TOPLEFT", 262, y)
+            local cs = add(Swatch(page, function() return ns.ColorOf(p, n) end,
+                function(c) ns.SetFx(key, n, "color", c) apply() end,
+                function() local c = cfg() return c.fx and c.fx[n] and c.fx[n].color ~= nil end))
+            cs:SetPoint("TOPLEFT", 386, y)
+            local pv = Button(page, "Preview", 74, function() ns.PreviewStack(key, n) end)
+            pv:SetPoint("TOPLEFT", 420, y)
+            y = y - 26
+        end
+    end
+
+    -- Running out
+    if p.kind == "stacks" or p.kind == "shield" or (p.kind == "proc" and p.duration) then
+        Head(p.kind == "proc" and "Running out (when the real time left is known)" or "Running out")
+        local wl = Text(page, "Warn at")
+        wl:SetPoint("TOPLEFT", 16, y - 4)
+        local ws = add(Stepper(page, 46, function() return ns.WarnAt(p) end, function(v) cfg().warnAt = v ns.ApplyOne(p) end,
+            0, 20, 1, function(v) return (v or 0) <= 0 and "off" or ("%d sec"):format(v) end))
+        ws:SetPoint("TOPLEFT", 74, y)
+        local wsb = add(SoundButton(page, 130, function() return ns.WarnSound(p) end, function(v) cfg().warnSound = v end))
+        wsb:SetPoint("TOPLEFT", 200, y)
+        local wg = add(Check(page, "Screen glow", function() return cfg().warnGlow end, function(v) cfg().warnGlow = v end))
+        wg:SetPoint("TOPLEFT", 342, y)
+        y = y - 28
+    end
+
+    -- Cooldown
+    if p.kind == "spellcd" then
+        Head("Before it is ready")
+        local tl = Text(page, "Warn at")
+        tl:SetPoint("TOPLEFT", 16, y - 4)
+        local ts = add(Stepper(page, 46, function() return ns.Stacks.TickAt(p) end, function(v) cfg().tickAt = v end,
+            0, 30, 1, function(v) return (v or 0) <= 0 and "off" or ("%d sec"):format(v) end))
+        ts:SetPoint("TOPLEFT", 74, y)
+        local tsb = add(SoundButton(page, 130, function() return cfg().tickSound or p.tickSound or "tick" end, function(v) cfg().tickSound = v end))
+        tsb:SetPoint("TOPLEFT", 200, y)
+        y = y - 28
+    end
+
+    -- Missing
+    if p.kind == "shield" or (p.kind == "stacks" and p.unit == "target") then
+        Head("Missing")
+        local mc = add(Check(page, p.kind == "shield" and "In combat, show it empty when it is down and ready to cast"
+            or "In combat, show it when your target has none", function() return cfg().missing end,
+            function(v) cfg().missing = v ns.Tick() end))
+        mc:SetPoint("TOPLEFT", 12, y)
+        y = y - 26
+        local ml = Text(page, "Sound")
+        ml:SetPoint("TOPLEFT", 40, y - 4)
+        local msb = add(SoundButton(page, 130, function() return cfg().missingSound or "none" end, function(v) cfg().missingSound = v end))
+        msb:SetPoint("TOPLEFT", 90, y)
+        y = y - 28
+    end
+
+    -- Copy
+    y = y - 6
+    local copy = Button(page, "Copy display settings to all alerts", 250, function()
+        local c = cfg()
+        for _, q in ipairs(ns.PROCS) do
+            if q.key ~= key then
+                local o = ns.Cfg(q.key)
+                for _, name in ipairs(COPY) do if c[name] ~= nil then o[name] = c[name] end end
+            end
+        end
+        ns.ApplyAll()
+        U.Print("copied %s's display settings to every alert.", NameOf(p))
+    end)
+    copy:SetPoint("TOPLEFT", 12, y)
+    Tip(copy, "Copies label, time left, numbers, wings, estimate, countdown, game drawing, out of combat, Follow my talents and size. Not colours or sounds.")
+    page.bottom = -y + 30
+
+    page:SetScript("OnShow", page.Refresh)
+    return page
+end
+
+----------------------------------------------------------------------
+-- The General page
+----------------------------------------------------------------------
+local function BuildGeneral(parent)
+    local page = CreateFrame("Frame", nil, parent)
+    page:SetAllPoints()
+    page:Hide()
+    local db = ns.db
+    local widgets = {}
+    local y = -8
+    local title = Text(page, "General", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 12, y)
+    y = y - 34
+    local rows = {
+        { "Sounds", "sound", "Every sound of the addon on or off." },
+        { "Minimap button", "minimap" },
+    }
+    for _, g in ipairs(rows) do
+        local cb = Check(page, g[1], function() return db[g[2]] end, function(v)
+            db[g[2]] = v
+            if g[2] == "minimap" then ns.SetMinimap(v) end
+        end, g[3])
+        cb:SetPoint("TOPLEFT", 12, y)
+        widgets[#widgets + 1] = cb
+        y = y - 26
+    end
+    local sl = Text(page, "Size of all")
+    sl:SetPoint("TOPLEFT", 16, y - 4)
+    local st = Stepper(page, 46, function() return db.scale or 1 end, function(v) db.scale = v ns.ApplyAll() end,
+        0.4, 2.5, 0.1, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end)
+    st:SetPoint("TOPLEFT", 90, y)
+    widgets[#widgets + 1] = st
+    y = y - 36
+
+    local test = Button(page, "Test all", 100, function() ns.Test(8) end)
+    test:SetPoint("TOPLEFT", 12, y)
+    local move = Button(page, "Move", 100)
+    move:SetPoint("LEFT", test, "RIGHT", 8, 0)
+    move.Refresh = function() move:SetText(ns.unlocked and "Lock" or "Move") end
+    move:SetScript("OnClick", function() ns.SetUnlocked(not ns.unlocked) move.Refresh() end)
+    widgets[#widgets + 1] = move
+    local reset = Button(page, "Reset places", 110, function() SlashCmdList.OKSMAGEAURAS("reset") end)
+    reset:SetPoint("LEFT", move, "RIGHT", 8, 0)
+    local fa = Button(page, "ForeverAuras pack", 140, function() ns.Pack.Import() end)
+    fa:SetPoint("LEFT", reset, "RIGHT", 8, 0)
+    y = y - 40
+
+    local hint = Text(page, "Every alert has its own page on the left: colour, size, sound, what each stack does, running out, "
+        .. "cooldown warnings and missing alerts. Gold-grey names are not in your current spec, grey ones are off.\n\n"
+        .. "Tip: switch on the Cooldown Manager (Options > Gameplay Enhancements) and keep your procs in its Tracked Buffs: "
+        .. "that is how procs are seen in combat. /oma status shows what works.", "GameFontHighlightSmall")
+    hint:SetPoint("TOPLEFT", 14, y)
+    hint:SetWidth(W - LIST_W - 50)
+    page:SetScript("OnShow", function() for _, w in ipairs(widgets) do if w.Refresh then w:Refresh() end end end)
+    return page
+end
+
+----------------------------------------------------------------------
+-- The window
+----------------------------------------------------------------------
 local function Build()
     local ok, f = pcall(CreateFrame, "Frame", "OKSMageAurasOptions", UIParent, "BasicFrameTemplateWithInset")
     if not ok then
         f = CreateFrame("Frame", "OKSMageAurasOptions", UIParent, "BackdropTemplate")
-        f:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        f:SetBackdropColor(0, 0, 0, 0.9)
+        if f.SetBackdrop then
+            f:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+                edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+            f:SetBackdropColor(0, 0, 0, 0.9)
+        end
         local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
         close:SetPoint("TOPRIGHT", 2, 2)
     end
+    f:SetSize(W, H)
     f:SetFrameStrata("DIALOG")
     f:SetPoint("CENTER")
     f:SetMovable(true)
@@ -61,131 +448,87 @@ local function Build()
     title:SetPoint("TOP", 0, -6)
     title:SetText("|cff8a5cffOKS|r Mage Auras")
 
+    local area = CreateFrame("Frame", nil, f)
+    area:SetPoint("TOPLEFT", LIST_W + 14, -30)
+    area:SetPoint("BOTTOMRIGHT", -8, 8)
+    local sep = f:CreateTexture(nil, "ARTWORK")
+    sep:SetColorTexture(1, 1, 1, 0.12)
+    sep:SetWidth(1)
+    sep:SetPoint("TOPLEFT", LIST_W + 8, -30)
+    sep:SetPoint("BOTTOMLEFT", LIST_W + 8, 10)
+
+    local pages, buttons = {}, {}
+    local entries = { { key = "_general", name = "General" } }
+    for _, p in ipairs(ns.PROCS) do entries[#entries + 1] = { key = p.key, p = p } end
+    for _, d in ipairs(ns.Shields.DEFS) do entries[#entries + 1] = { key = d.key, p = d } end
+    f.pages = pages
+
+    local function Select(k)
+        f.selected = k
+        for ek, pg in pairs(pages) do pg:SetShown(ek == k) end
+        if not pages[k] then
+            local e
+            for _, x in ipairs(entries) do if x.key == k then e = x end end
+            if not e then return end
+            pages[k] = e.p and BuildPage(area, e.p) or BuildGeneral(area)
+            pages[k]:Show()
+        end
+        for _, b in ipairs(buttons) do b:Refresh() end
+    end
+    f.Select = Select
+
     local y = -32
-    local function Head(text)
-        local h = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        h:SetPoint("TOPLEFT", 16, y)
-        h:SetText(text)
-        y = y - 20
+    local lastGroup
+    for _, e in ipairs(entries) do
+        local group = e.p and (e.p.kind == "shield" and "Shields" or e.p.kind == "spellcd" and "Cooldowns"
+            or e.p.kind == "reminder" and "Reminders" or "Alerts") or nil
+        if group and group ~= lastGroup then
+            lastGroup = group
+            local h = Text(f, group, "GameFontNormalSmall")
+            h:SetPoint("TOPLEFT", 14, y - 4)
+            y = y - 16
+        end
+        local b = CreateFrame("Button", nil, f)
+        b:SetSize(LIST_W - 12, 20)
+        b:SetPoint("TOPLEFT", 10, y)
+        local hl = b:CreateTexture(nil, "BACKGROUND")
+        hl:SetAllPoints()
+        b.text = Text(b, "", "GameFontHighlightSmall")
+        b.text:SetPoint("LEFT", 6, 0)
+        b.Refresh = function()
+            local name = e.p and NameOf(e.p) or e.name
+            local on = not e.p or ns.Cfg(e.key).enabled
+            local spec = not e.p or ns.Specced(e.p)
+            local color = (not on) and "|cff777777" or (not spec) and "|cff9a8f6a" or "|cffffffff"
+            b.text:SetText(color .. name .. "|r" .. ((e.p and not on) and " |cff555555off|r" or ""))
+            if f.selected == e.key then hl:SetColorTexture(1, 0.82, 0, 0.22) else hl:SetColorTexture(1, 1, 1, 0.04) end
+        end
+        b:SetScript("OnClick", function() Select(e.key) end)
+        buttons[#buttons + 1] = b
+        y = y - 21
     end
-
-    -- General
-    Head("General")
-    local db = ns.db
-    local general = {
-        { "Sounds", "sound" }, { "Labels under alerts", "labels" }, { "Time left", "timers", "The real time left where the game shows it, else none (unless estimated is on)." },
-        { "Side wings", "wings" }, { "Estimated timer in combat", "estimate", "When the real time left can't be read, count down the proc's usual duration from when it was seen. It can't see refreshes." },
-        { "Cooldowns only in combat", "combatOnlyCooldowns" },
-        { "Numbers on timers", "timerNumbers", "Off: the time left is shown only as the ring sweeping round the icon." },
-        { "Screen glow at 3 Heating Up", "edgeGlow", "The screen edges burn while Pyroblast is at its fastest." },
-        { "Game draws target stacks", "gameDraw", "Scorch and Winter's Chill on your target are hidden from addons in combat. On: the game draws their real dots and time with our art. Off: Scorch is counted from your casts." },
-        { "Fire Blast cooldown out of combat", "cdOutOfCombat" },
-        { "Big red countdown", "bigCountdown", "Scorch, Winter's Chill and Arcane Blast: a big red number for their last seconds. Changing it for the game-drawn stacks needs a /reload." },
-        { "Follow my talents", "autoSpec", "On: an alert shows only when you have its talent (Heating Up, Improved Scorch, Winter's Chill, Arcane Blast, Missile Barrage...), so switching between Fire and Frost needs no ticking. Off: every ticked alert can show." },
-        { "Minimap button", "minimap" },
-    }
-    for i, g in ipairs(general) do
-        local col = (i - 1) % 2
-        local cb = Check(f, g[1], function() return db[g[2]] end, function(v) db[g[2]] = v if g[2] == "minimap" then ns.SetMinimap(v) end ns.ApplyAll() end, g[3])
-        cb:SetPoint("TOPLEFT", 16 + col * 210, y)
-        if col == 1 or i == #general then y = y - ROW end
-    end
-
-    -- Size
-    local sizeText = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    sizeText:SetPoint("TOPLEFT", 20, y - 4)
-    local function UpdateSize() sizeText:SetText(("Size: %d%%"):format(math.floor(db.scale * 100 + 0.5))) end
-    local minus = Button(f, "-", 26, function() db.scale = U.Clamp(db.scale - 0.1, 0.4, 2.5) UpdateSize() ns.ApplyAll() end)
-    minus:SetPoint("TOPLEFT", 120, y)
-    local plus = Button(f, "+", 26, function() db.scale = U.Clamp(db.scale + 0.1, 0.4, 2.5) UpdateSize() ns.ApplyAll() end)
-    plus:SetPoint("LEFT", minus, "RIGHT", 4, 0)
-    f:HookScript("OnShow", UpdateSize)
-    y = y - ROW - 8
-
-    -- Alerts
-    Head("Alerts")
-    for _, p in ipairs(ns.PROCS) do
-        local key = p.key
-        local name = U.SpellName(p.nameId) or key
-        if p.kind == "cooldown" then name = name .. " |cff999999(cooldown)|r" end
-        if p.kind == "stacks" then name = name .. " |cff999999(stacks)|r" end
-        if p.kind == "spellcd" then name = name .. " |cff999999(ready)|r" end
-        if p.kind == "reminder" then name = p.label .. " |cff999999(reminder)|r" end
-        local cb = Check(f, name, function() return ns.Cfg(key).enabled end, function(v)
-            ns.Cfg(key).enabled = v
-            ns.Tick()
-        end, (p.talent or p.needs) and "Follows your talents: it only shows when you have the talent for it." or nil)
-        cb:HookScript("OnShow", function(self)
-            self.text:SetText(name .. (ns.Specced(p) and "" or " |cff777777- not in this spec|r"))
-        end)
-        cb:SetPoint("TOPLEFT", 16, y)
-
-        local snd = Button(f, "", 120, nil)
-        snd:SetPoint("TOPLEFT", 310, y)
-        local function Label() snd:SetText(ns.SOUNDS[SoundIndex(ns.Cfg(key).sound)].name) end
-        snd:SetScript("OnClick", function()
-            local i = SoundIndex(ns.Cfg(key).sound) % #ns.SOUNDS + 1
-            ns.Cfg(key).sound = ns.SOUNDS[i].key
-            Label()
-            ns.PlaySound(ns.Cfg(key).sound, true)
-        end)
-        snd:SetScript("OnShow", Label)
-        Label()
-
-        local sm = Button(f, "-", 22, function()
-            local c = ns.Cfg(key) c.scale = U.Clamp((c.scale or 1) - 0.1, 0.4, 2.5) ns.ApplyOne(p)
-        end)
-        sm:SetPoint("LEFT", snd, "RIGHT", 6, 0)
-        local sp = Button(f, "+", 22, function()
-            local c = ns.Cfg(key) c.scale = U.Clamp((c.scale or 1) + 0.1, 0.4, 2.5) ns.ApplyOne(p)
-        end)
-        sp:SetPoint("LEFT", sm, "RIGHT", 2, 0)
-        local tb = Button(f, "Test", 56, function() ns.Test(8, key) end)
-        tb:SetPoint("LEFT", sp, "RIGHT", 8, 0)
-        y = y - ROW
-    end
-    Head("Shield arcs")
-    for i, d in ipairs(ns.Shields.DEFS) do
-        local key = d.key
-        local col = (i - 1) % 2
-        local cb = Check(f, U.SpellName(d.nameId) or key, function() return ns.Cfg(key).enabled end, function(v)
-            ns.Cfg(key).enabled = v
-            ns.Tick()
-        end)
-        cb:SetPoint("TOPLEFT", 16 + col * 250, y)
-        local tb = Button(f, "Test", 50, function() ns.Test(8, key) end)
-        tb:SetPoint("TOPLEFT", 186 + col * 250, y)
-        if col == 1 or i == #ns.Shields.DEFS then y = y - ROW end
-    end
-
-    y = y - 8
-    local test = Button(f, "Test", 90, function() ns.Test(8) end)
-    test:SetPoint("TOPLEFT", 16, y)
-    local move = Button(f, "Move", 90, nil)
-    move:SetPoint("LEFT", test, "RIGHT", 8, 0)
-    local function MoveLabel() move:SetText(ns.unlocked and "Lock" or "Move") end
-    move:SetScript("OnClick", function() ns.SetUnlocked(not ns.unlocked) MoveLabel() end)
-    move:SetScript("OnShow", MoveLabel)
-    MoveLabel()
-    local reset = Button(f, "Reset places", 110, function() SlashCmdList.OKSMAGEAURAS("reset") end)
-    reset:SetPoint("LEFT", move, "RIGHT", 8, 0)
-    local fa = Button(f, "ForeverAuras pack", 130, function() ns.Pack.Import() end)
-    fa:SetPoint("LEFT", reset, "RIGHT", 8, 0)
-    y = y - 30
-
-    local hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hint:SetPoint("TOPLEFT", 16, y)
-    hint:SetWidth(W - 32)
-    hint:SetJustifyH("LEFT")
-    hint:SetText("Tip: switch on the Cooldown Manager (Options > Gameplay Enhancements) and keep your procs in its Tracked Buffs: that is how procs are seen in combat. /oma status shows what works.")
-    y = y - 34
-
-    f:SetSize(W, -y + 8)
+    f.listBottom = -y
+    f:SetScript("OnShow", function()
+        for _, b in ipairs(buttons) do b:Refresh() end
+        if pages[f.selected] and pages[f.selected].Refresh then pages[f.selected]:Refresh() end
+    end)
+    f.RefreshList = function() for _, b in ipairs(buttons) do b:Refresh() end end
+    Select("_general")
     f:Hide()
     return f
 end
 
-function ns.ToggleOptions()
+function ns.ToggleOptions(key)
     frame = frame or Build()
+    ns.optionsFrame = frame
+    if key then
+        frame:Show()
+        frame.Select(key)
+        return
+    end
     frame:SetShown(not frame:IsShown())
+end
+
+function ns.RefreshOptions()
+    if frame and frame:IsShown() then frame.RefreshList() end
 end
