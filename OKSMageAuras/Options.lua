@@ -323,7 +323,7 @@ local function BuildPage(parent, p)
         local al = Text(page, "Animation speed")
         al:SetPoint("TOPLEFT", 16, y - 4)
         local as = add(Stepper(page, 46, function() return cfg().animSpeed or 1 end, function(v) cfg().animSpeed = v ns.ApplyOne(p) end,
-            0.1, 2, 0.1, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
+            0, 2, 0.1, function(v) if (v or 1) <= 0 then return "static" end return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
         as:SetPoint("TOPLEFT", 130, y)
         if p.kind ~= "spellcd" then
             local rl = Text(page, "Rings")
@@ -345,6 +345,13 @@ local function BuildPage(parent, p)
             Tip(sd, "Full: everything moves. Calm: the art stands still. Dots only: just the stack dots. Each stack can still pick its own below." ..
                 (p.unit == "target" and " In combat the game draws this one: only this whole-alert choice counts there, and a change needs a /reload." or ""))
         end
+        y = y - 28
+        local bl = Text(page, "Brightness")
+        bl:SetPoint("TOPLEFT", 16, y - 4)
+        local bs = add(Stepper(page, 46, function() return ns.Bright(p) end, function(v) cfg().bright = v apply() end,
+            0.1, 1, 0.1, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
+        bs:SetPoint("TOPLEFT", 130, y)
+        Tip(bs, "How bright the rings, glow and embers are (the icon, texts and dots stay clear). Fire starts at 60%.")
         y = y - 28
     end
 

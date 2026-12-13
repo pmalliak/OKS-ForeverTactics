@@ -160,15 +160,16 @@ end
 
 local function Tint(c, p, n)
     local col = Colors(p, n)
+    local k = ns.Bright(p)
     c.tintN = n
-    if c.glow then c.glow:SetVertexColor(col[1], col[2], col[3]) end
-    if c.ring then c.ring:SetVertexColor(col[1], col[2], col[3]) end
+    if c.glow then c.glow:SetVertexColor(col[1] * k, col[2] * k, col[3] * k) end
+    if c.ring then c.ring:SetVertexColor(col[1] * k, col[2] * k, col[3] * k) end
     if c.iconRing then c.iconRing:SetVertexColor(col[4], col[5], col[6]) end
     if c.slots then for _, s in ipairs(c.slots) do s:SetVertexColor(col[1], col[2], col[3], 0.7) end end
     if c.label then c.label:SetTextColor(col[4], col[5], col[6]) end
     if c.lit then c.lit:SetVertexColor(col[4], col[5], col[6]); c.litGlow:SetVertexColor(col[1], col[2], col[3]) end
     if c.maxGlow then
-        c.maxGlow:SetVertexColor(col[1], col[2], col[3]); c.maxRing:SetVertexColor(col[4], col[5], col[6])
+        c.maxGlow:SetVertexColor(col[1] * k, col[2] * k, col[3] * k); c.maxRing:SetVertexColor(col[4] * k, col[5] * k, col[6] * k)
         c.maxText:SetTextColor(col[4], col[5], col[6])
     end
     if c.icon then
@@ -322,7 +323,8 @@ local function Render(p, f, st, now)
     local warn = left and wa > 0 and left <= wa and left > 0 and ns.Opt(p.key, "bigCountdown")
     if warn then
         f.warn.warnText:SetText(("%d"):format(math.ceil(left)))
-        if not f.warn:IsShown() then f.warn:Show() PlayAll(f.warn.warnLoops) end
+        if not f.warn:IsShown() then f.warn:Show() end
+        if ns.Static(p) then StopAll(f.warn.warnLoops) else PlayAll(f.warn.warnLoops) end
     elseif f.warn:IsShown() then
         f.warn:Hide(); StopAll(f.warn.warnLoops)
     end
@@ -344,7 +346,8 @@ function St.Apply(p)
     end
     for i, l in ipairs(f.lits) do Tint(l, p, i) end
     Tint(f.max, p, p.maxStacks)
-    f.burst:SetVertexColor(Colors(p)[4], Colors(p)[5], Colors(p)[6])
+    local bk = ns.Bright(p)
+    f.burst:SetVertexColor(Colors(p)[4] * bk, Colors(p)[5] * bk, Colors(p)[6] * bk)
     f:SetScale(U.Clamp((ns.db.scale or 1) * (cfg.scale or 1), 0.3, 3))
     f:ClearAllPoints()
     f:SetPoint("CENTER", UIParent, "CENTER", cfg.x or 0, cfg.y or 0)
@@ -482,7 +485,7 @@ local function BuildGame(p)
             local ag = content:CreateAnimationGroup(); ag:SetLooping("BOUNCE")
             local s = ag:CreateAnimation("Alpha")
             s:SetFromAlpha(0.55); s:SetToAlpha(1); s:SetDuration(0.4)
-            ag:Play()
+            if not ns.Static(p) then ag:Play() end
         end)
     end
     return g
@@ -737,7 +740,7 @@ function St.Eval(p, now, inCombat)
         local fx = ns.Fx(p, n)
         if n > (c.stacks or 0) then
             if fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound) end
-            if n >= p.maxStacks and not gameDraws and fx.style ~= "dots" then f.burst.ag:Stop() f.burst.ag:Play() end
+            if n >= p.maxStacks and not gameDraws and fx.style ~= "dots" then if not ns.Static(p) then f.burst.ag:Stop() f.burst.ag:Play() end end
         end
         local left = st.exp and st.exp - now
         local wa = ns.WarnAt(p)
@@ -795,7 +798,7 @@ function St.ShowFake(p, solo)
     local fx = ns.Fx(p, n)
     if n > (z.n or 0) then
         if solo and fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound, true) end
-        if n >= p.maxStacks and fx.style ~= "dots" then f.burst.ag:Stop() f.burst.ag:Play() end
+        if n >= p.maxStacks and fx.style ~= "dots" then if not ns.Static(p) then f.burst.ag:Stop() f.burst.ag:Play() end end
     end
     z.n = n
     local warning = wa > 0 and exp - now <= wa
@@ -922,11 +925,12 @@ function St.ApplyCd(p)
     local f = St.GetCd(p)
     local cfg = ns.Cfg(p.key)
     local col = Colors(p)
-    f.glow:SetVertexColor(col[1], col[2], col[3])
-    f.ring:SetVertexColor(col[1], col[2], col[3])
-    f.inner:SetVertexColor(col[4], col[5], col[6])
+    local bk = ns.Bright(p)
+    f.glow:SetVertexColor(col[1] * bk, col[2] * bk, col[3] * bk)
+    f.ring:SetVertexColor(col[1] * bk, col[2] * bk, col[3] * bk)
+    f.inner:SetVertexColor(col[4] * bk, col[5] * bk, col[6] * bk)
     f.iconRing:SetVertexColor(col[4], col[5], col[6])
-    f.burst:SetVertexColor(col[4], col[5], col[6])
+    f.burst:SetVertexColor(col[4] * bk, col[5] * bk, col[6] * bk)
     f.label:SetTextColor(col[4], col[5], col[6])
     local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.1, 2)
     if f.speedK ~= k then
@@ -985,7 +989,7 @@ local function ShowCd(f, ready)
         f.icon:SetDesaturated(false)
         f.icon:SetVertexColor(1, 1, 1)
         f:SetAlpha(1)
-        PlayAll(f.readyLoops)
+        if ns.Static(f.proc) then StopAll(f.readyLoops) else PlayAll(f.readyLoops) end
         f.glow:Show(); f.inner:Show()
     else
         f.icon:SetDesaturated(true)
@@ -1046,7 +1050,7 @@ function St.EvalCd(p, now, inCombat)
         if soon and not s.ticked then
             s.ticked = true
             ns.PlaySound(ns.Cfg(p.key).tickSound or p.tickSound or "tick")
-            f.soon:Play()
+            if not ns.Static(p) then f.soon:Play() end
         end
         f.label:SetText("")
         local visible = Flag(p, "showOnCd", true) or soon
@@ -1061,7 +1065,7 @@ function St.EvalCd(p, now, inCombat)
             s.ticked, s.durKey, s.cdKey = false, nil, nil
             f.cd:Clear()
             ns.PlaySound(ns.Cfg(p.key).sound)
-            f.burst.ag:Stop(); f.burst.ag:Play()
+            if not ns.Static(p) then f.burst.ag:Stop(); f.burst.ag:Play() end
         end
         local flashing = s.flashUntil and now < s.flashUntil
         if (inCombat and Flag(p, "showReady", true)) or flashing then
@@ -1093,14 +1097,14 @@ function St.ShowFakeCd(p, solo)
         f.label:SetText("")
         if readyAt - now <= tickAt and not z.ticked then
             z.ticked = true
-            f.soon:Play()
+            if not ns.Static(p) then f.soon:Play() end
             if solo then ns.PlaySound(ns.Cfg(p.key).tickSound or p.tickSound or "tick", true) end
         end
     else
         if not z.ready then
             z.ready = true
             f.cd:Clear(); f.soon:Stop(); f.time:SetText("")
-            f.burst.ag:Stop(); f.burst.ag:Play()
+            if not ns.Static(p) then f.burst.ag:Stop(); f.burst.ag:Play() end
             if solo then ns.PlaySound(ns.Cfg(p.key).sound, true) end
         end
         ShowCd(f, true)

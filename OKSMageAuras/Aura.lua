@@ -299,13 +299,14 @@ end
 -- Colour, icon, size and place, from the settings
 local function Tint(f, p, n)
     local c = ns.ColorOf(p, n)
+    local k = ns.Bright(p)
     f.tintN = n
-    f.glow:SetVertexColor(c[1], c[2], c[3])
-    f.outer:SetVertexColor(c[1], c[2], c[3])
-    f.inner:SetVertexColor(c[4], c[5], c[6])
+    f.glow:SetVertexColor(c[1] * k, c[2] * k, c[3] * k)
+    f.outer:SetVertexColor(c[1] * k, c[2] * k, c[3] * k)
+    f.inner:SetVertexColor(c[4] * k, c[5] * k, c[6] * k)
     f.iconRing:SetVertexColor(c[4], c[5], c[6])
-    if f.wingL then f.wingL:SetVertexColor(c[1], c[2], c[3]); f.wingR:SetVertexColor(c[1], c[2], c[3]) end
-    for _, pt in ipairs(f.parts) do pt:SetVertexColor(c[4], c[5], c[6]) end
+    if f.wingL then f.wingL:SetVertexColor(c[1] * k, c[2] * k, c[3] * k); f.wingR:SetVertexColor(c[1] * k, c[2] * k, c[3] * k) end
+    for _, pt in ipairs(f.parts) do pt:SetVertexColor(c[4] * k, c[5] * k, c[6] * k) end
     f.label:SetTextColor(c[4], c[5], c[6])
     if f.pips then
         for _, d in ipairs(f.pips) do d.bg:SetVertexColor(c[1], c[2], c[3], 0.8) d.lit:SetVertexColor(c[4], c[5], c[6]) end
@@ -565,7 +566,8 @@ end
 function A.Edge(p, on, n)
     local o = owners[p.key]
     if on then
-        local c = ns.ColorOf(p, n)
+        local c0, k = ns.ColorOf(p, n), ns.Bright(p)
+        local c = { c0[1] * k, c0[2] * k, c0[3] * k }
         if not o then
             order = order + 1
             owners[p.key] = { at = order, c = c }

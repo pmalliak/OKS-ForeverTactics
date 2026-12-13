@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.10
+- Animation speed can go to 0 ("static"): rings, glow, embers, flashes and blinks stand still.
+- Brightness per alert (10% to 100%) for the rings, glow, embers and screen glow; the icon, texts and dots stay clear. Fire alerts start at 60%.
+
 ## 0.4.9
 - Game-drawn Scorch and Winter's Chill also follow the whole-alert Rings (including None) and Calm (after a /reload).
 - Rings None also hides the full-stack ring and the warning ring.

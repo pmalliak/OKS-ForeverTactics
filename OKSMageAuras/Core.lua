@@ -92,6 +92,13 @@ function ns.ColorOf(p, n)
     return A.COLORS[cfg.tint or p.tint or p.school] or A.COLORS.arcane
 end
 
+-- Animation speed 0 = static; brightness of the moving art (fire starts dimmer)
+function ns.Static(p) return ns.Cfg(p.key).animSpeed == 0 end
+function ns.Bright(p)
+    if p.kind == "shield" then return 1 end
+    return ns.Cfg(p.key).bright or (p.school == "fire" and 0.6) or 1
+end
+
 -- What happens at stack n: sound, screen glow, colour. Saved picks win over the
 -- built-in ones (Heating Up 3: fire roar and the screen burning; full stacks: their sound)
 function ns.Fx(p, n)
@@ -112,6 +119,7 @@ function ns.Fx(p, n)
     out.noIcon = own.noIcon        -- the spell icon is hidden at this stack
     -- (stack 0 = the alert's own settings, which every stack starts from)
     out.style = own.style or cfg.style   -- "full" | "calm" | "dots": how much moves at this stack
+    if ns.Static(p) and out.style ~= "dots" then out.style = "calm" end
     out.look = own.look or cfg.look      -- "arcane" | "fire" | "frost" | "gold" | "none": the rings
     return out
 end
