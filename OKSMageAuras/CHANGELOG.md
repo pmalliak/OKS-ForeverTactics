@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.3
+- Options: "not in this spec" now sits after the alert's name instead of under the sound button; the window is wider.
+
 ## 0.3.2
 - Follow my talents (on by default): every alert shows only when you have its talent, so Fire (raids) and Frost (dungeons) switch by themselves. /oma marks alerts that are "not in this spec". Talent changes are picked up at once.
 

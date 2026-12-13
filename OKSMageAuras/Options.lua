@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local U, A = ns.U, ns.Aura
 
-local W, ROW = 520, 26
+local W, ROW = 590, 26
 local frame
 
 local function Check(parent, label, get, set, tip)
@@ -115,13 +115,13 @@ local function Build()
             ns.Cfg(key).enabled = v
             ns.Tick()
         end, (p.talent or p.needs) and "Follows your talents: it only shows when you have the talent for it." or nil)
-        local spec = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-        spec:SetPoint("TOPLEFT", 200, y - 6)
-        f:HookScript("OnShow", function() spec:SetText(ns.Specced(p) and "" or "not in this spec") end)
+        cb:HookScript("OnShow", function(self)
+            self.text:SetText(name .. (ns.Specced(p) and "" or " |cff777777- not in this spec|r"))
+        end)
         cb:SetPoint("TOPLEFT", 16, y)
 
         local snd = Button(f, "", 120, nil)
-        snd:SetPoint("TOPLEFT", 250, y)
+        snd:SetPoint("TOPLEFT", 310, y)
         local function Label() snd:SetText(ns.SOUNDS[SoundIndex(ns.Cfg(key).sound)].name) end
         snd:SetScript("OnClick", function()
             local i = SoundIndex(ns.Cfg(key).sound) % #ns.SOUNDS + 1
