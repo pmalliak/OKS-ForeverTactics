@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.13
+- Moving alerts: a faint grid with the centre lines shows while Move is on, and alerts snap to the screen centre, to the other alerts' lines and to the grid. Green guide lines show while you drag. Hold Shift to place freely. Both can be switched off in General.
+- Arcane Blast casts are counted only from the spell you cast (not its debuff ID).
+
 ## 0.4.12
 - Arcane Blast: Forever's Arcane Blast spell (400574 and its four higher ranks) is now recognised, so it no longer says "not in this spec", and its mana cost and casts are read from the right spell.
 - Game-drawn red countdown sits above the icon and time.

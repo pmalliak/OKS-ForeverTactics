@@ -32,7 +32,7 @@ local S = {
     POLYMORPH        = { 118, 12824, 12825, 12826 },
     ICE_LANCE        = { 400640, 1312002 },
     FROSTFIRE_BOLT   = { 401502 },
-    ARCANE_BLAST     = { 400573, 400574, 1239696, 1239697, 1239699, 1239700 },   -- 400574 + ranks = the spell you cast (Forever), 400573 = its debuff
+    ARCANE_BLAST     = { 400574, 1239696, 1239697, 1239699, 1239700 },   -- the spell you cast (Forever); its debuff is 400573
     PRESENCE_OF_MIND = { 12043 },
     ARCANE_POWER     = { 12042 },
     COUNTERSPELL     = { 2139 },
@@ -135,7 +135,7 @@ ns.PROCS = {
     {
         key = "arcaneBlast", school = "arcane", kind = "stacks", unit = "player",
         nameId = 400573, iconIds = S.ARCANE_BLAST, spells = S.ARCANE_BLAST,
-        buffs = { 400573 }, talent = { 400574, 1239696, 1239697, 1239699, 1239700, 400573 },
+        buffs = { 400573 }, talent = S.ARCANE_BLAST,
         -- Forever: a debuff on you, +100% Arcane Blast mana cost per stack, up to 4,
         -- 18 sec from the first cast (later casts don't move the end). Always hidden from
         -- addons, so it is read from Arcane Blast's mana cost and your own casts.

@@ -48,6 +48,8 @@ end
 local DEFAULTS = {
     scale = 1, sound = true, channel = "Master", labels = true, timers = true,
     wings = true, estimate = false, timerNumbers = false, combatOnlyCooldowns = true, debug = false,
+    snap = true, grid = true,
+    snap = true, grid = true,
     edgeGlow = true, gameDraw = true, cdOutOfCombat = false, minimap = true, bigCountdown = true, autoSpec = true,
 }
 
@@ -73,13 +75,110 @@ function ns.Cfg(key)
     return c
 end
 
-function ns.SavePosition(key, f)
+----------------------------------------------------------------------
+-- Moving: a grid while unlocked, and snapping to the screen centre and to the other
+-- alerts' lines (green guide lines show while dragging)
+----------------------------------------------------------------------
+local SNAP, GRID = 10, 50
+local guide
+
+local function Line(parent, vertical, r, g, b, a, thick)
+    local t = parent:CreateTexture(nil, "ARTWORK")
+    t:SetColorTexture(r, g, b, a)
+    if vertical then t:SetWidth(thick) t:SetPoint("TOP") t:SetPoint("BOTTOM")
+    else t:SetHeight(thick) t:SetPoint("LEFT") t:SetPoint("RIGHT") end
+    return t
+end
+
+local function Guides()
+    if guide then return guide end
+    guide = CreateFrame("Frame", nil, UIParent)
+    guide:SetAllPoints(UIParent)
+    guide:SetFrameStrata("BACKGROUND")
+    guide:Hide()
+    guide.grid = CreateFrame("Frame", nil, guide)
+    guide.grid:SetAllPoints()
+    local w, h = (UIParent:GetWidth() or 1920) / 2, (UIParent:GetHeight() or 1080) / 2
+    for i = 0, math.floor(w / GRID) do
+        for _, sgn in ipairs(i == 0 and { 1 } or { -1, 1 }) do
+            local t = Line(guide.grid, true, 1, 1, 1, i == 0 and 0.35 or 0.07, i == 0 and 2 or 1)
+            t:ClearAllPoints(); t:SetPoint("TOP", guide, "TOP", sgn * i * GRID, 0); t:SetPoint("BOTTOM", guide, "BOTTOM", sgn * i * GRID, 0)
+            if i == 0 then t:SetColorTexture(1, 0.82, 0, 0.4) end
+        end
+    end
+    for i = 0, math.floor(h / GRID) do
+        for _, sgn in ipairs(i == 0 and { 1 } or { -1, 1 }) do
+            local t = Line(guide.grid, false, 1, 1, 1, i == 0 and 0.35 or 0.07, i == 0 and 2 or 1)
+            t:ClearAllPoints(); t:SetPoint("LEFT", guide, "LEFT", 0, sgn * i * GRID); t:SetPoint("RIGHT", guide, "RIGHT", 0, sgn * i * GRID)
+            if i == 0 then t:SetColorTexture(1, 0.82, 0, 0.4) end
+        end
+    end
+    guide.v = Line(guide, true, 0.25, 1, 0.45, 0.9, 2)
+    guide.h = Line(guide, false, 0.25, 1, 0.45, 0.9, 2)
+    guide.v:Hide(); guide.h:Hide()
+    return guide
+end
+
+-- Shown with Move; the grid itself can be switched off in General
+function ns.ShowGuides(on)
+    if not on and not guide then return end
+    local g = Guides()
+    g:SetShown(on and true or false)
+    g.grid:SetShown(ns.db.grid ~= false)
+    g.v:Hide(); g.h:Hide()
+end
+
+local function FramePos(f)
     local cx, cy = f:GetCenter()
     local ux, uy = UIParent:GetCenter()
     local s = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    return math.floor(cx * s - ux + 0.5), math.floor(cy * s - uy + 0.5)
+end
+
+-- The nearest line within reach: the centre, the other alerts' centres, the grid
+local function SnapAxis(key, axis, v)
+    local best
+    local function try(c) if math.abs(v - c) <= SNAP and (not best or math.abs(v - c) < math.abs(v - best)) then best = c end end
+    try(0)
+    for k in pairs(ns.PROC_BY) do
+        if k ~= key and ns.db.procs[k] and ns.db.procs[k].enabled then try(ns.Cfg(k)[axis] or 0) end
+    end
+    local onAlert = best
+    if not best and ns.db.grid ~= false then try(math.floor(v / GRID + 0.5) * GRID) end
+    return best, onAlert
+end
+
+function ns.Snap(key, x, y)
+    if ns.db.snap == false or (IsShiftKeyDown and IsShiftKeyDown()) then return x, y end
+    local sx, sy = SnapAxis(key, "x", x), SnapAxis(key, "y", y)
+    return sx or x, sy or y, sx, sy
+end
+
+function ns.DragStart(f)
+    if not ns.unlocked then return end
+    f:StartMoving()
+    local key = f.proc and f.proc.key
+    local g = Guides()
+    g:SetScript("OnUpdate", function()
+        local x, y = FramePos(f)
+        local _, _, sx, sy = ns.Snap(key, x, y)
+        g.v:SetShown(sx ~= nil); g.h:SetShown(sy ~= nil)
+        if sx then g.v:ClearAllPoints(); g.v:SetPoint("TOP", g, "TOP", sx, 0); g.v:SetPoint("BOTTOM", g, "BOTTOM", sx, 0) end
+        if sy then g.h:ClearAllPoints(); g.h:SetPoint("LEFT", g, "LEFT", 0, sy); g.h:SetPoint("RIGHT", g, "RIGHT", 0, sy) end
+    end)
+end
+
+function ns.DragStop(f, key)
+    f:StopMovingOrSizing()
+    if guide then guide:SetScript("OnUpdate", nil) guide.v:Hide() guide.h:Hide() end
+    ns.SavePosition(key, f)
+end
+
+function ns.SavePosition(key, f)
+    local x, y = FramePos(f)
+    x, y = ns.Snap(key, x, y)
     local c = ns.Cfg(key)
-    c.x = math.floor(cx * s - ux + 0.5)
-    c.y = math.floor(cy * s - uy + 0.5)
+    c.x, c.y = x, y
     ns.ApplyOne(ns.PROC_BY[key])
 end
 
@@ -535,6 +634,7 @@ end)
 function ns.SetUnlocked(on, key)
     ns.unlocked = on
     ns.moveOnly = on and key or nil
+    ns.ShowGuides(on)
     A.SetUnlocked(on)
     St.SetUnlocked(on)
     ns.Shields.ApplyAll()

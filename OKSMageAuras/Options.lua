@@ -503,11 +503,14 @@ local function BuildGeneral(parent)
     local rows = {
         { "Sounds", "sound", "Every sound of the addon on or off." },
         { "Minimap button", "minimap" },
+        { "Snap when moving", "snap", "Alerts snap to the screen centre, the other alerts' lines and the grid (green lines show while you drag). Hold Shift to place freely." },
+        { "Grid when moving", "grid", "A faint grid with the centre lines while Move is on." },
     }
     for _, g in ipairs(rows) do
         local cb = Check(page, g[1], function() return db[g[2]] end, function(v)
             db[g[2]] = v
             if g[2] == "minimap" then ns.SetMinimap(v) end
+            if g[2] == "grid" and ns.unlocked then ns.ShowGuides(true) end
         end, g[3])
         cb:SetPoint("TOPLEFT", 12, y)
         widgets[#widgets + 1] = cb
