@@ -155,10 +155,12 @@ end
 -- Numbers on an icon: centred on the icon itself, with room both sides. Digits sit low
 -- in their line (room for letters below the line) and leave a gap on the right, so
 -- they move 1 px up and right to look centred.
-function U.CenterText(fs, anchor, dy)
-    if not fs then return end
+function U.CenterText(fs, anchor, dy, p)
+    if not fs or not anchor then return end
+    local ox, oy = 0, 0
+    if p and ns.Cfg then local c = ns.Cfg(p.key) ox, oy = c.numX or 0, c.numY or 0 end
     fs:ClearAllPoints()
-    fs:SetPoint("CENTER", anchor, "CENTER", 1, 1 + (dy or 0))
+    fs:SetPoint("CENTER", anchor, "CENTER", 1 + ox, 1 + (dy or 0) + oy)
     if fs.SetJustifyH then fs:SetJustifyH("CENTER") end
     if fs.SetJustifyV then fs:SetJustifyV("MIDDLE") end
     if fs.SetWordWrap then fs:SetWordWrap(false) end

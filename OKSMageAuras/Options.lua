@@ -6,7 +6,7 @@
 local ADDON, ns = ...
 local U, A = ns.U, ns.Aura
 
-local W, H = 760, 660
+local W, H = 760, 680
 local LIST_W = 186
 local frame
 
@@ -319,6 +319,23 @@ local function BuildPage(parent, p)
     end)
     rp:SetPoint("TOPLEFT", 300, y)
     y = y - 28
+    if p.kind ~= "shield" then
+        -- nudge the numbers on the icon (some fonts draw digits a little off the middle)
+        local function NumStep(field)
+            return add(Stepper(page, 30, function() return cfg()[field] or 0 end,
+                function(v) cfg()[field] = (v ~= 0) and v or nil ns.ApplyOne(p) end,
+                -10, 10, 1, function(v) return tostring(math.floor((v or 0) + 0.5)) end))
+        end
+        local nl = Text(page, "Numbers  X")
+        nl:SetPoint("TOPLEFT", 16, y - 4)
+        NumStep("numX"):SetPoint("TOPLEFT", 90, y)
+        local nyl = Text(page, "Y")
+        nyl:SetPoint("TOPLEFT", 186, y - 4)
+        NumStep("numY"):SetPoint("TOPLEFT", 200, y)
+        local nh = Text(page, p.kind == "stacks" and p.unit == "target" and "(on the target: /reload)" or "")
+        nh:SetPoint("TOPLEFT", 296, y - 4)
+        y = y - 28
+    end
     if p.kind == "proc" or p.kind == "stacks" or p.kind == "spellcd" then
         local al = Text(page, "Animation speed")
         al:SetPoint("TOPLEFT", 16, y - 4)

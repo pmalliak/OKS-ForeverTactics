@@ -2,7 +2,8 @@
 
 ## 0.4.18
 - Small alerts (under 90% size) no longer turn into a bright blob: the glow and the inner ring dim, and the side wings go below 75%.
-- Countdown numbers (the time, the red countdown and the game's own numbers) are centred on the icon.
+- Countdown numbers (the time, the red countdown and the game's own numbers) are centred on the icon, 1 px up and right for how digits sit in the font.
+- New per alert: Numbers X / Y nudge the numbers on the icon (-10 to 10), for fonts that draw digits off the middle. Scorch and Winter's Chill on the target need a /reload.
 
 ## 0.4.17
 - Dots-only alerts snap by their row of dots, not by the hidden icon.
