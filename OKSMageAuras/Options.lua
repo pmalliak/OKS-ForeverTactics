@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local U, A = ns.U, ns.Aura
 
-local W, ROW = 460, 26
+local W, ROW = 520, 26
 local frame
 
 local function Check(parent, label, get, set, tip)
@@ -136,6 +136,8 @@ local function Build()
             local c = ns.Cfg(key) c.scale = U.Clamp((c.scale or 1) + 0.1, 0.4, 2.5) ns.ApplyOne(p)
         end)
         sp:SetPoint("LEFT", sm, "RIGHT", 2, 0)
+        local tb = Button(f, "Test", 56, function() ns.Test(8, key) end)
+        tb:SetPoint("LEFT", sp, "RIGHT", 8, 0)
         y = y - ROW
     end
     Head("Shield arcs")
@@ -146,7 +148,9 @@ local function Build()
             ns.Cfg(key).enabled = v
             ns.Tick()
         end)
-        cb:SetPoint("TOPLEFT", 16 + col * 210, y)
+        cb:SetPoint("TOPLEFT", 16 + col * 250, y)
+        local tb = Button(f, "Test", 50, function() ns.Test(8, key) end)
+        tb:SetPoint("TOPLEFT", 186 + col * 250, y)
         if col == 1 or i == #ns.Shields.DEFS then y = y - ROW end
     end
 

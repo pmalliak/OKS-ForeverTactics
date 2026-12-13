@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1
+- A Test button next to every alert and shield in /oma (and /oma test <name>, e.g. /oma test scorch): shows only that one, with its stacks building up and its own sounds (fire roar, full stacks, running out, Fire Blast tick and ready).
+
 ## 0.3.0
 - Scorch stacks (Fire Vulnerability) and Winter's Chill stacks on your target: a dot per stack, time left, a big glow and sound at 5, a red countdown and sound before they run out. In combat the game draws the real values with our art.
 - Arcane Blast stacks (4, 18 sec), read from its mana cost and your casts, with the same full-stack and running-out effects.

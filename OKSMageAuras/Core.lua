@@ -250,13 +250,23 @@ end
 
 -- Test / placing mode: every enabled alert with made-up values
 local function ShowFake(p)
-    if p.kind == "stacks" then St.ShowFake(p) return end
-    if p.kind == "spellcd" then St.ShowFakeCd(p) return end
+    local solo = ns.testOnly == p.key
+    if p.kind == "stacks" then St.ShowFake(p, solo) return end
+    if p.kind == "spellcd" then St.ShowFakeCd(p, solo) return end
     local stacks = p.maxStacks
-    if p.edgeAtMax then A.Edge(p, ns.db.edgeGlow) end
+    if stacks and ns.testStart and not ns.unlocked then
+        -- stacks build up one by one, like in a fight
+        stacks = math.min(p.maxStacks, 1 + math.floor((GetTime() - ns.testStart) / 1.2))
+        local m = M(p)
+        if solo and stacks >= p.maxStacks and (m.fakeStacks or 0) < p.maxStacks then
+            ns.PlaySound(ns.Cfg(p.key).maxSound or p.maxSound or ns.Cfg(p.key).sound, true)
+        end
+        m.fakeStacks = stacks
+    end
+    if p.edgeAtMax then A.Edge(p, ns.db.edgeGlow and stacks == p.maxStacks) end
     A.Show(p, {
         stacks = stacks, label = (p.maxLabel and stacks == p.maxStacks) and p.maxLabel or p.label or "Ready",
-        empowered = p.maxLabel ~= nil,
+        empowered = p.maxLabel ~= nil and stacks == p.maxStacks,
         timer = p.kind == "proc" and { start = GetTime(), dur = 10 } or nil,
     })
 end
@@ -268,11 +278,14 @@ local function Tick()
     ns.Shields.Tick(now, U.InCombat())
     if ns.unlocked or (ns.testUntil and now < ns.testUntil) then
         for _, p in ipairs(ns.PROCS) do
-            if ns.Cfg(p.key).enabled then ShowFake(p) else ns.HideOne(p, true) end
+            local show
+            if ns.testOnly and not ns.unlocked then show = ns.testOnly == p.key else show = ns.Cfg(p.key).enabled end
+            if show then ShowFake(p) else ns.HideOne(p, true) if p.edgeAtMax then A.Edge(p, false) end end
         end
         return
     elseif ns.testUntil then
-        ns.testUntil = nil
+        ns.testUntil, ns.testOnly, ns.testStart = nil, nil, nil
+        for _, p in ipairs(ns.PROCS) do M(p).fakeStacks = nil end
         for _, p in ipairs(ns.PROCS) do ns.HideOne(p) M(p).active = false end
         A.EdgeOff()
     end
@@ -384,11 +397,34 @@ function ns.SetUnlocked(on)
     Tick()
 end
 
-function ns.Test(seconds)
+-- Test: every enabled alert, or only one (key) with its sounds
+function ns.Test(seconds, key)
     ns.testUntil = GetTime() + (seconds or 8)
-    for _, p in ipairs(ns.PROCS) do ns.HideOne(p, true) M(p).active = false end
+    ns.testOnly, ns.testStart = key, GetTime()
+    for _, p in ipairs(ns.PROCS) do ns.HideOne(p, true) M(p).active = false M(p).fakeStacks = nil end
+    St.ResetFake()
+    ns.Shields.HideAll()
     Tick()
-    ns.PlaySound("arcane", true)
+    local p = key and ns.PROC_BY[key]
+    if not p then
+        ns.PlaySound("arcane", true)
+    elseif p.kind ~= "stacks" and p.kind ~= "spellcd" and not p.maxStacks then
+        ns.PlaySound(ns.Cfg(key).sound, true)
+    end
+end
+
+-- "/oma test scorch": an alert by key or by the start of its name
+local function FindProc(word)
+    for _, p in ipairs(ns.PROCS) do if p.key:lower() == word then return p.key end end
+    for _, d in ipairs(ns.Shields.DEFS) do if d.key:lower() == word then return d.key end end
+    local function try(list)
+        for _, p in ipairs(list) do
+            local n = (U.SpellName(p.nameId) or ""):lower()
+            if n ~= "" and n:sub(1, #word) == word then return p.key end
+            if p.key:lower():sub(1, #word) == word then return p.key end
+        end
+    end
+    return try(ns.PROCS) or try(ns.Shields.DEFS)
 end
 
 local function yn(v) if v == nil then return "|cff999999?|r" end return v and "|cff40ff40yes|r" or "|cffff6060no|r" end
@@ -432,6 +468,9 @@ SlashCmdList.OKSMAGEAURAS = function(msg)
     if not ns.isMage then U.Print("this addon is for Mages.") return end
     if msg == "test" then
         ns.Test(8)
+    elseif msg:match("^test ") then
+        local key = FindProc(msg:sub(6))
+        if key then ns.Test(8, key) else U.Print("no alert called '%s'.", msg:sub(6)) end
     elseif msg == "unlock" or msg == "move" then
         ns.SetUnlocked(true)
         U.Print("drag the alerts to place them, then |cffffd100/oma lock|r.")
@@ -455,6 +494,6 @@ SlashCmdList.OKSMAGEAURAS = function(msg)
     elseif msg == "" or msg == "options" or msg == "config" then
         ns.ToggleOptions()
     else
-        U.Print("/oma (options), /oma test, /oma unlock, /oma lock, /oma reset, /oma status, /oma fa (ForeverAuras pack)")
+        U.Print("/oma (options), /oma test, /oma test <alert> (e.g. /oma test scorch), /oma unlock, /oma lock, /oma reset, /oma status, /oma fa (ForeverAuras pack)")
     end
 end

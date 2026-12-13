@@ -682,10 +682,34 @@ function St.Eval(p, now, inCombat)
     c.src = st and st.src or nil
 end
 
-function St.ShowFake(p)
+-- Test mode: the dots fill one by one, then the last seconds count down. Alone
+-- (solo) it also plays the full-stack and running-out sounds.
+local fake = {}
+function St.ResetFake() wipe(fake) end
+
+function St.ShowFake(p, solo)
     local f = St.Get(p)
     local now = GetTime()
-    Render(p, f, { stacks = p.maxStacks, exp = now + (p.warn or 3) - 0.5, dur = p.duration, label = p.label }, now)
+    if ns.unlocked or not ns.testStart then
+        Render(p, f, { stacks = p.maxStacks, exp = now + (p.warn or 3), dur = p.duration, label = p.label }, now)
+        return
+    end
+    local t = now - ns.testStart
+    local step = 0.7
+    local n = min(p.maxStacks, 1 + floor(t / step))
+    local fillEnd = ns.testStart + step * p.maxStacks
+    local exp = fillEnd + (p.warn or 3) + 0.5
+    local z = fake[p.key] or {}
+    fake[p.key] = z
+    if solo then
+        if n >= p.maxStacks and not z.full then z.full = true ns.PlaySound(ns.Cfg(p.key).sound, true) f.burst.ag:Play() end
+        if p.warn and exp - now <= p.warn and not z.warned then z.warned = true ns.PlaySound(ns.Cfg(p.key).warnSound or p.warnSound, true) end
+    end
+    if now > exp then
+        HideFrame(f)
+        return
+    end
+    Render(p, f, { stacks = n, exp = exp, dur = exp - ns.testStart, label = p.label }, now)
 end
 
 function St.Hide(p, instant)
@@ -928,10 +952,38 @@ function St.EvalCd(p, now, inCombat)
     end
 end
 
-function St.ShowFakeCd(p)
+-- Test mode: 3 sec of cooldown, the tick at 1 sec, then the ready burst
+function St.ShowFakeCd(p, solo)
     local f = St.GetCd(p)
-    ShowCd(f, true)
-    f.label:SetText("READY")
+    local now = GetTime()
+    if ns.unlocked or not ns.testStart then
+        ShowCd(f, true)
+        f.label:SetText("READY")
+        return
+    end
+    local z = fake[p.key] or {}
+    fake[p.key] = z
+    local readyAt = ns.testStart + 3
+    if now < readyAt then
+        if not z.cd then z.cd = true f.cd:SetCooldown(ns.testStart, 3) end
+        ShowCd(f, false)
+        f.time:SetText(ns.db.timers and ("%d"):format(math.ceil(readyAt - now)) or "")
+        f.label:SetText("")
+        if readyAt - now <= (p.tickAt or 1) and not z.ticked then
+            z.ticked = true
+            f.soon:Play()
+            if solo then ns.PlaySound(ns.Cfg(p.key).tickSound or p.tickSound, true) end
+        end
+    else
+        if not z.ready then
+            z.ready = true
+            f.cd:Clear(); f.soon:Stop(); f.time:SetText("")
+            f.burst.ag:Stop(); f.burst.ag:Play()
+            if solo then ns.PlaySound(ns.Cfg(p.key).sound, true) end
+        end
+        ShowCd(f, true)
+        f.label:SetText("READY")
+    end
 end
 
 function St.HideCd(p)

@@ -219,7 +219,9 @@ function Sh.Tick(now, inCombat)
         local s = state[d.key] or {}
         state[d.key] = s
         if ns.unlocked or (ns.testUntil and now < ns.testUntil) then
-            if cfg.enabled then
+            local show = cfg.enabled
+            if ns.testOnly and not ns.unlocked then show = ns.testOnly == d.key end
+            if show then
                 Show(d, f)
                 f.bar:SetMinMaxValues(0, 1000); SetVal(f.bar, 650)
                 f.amount:SetText("650"); f.time:SetText("42s")
