@@ -22,17 +22,42 @@ ns.SOUNDS = {
     { key = "procalert", name = "Proc alert (game)", kit = 23287 },
     { key = "readycheck", name = "Ready check (game)", kit = 8960 },
     { key = "raid",   name = "Raid warning",   kit = 8959 },
-    -- spoken by the game's text to speech (Windows voices): our own words only
+    -- short and distinct
+    { key = "blip",   name = "Blip",           file = SOUND_DIR .. "blip.ogg", group = "Short" },
+    { key = "coin",   name = "Coin",           file = SOUND_DIR .. "coin.ogg", group = "Short" },
+    { key = "laser",  name = "Laser zap",      file = SOUND_DIR .. "laser.ogg", group = "Short" },
+    { key = "rise",   name = "Rising sweep",   file = SOUND_DIR .. "rise.ogg", group = "Short" },
+    { key = "drum",   name = "Drum",           file = SOUND_DIR .. "drum.ogg", group = "Short" },
+    { key = "snap",   name = "Snap",           file = SOUND_DIR .. "snap.ogg", group = "Short" },
+    { key = "double", name = "Beep beep",      file = SOUND_DIR .. "double.ogg", group = "Short" },
+    { key = "triad",  name = "Quick chord",    file = SOUND_DIR .. "triad.ogg", group = "Short" },
+    { key = "gong",   name = "Gong",           file = SOUND_DIR .. "gong.ogg", group = "Short" },
+    { key = "pluck",  name = "Pluck",          file = SOUND_DIR .. "pluck.ogg", group = "Short" },
+    { key = "whip",   name = "Whip",           file = SOUND_DIR .. "whip.ogg", group = "Short" },
+    { key = "alarm",  name = "Alarm",          file = SOUND_DIR .. "alarm.ogg", group = "Short" },
+    -- spoken names: our own recordings (Media/Sounds/voice); "Say the spell" picks the alert's
     { key = "say",    name = "Say the spell", say = true },
-    { key = "say_ab", name = "Say: Arcane Blast", say = "Arcane Blast" },
-    { key = "say_am", name = "Say: Arcane Missiles", say = "Arcane Missiles" },
-    { key = "say_cc", name = "Say: Clearcasting", say = "Clearcasting" },
-    { key = "say_sc", name = "Say: Scorch", say = "Scorch" },
-    { key = "say_fb", name = "Say: Fire Blast", say = "Fire Blast" },
-    { key = "say_py", name = "Say: Pyroblast", say = "Pyroblast" },
-    { key = "say_il", name = "Say: Ice Lance", say = "Ice Lance" },
-    { key = "say_rd", name = "Say: Ready", say = "Ready" },
-    { key = "say_ex", name = "Say: Fading", say = "Fading" },
+    { key = "say_ab", name = "Say: Arcane Blast", file = SOUND_DIR .. "voice\\v_ab.ogg", group = "Spoken names" },
+    { key = "say_am", name = "Say: Arcane Missiles", file = SOUND_DIR .. "voice\\v_am.ogg", group = "Spoken names" },
+    { key = "say_cc", name = "Say: Clearcasting", file = SOUND_DIR .. "voice\\v_cc.ogg", group = "Spoken names" },
+    { key = "say_sc", name = "Say: Scorch", file = SOUND_DIR .. "voice\\v_sc.ogg", group = "Spoken names" },
+    { key = "say_fb", name = "Say: Fire Blast", file = SOUND_DIR .. "voice\\v_fb.ogg", group = "Spoken names" },
+    { key = "say_py", name = "Say: Pyroblast", file = SOUND_DIR .. "voice\\v_py.ogg", group = "Spoken names" },
+    { key = "say_il", name = "Say: Ice Lance", file = SOUND_DIR .. "voice\\v_il.ogg", group = "Spoken names" },
+    { key = "say_rd", name = "Say: Ready", file = SOUND_DIR .. "voice\\v_rd.ogg", group = "Spoken names" },
+    { key = "say_ex", name = "Say: Fading", file = SOUND_DIR .. "voice\\v_ex.ogg", group = "Spoken names" },
+    { key = "say_cb", name = "Say: Combustion", file = SOUND_DIR .. "voice\\v_cb.ogg", group = "Spoken names" },
+    { key = "say_ap", name = "Say: Arcane Power", file = SOUND_DIR .. "voice\\v_ap.ogg", group = "Spoken names" },
+    { key = "say_pm", name = "Say: Presence of Mind", file = SOUND_DIR .. "voice\\v_pm.ogg", group = "Spoken names" },
+    { key = "say_cs", name = "Say: Counterspell", file = SOUND_DIR .. "voice\\v_cs.ogg", group = "Spoken names" },
+    { key = "say_wc", name = "Say: Winter's Chill", file = SOUND_DIR .. "voice\\v_wc.ogg", group = "Spoken names" },
+    { key = "say_ib", name = "Say: Ice Barrier", file = SOUND_DIR .. "voice\\v_ib.ogg", group = "Spoken names" },
+    { key = "say_fw", name = "Say: Fire Ward", file = SOUND_DIR .. "voice\\v_fw.ogg", group = "Spoken names" },
+    { key = "say_fr", name = "Say: Frost Ward", file = SOUND_DIR .. "voice\\v_fr.ogg", group = "Spoken names" },
+    { key = "say_ms", name = "Say: Mana Shield", file = SOUND_DIR .. "voice\\v_ms.ogg", group = "Spoken names" },
+    { key = "say_mi", name = "Say: Missing", file = SOUND_DIR .. "voice\\v_mi.ogg", group = "Spoken names" },
+    { key = "say_fs", name = "Say: Five stacks", file = SOUND_DIR .. "voice\\v_fs.ogg", group = "Spoken names" },
+    { key = "say_hu", name = "Say: Heating up", file = SOUND_DIR .. "voice\\v_hu.ogg", group = "Spoken names" },
     { key = "none",   name = "None" },
 }
 local SOUND_BY = {}
@@ -45,6 +70,12 @@ local SAY = { heatingUp = "Pyroblast", missileBarrage = "Arcane Missiles", finge
     wintersChill = "Winter's Chill", arcaneBlast = "Arcane Blast", fireBlast = "Fire Blast",
     cdPresenceOfMind = "Presence of Mind", cdArcanePower = "Arcane Power", cdCombustion = "Combustion",
     cdCounterspell = "Counterspell" }
+-- "Say the spell": the alert's own recorded name
+local SAY_FILE = { heatingUp = "py", missileBarrage = "am", fingersOfFrost = "il", clearcasting = "cc",
+    presenceOfMind = "pm", scorch = "sc", wintersChill = "wc", arcaneBlast = "ab", fireBlast = "fb",
+    cdPresenceOfMind = "pm", cdArcanePower = "ap", cdCombustion = "cb", cdCounterspell = "cs",
+    shIceBarrier = "ib", shFireWard = "fw", shFrostWard = "fr", shManaShield = "ms" }
+function ns.SayFile(p) local k = p and SAY_FILE[p.key] return k and SOUND_BY["say_" .. k] or nil end
 function ns.SayText(p)
     if not p then return nil end
     local c = ns.Cfg(p.key)
@@ -125,9 +156,14 @@ function ns.PlaySound(key, force, p)
         U.Print("Sounds are off (General): you hear this test, but real alerts stay silent.")
     end
     if s.say then
-        local text = s.say == true and ns.SayText(p) or s.say
-        if type(text) == "string" and ns.Speak(text, force) then return end
-        s = SOUND_BY.chime   -- no voice or no speech: a bell instead
+        -- our recording of the alert's name; else the game's speech; else a bell
+        local rec = ns.SayFile(p)
+        if rec then s = rec
+        else
+            local text = ns.SayText(p)
+            if type(text) == "string" and ns.Speak(text, force) then return end
+            s = SOUND_BY.chime
+        end
     end
     local now = GetTime()
     if not force and now - (lastSound[s.key] or -10) < 0.4 then return end

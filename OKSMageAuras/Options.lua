@@ -78,8 +78,15 @@ local function Dropdown(parent, w, items, get, set, onPick)
     b:SetScript("OnClick", function(self)
         if MenuUtil and MenuUtil.CreateContextMenu then
             MenuUtil.CreateContextMenu(self, function(_, root)
+                -- items with a group (it[3]) go into a submenu of that name
+                local subs = {}
                 for _, it in ipairs(items()) do
-                    root:CreateRadio(it[2], function() return get() == it[1] end, function() pick(it[1]) end)
+                    local into = root
+                    if it[3] then
+                        if not subs[it[3]] then subs[it[3]] = root:CreateButton(it[3]) end
+                        into = subs[it[3]]
+                    end
+                    into:CreateRadio(it[2], function() return get() == it[1] end, function() pick(it[1]) end)
                 end
             end)
         else
@@ -96,7 +103,7 @@ end
 
 local function SoundItems()
     local out = {}
-    for _, s in ipairs(ns.SOUNDS) do out[#out + 1] = { s.key, s.name } end
+    for _, s in ipairs(ns.SOUNDS) do out[#out + 1] = { s.key, s.name, s.group } end
     return out
 end
 

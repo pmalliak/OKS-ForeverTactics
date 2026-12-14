@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.33
+- 12 new short, distinct sounds (Short submenu): Blip, Coin, Laser zap, Rising sweep, Drum, Snap, Beep beep, Quick chord, Gong, Pluck, Whip, Alarm.
+- Spoken names are now our own recordings (Spoken names submenu, 21 names), so they work without the game's speech. Say the spell plays the alert's own name. Needs a full WoW restart (new files).
+
 ## 0.4.32
 - No "s" after the seconds anywhere: shield times, and the Scorch / Winter's Chill time the game draws (whole seconds, rounded up; /reload). Shields keep a full screen glow by default.
 
