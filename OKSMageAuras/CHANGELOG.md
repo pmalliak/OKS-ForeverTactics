@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.37
+- Scorch / Winter's Chill on the target: the big red countdown no longer shows "12s". The white time and the red countdown now hide and show by their number format (no colour fade), so the game can't fall back to its own "s" style. If the game refuses the red one, the white time stays to the end. /oma scorch shows what the game accepted. Needs /reload.
+
 ## 0.4.36
 - Combustion active: stacks read on the "on hold" path too, and hidden stack counts handled safely. /oma active prints every reading (aura, Cooldown Manager, on hold, cooldown) each time one changes.
 

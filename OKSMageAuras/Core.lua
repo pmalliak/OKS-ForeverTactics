@@ -929,7 +929,11 @@ SlashCmdList.OKSMAGEAURAS = function(msg)
     if not ns.db then return end
     msg = (msg or ""):lower():match("^%s*(.-)%s*$")
     if not ns.isMage then U.Print("this addon is for Mages.") return end
-    if msg == "active" then
+    if msg == "scorch" or msg == "gametext" then
+        local log = ns.gameTextLog or {}
+        if #log == 0 then U.Print("nothing set up yet (the target stacks are drawn by the game after a /reload, out of combat)") end
+        for i = math.max(1, #log - 15), #log do U.Print(log[i]) end
+    elseif msg == "active" then
         ns.debugActive = not ns.debugActive
         U.Print("active-look readings in chat: %s", ns.debugActive and "on: a line each time a reading changes (Combustion, Arcane Power, Presence of Mind)" or "off")
         if ns.debugActive then

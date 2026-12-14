@@ -415,6 +415,32 @@ local function SecondsFmt()
     return secFmt or nil
 end
 
+-- Formatters that show or hide the number by time left (no colour curve needed):
+-- "red" shows whole seconds at w or less, "white" shows them above w. Cached.
+local fmtCache = {}
+local function RuleFmt(kind, w)
+    local key = kind .. ":" .. tostring(w)
+    if fmtCache[key] ~= nil then return fmtCache[key] or nil end
+    fmtCache[key] = false
+    local R = Enum and Enum.NumericRuleFormatRounding
+    if not (C_StringUtil and C_StringUtil.CreateNumericRuleFormatter and R) then return nil end
+    local ok, f = pcall(C_StringUtil.CreateNumericRuleFormatter)
+    if not (ok and f) then return nil end
+    local num = { threshold = 0, format = "%d", step = 1, rounding = R.Up }
+    local bps = kind == "red" and { num, { threshold = w + 0.05, format = "" } }
+        or { { threshold = 0, format = "" }, { threshold = w + 0.05, format = "%d", step = 1, rounding = R.Up } }
+    if pcall(f.SetBreakpoints, f, bps) then fmtCache[key] = f end
+    return fmtCache[key] or nil
+end
+
+-- what the game refused, for /oma scorch
+ns.gameTextLog = ns.gameTextLog or {}
+local function TryText(p, what, btn, fs, opts)
+    local ok, err = pcall(btn.SetDurationText, btn, fs, opts)
+    ns.gameTextLog[#ns.gameTextLog + 1] = ("%s %s: %s"):format(p.key, what, ok and "ok" or tostring(err))
+    return ok
+end
+
 -- noColor / noFormat: the fallbacks when the game refuses one part
 local function DurationOptions(curve, noColor, noFormat)
     local o = {}
@@ -476,13 +502,20 @@ local function BuildGame(p)
             PlayAll(content.loops)
         end
         pcall(btn.SetDurationCooldown, btn, content.cd)
-        -- near the end the big red countdown takes over the same spot, so this one fades out
-        local big = ns.WarnAt(p) > 0 and ns.Opt(p.key, "bigCountdown")
-        local curve = Curve(ns.WarnAt(p), big and { 1, 1, 1, 0 } or { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 1 })
-        if not pcall(btn.SetDurationText, btn, content.time, DurationOptions(curve))
-            and not pcall(btn.SetDurationText, btn, content.time, DurationOptions(nil, true)) then
-            pcall(btn.SetDurationText, btn, content.time)
+        -- near the end the big red countdown takes over the same spot: this one hides
+        -- itself by its formatter (no colour curve, so it can never fall back to "15s")
+        local w = ns.WarnAt(p)
+        local big = w > 0 and ns.Opt(p.key, "bigCountdown")
+        local white = big and RuleFmt("white", w) or SecondsFmt()
+        g.baseBtn, g.baseTime = btn, content.time
+        local done = white and TryText(p, "time", btn, content.time, { textFormatter = white })
+        if done and not big and w > 0 then
+            -- no big countdown: the time itself turns red near the end, if the game takes it
+            local curve = Curve(w, { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 1 })
+            if curve then TryText(p, "time+red", btn, content.time, DurationOptions(curve)) end
         end
+        if not done then done = TryText(p, "time plain fmt", btn, content.time, DurationOptions(nil, true)) end
+        if not done then TryText(p, "time bare", btn, content.time) end
         content.label:SetText(p.label)
     end)
     -- one lit dot per stack
@@ -500,7 +533,7 @@ local function BuildGame(p)
     end) end
     -- running out: a big red countdown that is invisible until the last `warn` sec
     if ns.WarnAt(p) > 0 and ns.Opt(p.key, "bigCountdown") then
-        AddSlot(p, g, "warn", first, p.maxStacks, function(content, btn)
+        local wb = AddSlot(p, g, "warn", first, p.maxStacks, function(content, btn)
             -- above the base slot's icon, swipe and time (another slot's frame)
             local holder = CreateFrame("Frame", nil, content)
             holder:SetAllPoints()
@@ -508,10 +541,11 @@ local function BuildGame(p)
             content.warnText = holder:CreateFontString(nil, "OVERLAY")
             U.NumFont(content.warnText, 22, p)
             U.CenterText(content.warnText, content.icon or content, not content.icon and 10 or 0, p, true)
-            local curve = Curve(ns.WarnAt(p), { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 0 })
-            if not (curve and (pcall(btn.SetDurationText, btn, content.warnText, DurationOptions(curve))
-                or pcall(btn.SetDurationText, btn, content.warnText, DurationOptions(curve, false, true)))) then
+            content.warnText:SetTextColor(RED[1], RED[2], RED[3])
+            local red = RuleFmt("red", ns.WarnAt(p))
+            if not (red and TryText(p, "red countdown", btn, content.warnText, { textFormatter = red })) then
                 content.warnText:Hide()
+                g.noRed = true
             end
             -- a blink, not a size pulse, so the numbers stay crisp
             local ag = content:CreateAnimationGroup(); ag:SetLooping("BOUNCE")
@@ -519,6 +553,10 @@ local function BuildGame(p)
             s:SetFromAlpha(0.55); s:SetToAlpha(1); s:SetDuration(0.4)
             if not ns.Static(p) then ag:Play() end
         end)
+        -- no red countdown after all: the white time must show to the end
+        if (not wb or g.noRed) and g.baseBtn then
+            TryText(p, "time (no red)", g.baseBtn, g.baseTime, { textFormatter = SecondsFmt() })
+        end
     end
     return g
 end
