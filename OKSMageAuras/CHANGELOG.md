@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.34
+- While active (Combustion): no more flicker. When the buff reading drops out for a moment in a fight, the active look holds (1 sec on a "gone" reading, longer when nothing can tell) instead of switching off and on.
+
 ## 0.4.33
 - 12 new short, distinct sounds (Short submenu): Blip, Coin, Laser zap, Rising sweep, Drum, Snap, Beep beep, Quick chord, Gong, Pluck, Whip, Alarm.
 - Spoken names are now our own recordings (Spoken names submenu, 21 names), so they work without the game's speech. Say the spell plays the alert's own name. Needs a full WoW restart (new files).

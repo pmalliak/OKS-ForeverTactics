@@ -1080,7 +1080,8 @@ local function ActiveNow(p, s, now, inCombat)
     if p.activeFor and s.castAt and now < s.castAt + p.activeFor then
         return true, s.castAt + p.activeFor - now
     end
-    return false
+    if m == false or on == false then return false end
+    return nil   -- nothing could tell (e.g. the Cooldown Manager icon between rescans)
 end
 
 -- back from the active look to the normal cooldown look
@@ -1146,10 +1147,23 @@ function St.EvalCd(p, now, inCombat)
     -- while active: its own look wins over the cooldown
     local act, aLeft, aStacks = ActiveNow(p, s, now, inCombat)
     if act then
+        s.lastOn, s.lastLeft, s.lastStacks = now, aLeft and (now + aLeft) or nil, aStacks
+    elseif s.active and s.lastOn then
+        -- readings drop out for a moment in fights: hold the active look instead of
+        -- flickering. "Not there": 1 sec. Unknown: until a reading says otherwise
+        -- (at most its fixed length, or 25 sec for Combustion).
+        local hold = act == false and 1 or (p.activeFor or 25)
+        if now - s.lastOn < hold then
+            act, aLeft, aStacks = true, s.lastLeft and (s.lastLeft - now) or nil, s.lastStacks
+            if aLeft and aLeft <= 0 then act = false end
+        end
+    end
+    if act then
         ShowActive(f, p, s, aLeft, aStacks, not s.active)
         s.active = true
         return
     elseif s.active then
+        s.lastOn = nil
         EndActive(f, p, s)
         ns.PlaySound(ns.Cfg(p.key).activeEndSound or "none", nil, p)
     end
