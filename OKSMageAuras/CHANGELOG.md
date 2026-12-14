@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.35
+- Combustion active: also read from the spell being "on hold" (its cooldown only starts when the buff ends), and it ends the moment the cooldown starts. Unknown readings in a fight hold the active look instead of a gone one. /oma active prints the readings in chat.
+
 ## 0.4.34
 - While active (Combustion): no more flicker. When the buff reading drops out for a moment in a fight, the active look holds (1 sec on a "gone" reading, longer when nothing can tell) instead of switching off and on.
 

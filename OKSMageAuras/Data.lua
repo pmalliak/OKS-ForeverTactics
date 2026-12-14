@@ -178,7 +178,7 @@ ns.PROCS = {
     {
         key = "cdCombustion", school = "fire", kind = "spellcd", small = true,
         -- while active (the buff is up): its own look; ids from raid logs
-        activeBuffs = { 28682 }, activeStacks = true, activeSound = "none",
+        activeBuffs = { 28682 }, activeStacks = true, cdHold = true, activeSound = "none",
         nameId = 11129, iconIds = S.COMBUSTION, spell = S.COMBUSTION,
         baseCd = 180, showOnCd = false, tickAt = 5, tickSound = "tick",
         sound = "ready", defaultOff = true,

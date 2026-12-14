@@ -929,7 +929,18 @@ SlashCmdList.OKSMAGEAURAS = function(msg)
     if not ns.db then return end
     msg = (msg or ""):lower():match("^%s*(.-)%s*$")
     if not ns.isMage then U.Print("this addon is for Mages.") return end
-    if msg == "say" or msg == "voice" or msg:match("^say ") then
+    if msg == "active" then
+        ns.debugActive = not ns.debugActive
+        U.Print("active-look readings in chat: %s", ns.debugActive and "on (Combustion: aura, Cooldown Manager, on hold)" or "off")
+        if ns.debugActive then
+            local id = 11129
+            local info = C_Spell and C_Spell.GetSpellCooldown and U.Tbl(U.Call(C_Spell.GetSpellCooldown, id))
+            local function v(x) if U.IsSecret(x) then return "secret" end return tostring(x) end
+            if info then U.Print("Combustion now: isEnabled %s, isActive %s, duration %s", v(info.isEnabled), v(info.isActive), v(info.duration)) end
+            local on = ns.Detect.Aura(ns.PROC_BY.cdCombustion.act)
+            U.Print("aura: %s, Cooldown Manager: %s", v(on), v((ns.Detect.Manager(ns.PROC_BY.cdCombustion.act, GetTime()))))
+        end
+    elseif msg == "say" or msg == "voice" or msg:match("^say ") then
         local text = msg:match("^say%s+(.+)") or "Arcane Blast"
         local vs = ns.Voices()
         U.Print("voices: %d, picked: %s, speech: %s, Sounds switch: %s, speed %s, volume %s", #vs, tostring(ns.db.voice or "game default"),

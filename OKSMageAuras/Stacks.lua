@@ -1068,6 +1068,19 @@ local function ActiveNow(p, s, now, inCombat)
     elseif on == false and not inCombat then
         return false   -- in combat a hidden buff may read as "not there"
     end
+    -- Combustion: its cooldown only starts when the buff ends, so while it is up the
+    -- spell is "on hold" (isEnabled false). Readable in combat when not secret.
+    if p.cdHold then
+        local id = U.Resolve(p.spell)
+        local info = id and C_Spell and C_Spell.GetSpellCooldown and U.Tbl(U.Call(C_Spell.GetSpellCooldown, id))
+        local en = info and U.Bool(info.isEnabled)
+        if en == false then
+            return true, nil, p.activeStacks and (D.ManagerCount(p.act)) or nil
+        elseif en == true then
+            local dur = U.Num(info.duration)
+            if U.Bool(info.isActive) and dur and dur > 1.5 then return false, nil, nil, true end   -- ended for sure
+        end
+    end
     -- unreadable (in combat): the Cooldown Manager icon, if it tracks the buff
     local m = D.Manager(p.act, now)
     if m == true then
@@ -1080,7 +1093,7 @@ local function ActiveNow(p, s, now, inCombat)
     if p.activeFor and s.castAt and now < s.castAt + p.activeFor then
         return true, s.castAt + p.activeFor - now
     end
-    if m == false or on == false then return false end
+    if m == false then return false end
     return nil   -- nothing could tell (e.g. the Cooldown Manager icon between rescans)
 end
 
@@ -1145,7 +1158,12 @@ function St.EvalCd(p, now, inCombat)
         return
     end
     -- while active: its own look wins over the cooldown
-    local act, aLeft, aStacks = ActiveNow(p, s, now, inCombat)
+    local act, aLeft, aStacks, sure = ActiveNow(p, s, now, inCombat)
+    if ns.debugActive and p.act then
+        local key = tostring(act) .. tostring(sure)
+        if s.dbg ~= key then s.dbg = key U.Print("%s active: %s%s", p.key, tostring(act), sure and " (cooldown started)" or "") end
+    end
+    if sure then s.lastOn = nil end
     if act then
         s.lastOn, s.lastLeft, s.lastStacks = now, aLeft and (now + aLeft) or nil, aStacks
     elseif s.active and s.lastOn then
