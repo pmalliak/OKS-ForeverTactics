@@ -1075,7 +1075,10 @@ local function ActiveNow(p, s, now, inCombat)
         local info = id and C_Spell and C_Spell.GetSpellCooldown and U.Tbl(U.Call(C_Spell.GetSpellCooldown, id))
         local en = info and U.Bool(info.isEnabled)
         if en == false then
-            return true, nil, p.activeStacks and (D.ManagerCount(p.act)) or nil
+            D.Manager(p.act, now)   -- finds the icon, so its stack text can be read
+            local n
+            if p.activeStacks then n = D.ManagerCount(p.act) end
+            return true, nil, n
         elseif en == true then
             local dur = U.Num(info.duration)
             if U.Bool(info.isActive) and dur and dur > 1.5 then return false, nil, nil, true end   -- ended for sure
@@ -1085,7 +1088,9 @@ local function ActiveNow(p, s, now, inCombat)
     local m = D.Manager(p.act, now)
     if m == true then
         local left = p.activeFor and s.castAt and s.castAt + p.activeFor - now
-        return true, (left and left > 0) and left or nil, p.activeStacks and D.ManagerCount(p.act) or nil
+        local n
+        if p.activeStacks then n = D.ManagerCount(p.act) end
+        return true, (left and left > 0) and left or nil, n
     elseif m == false and not (p.activeFor and s.castAt and now < s.castAt + p.activeFor) then
         return false
     end
@@ -1130,7 +1135,7 @@ local function ShowActive(f, p, s, left, stacks, fresh)
     f.glow:SetShown(not bare); f.ring:SetShown(not bare); f.inner:SetShown(not bare)
     if bare or ns.Static(p) or cfg.activeStyle == "calm" then StopAll(f.readyLoops) else PlayAll(f.readyLoops) end
     -- Combustion: its stacks; Arcane Power: the time left
-    if stacks ~= nil then
+    if U.Has(stacks) then
         f.time:SetTextColor(1, 1, 1)
         pcall(f.time.SetText, f.time, stacks)
     elseif left and ns.Opt(p.key, "timers") then
@@ -1160,8 +1165,16 @@ function St.EvalCd(p, now, inCombat)
     -- while active: its own look wins over the cooldown
     local act, aLeft, aStacks, sure = ActiveNow(p, s, now, inCombat)
     if ns.debugActive and p.act then
-        local key = tostring(act) .. tostring(sure)
-        if s.dbg ~= key then s.dbg = key U.Print("%s active: %s%s", p.key, tostring(act), sure and " (cooldown started)" or "") end
+        local function v(x) if U.IsSecret(x) then return "secret" end return tostring(x) end
+        local id = U.Resolve(p.spell)
+        local info = id and C_Spell and C_Spell.GetSpellCooldown and U.Tbl(U.Call(C_Spell.GetSpellCooldown, id))
+        local au = ns.Detect.Aura(p.act)
+        local mg = ns.Detect.Manager(p.act, now)
+        local dur = info and U.Num(info.duration)
+        local line = ("%s: active %s%s | aura %s | manager %s | isEnabled %s | isActive %s | cd %s"):format(p.key, tostring(act),
+            sure and " (cooldown started)" or "", v(au), v(mg), v(info and info.isEnabled), v(info and info.isActive),
+            dur and ("%.0f"):format(dur) or v(info and info.duration))
+        if s.dbg ~= line then s.dbg = line U.Print(line) end
     end
     if sure then s.lastOn = nil end
     if act then

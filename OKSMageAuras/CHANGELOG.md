@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.36
+- Combustion active: stacks read on the "on hold" path too, and hidden stack counts handled safely. /oma active prints every reading (aura, Cooldown Manager, on hold, cooldown) each time one changes.
+
 ## 0.4.35
 - Combustion active: also read from the spell being "on hold" (its cooldown only starts when the buff ends), and it ends the moment the cooldown starts. Unknown readings in a fight hold the active look instead of a gone one. /oma active prints the readings in chat.
 

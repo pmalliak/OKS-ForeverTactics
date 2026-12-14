@@ -931,7 +931,7 @@ SlashCmdList.OKSMAGEAURAS = function(msg)
     if not ns.isMage then U.Print("this addon is for Mages.") return end
     if msg == "active" then
         ns.debugActive = not ns.debugActive
-        U.Print("active-look readings in chat: %s", ns.debugActive and "on (Combustion: aura, Cooldown Manager, on hold)" or "off")
+        U.Print("active-look readings in chat: %s", ns.debugActive and "on: a line each time a reading changes (Combustion, Arcane Power, Presence of Mind)" or "off")
         if ns.debugActive then
             local id = 11129
             local info = C_Spell and C_Spell.GetSpellCooldown and U.Tbl(U.Call(C_Spell.GetSpellCooldown, id))
