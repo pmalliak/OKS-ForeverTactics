@@ -343,6 +343,7 @@ end
 -- Animation speed 0 = static; brightness of the moving art (fire starts dimmer)
 function ns.Static(p) return ns.Cfg(p.key).animSpeed == 0 end
 function ns.EdgeBright(p)
+    if p.kind == "shield" then return ns.Cfg(p.key).edgeBright or 1 end
     return ns.Cfg(p.key).edgeBright or (p.school == "fire" and 0.6) or 1
 end
 function ns.Bright(p)

@@ -319,11 +319,11 @@ function Sh.Tick(now, inCombat)
                 local wa = ns.WarnAt(d)
                 local tl = ns.testStart and math.max(0, 8 - (now - ns.testStart)) or 42
                 if wa > 0 and tl <= wa and not ns.unlocked then
-                    f.time:SetText(("|cffff3030%ds|r"):format(math.ceil(tl)))
+                    f.time:SetText(("|cffff3030%d|r"):format(math.ceil(tl)))
                     if not s.fakeWarned and ns.testOnly == d.key then s.fakeWarned = true ns.PlaySound(ns.WarnSound(d), true, d) end
                     ns.Aura.Edge(d, cfg.warnGlow and true or false)
                 else
-                    f.time:SetText(ns.Opt(d.key, "timers") and ("%ds"):format(math.ceil(tl)) or "")
+                    f.time:SetText(ns.Opt(d.key, "timers") and ("%d"):format(math.ceil(tl)) or "")
                 end
             else
                 Hide(d, f, true)
@@ -395,10 +395,10 @@ function Sh.Tick(now, inCombat)
                 ns.Aura.Edge(d, (warning and cfg.warnGlow) and true or false)
                 if f:IsShown() then
                     if warning then
-                        f.time:SetText(("|cffff3030%ds|r"):format(math.ceil(left)))
+                        f.time:SetText(("|cffff3030%d|r"):format(math.ceil(left)))
                         if not f.warnPulse:IsPlaying() then f.warnPulse:Play() end
                     else
-                        f.time:SetText(left and ns.Opt(d.key, "timers") and ("%ds"):format(math.ceil(left)) or "")
+                        f.time:SetText(left and ns.Opt(d.key, "timers") and ("%d"):format(math.ceil(left)) or "")
                         f.warnPulse:Stop()
                     end
                 end

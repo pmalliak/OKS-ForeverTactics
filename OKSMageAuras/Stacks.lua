@@ -403,10 +403,25 @@ local function Curve(at, near, far)
     return curve
 end
 
-local function DurationOptions(curve)
+-- Whole seconds, rounded up, with no "s" after them (the game's default adds one)
+local secFmt
+local function SecondsFmt()
+    if secFmt ~= nil then return secFmt or nil end
+    secFmt = false
+    local R = Enum and Enum.NumericRuleFormatRounding
+    if not (C_StringUtil and C_StringUtil.CreateNumericRuleFormatter and R) then return nil end
+    local ok, f = pcall(C_StringUtil.CreateNumericRuleFormatter)
+    if ok and f and pcall(f.SetBreakpoints, f, { { threshold = 0, format = "%d", step = 1, rounding = R.Up } }) then secFmt = f end
+    return secFmt or nil
+end
+
+-- noColor / noFormat: the fallbacks when the game refuses one part
+local function DurationOptions(curve, noColor, noFormat)
+    local o = {}
+    if not noFormat then o.textFormatter = SecondsFmt() end
     local prop = Enum.DurationTextBindingProperty and Enum.DurationTextBindingProperty.RemainingDuration
-    if curve and prop then return { textColor = { curve = curve, property = prop } } end
-    return nil
+    if curve and prop and not noColor then o.textColor = { curve = curve, property = prop } end
+    return next(o) and o or nil
 end
 
 -- One slot: the game shows `content` while the debuff is up with at least `minApps`
@@ -464,7 +479,8 @@ local function BuildGame(p)
         -- near the end the big red countdown takes over the same spot, so this one fades out
         local big = ns.WarnAt(p) > 0 and ns.Opt(p.key, "bigCountdown")
         local curve = Curve(ns.WarnAt(p), big and { 1, 1, 1, 0 } or { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 1 })
-        if not pcall(btn.SetDurationText, btn, content.time, DurationOptions(curve)) then
+        if not pcall(btn.SetDurationText, btn, content.time, DurationOptions(curve))
+            and not pcall(btn.SetDurationText, btn, content.time, DurationOptions(nil, true)) then
             pcall(btn.SetDurationText, btn, content.time)
         end
         content.label:SetText(p.label)
@@ -493,7 +509,8 @@ local function BuildGame(p)
             U.NumFont(content.warnText, 22, p)
             U.CenterText(content.warnText, content.icon or content, not content.icon and 10 or 0, p, true)
             local curve = Curve(ns.WarnAt(p), { RED[1], RED[2], RED[3], 1 }, { 1, 1, 1, 0 })
-            if not (curve and pcall(btn.SetDurationText, btn, content.warnText, DurationOptions(curve))) then
+            if not (curve and (pcall(btn.SetDurationText, btn, content.warnText, DurationOptions(curve))
+                or pcall(btn.SetDurationText, btn, content.warnText, DurationOptions(curve, false, true)))) then
                 content.warnText:Hide()
             end
             -- a blink, not a size pulse, so the numbers stay crisp

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.32
+- No "s" after the seconds anywhere: shield times, and the Scorch / Winter's Chill time the game draws (whole seconds, rounded up; /reload). Shields keep a full screen glow by default.
+
 ## 0.4.31
 - The per-stack Glow column is now called Screen (it is the screen edge glow, and works with the icon hidden). New Screen glow strength per alert, apart from Brightness (fire starts at 60%).
 
