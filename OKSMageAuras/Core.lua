@@ -620,8 +620,8 @@ local function TimerFor(p, m, now, aExp, aDur, inst)
         end
         if m.durObj ~= nil then return { durationObject = m.durObj } end
     end
-    if ns.Opt(p.key, "estimate") and p.duration and m.since then
-        return { start = m.since, dur = p.duration }
+    if ns.Opt(p.key, "estimate") and p.duration and m.estSince and now - m.estSince < p.duration then
+        return { start = m.estSince, dur = p.duration }
     end
     return nil
 end
@@ -693,7 +693,7 @@ local function EvalProc(p, now, inCombat)
                     date("%H:%M:%S"), p.key, now - (m.since or now), tostring(m.stacks or "-"), v(aOn), v(mOn), v(sOn), v(gOn))
                 if #log > 30 then table.remove(log, 1) end
             end
-            m.active, m.since, m.stacks, m.durObj, m.durAt = false, nil, nil, nil, nil
+            m.active, m.since, m.stacks, m.durObj, m.durAt, m.estSince = false, nil, nil, nil, nil, nil
             A.Hide(p)
         end
         A.Edge(p, false)
@@ -706,6 +706,8 @@ local function EvalProc(p, now, inCombat)
     m.active = true
     local prevStacks = m.stacks
     m.stacks = stacks
+    -- the counted time starts again with every new stack (it refreshes the buff)
+    if fresh or (stacks and prevStacks and stacks > prevStacks) then m.estSince = now end
     timer = TimerFor(p, m, now, aExp, aDur, aInst)
     local empowered = p.maxStacks and stacks and stacks >= p.maxStacks and p.maxLabel ~= nil
     local label = empowered and p.maxLabel or p.label
@@ -722,7 +724,9 @@ local function EvalProc(p, now, inCombat)
         m.warned = nil
     end
     A.Show(p, { stacks = stacks, count = count, label = label, empowered = empowered, timer = timer, warnLeft = warnLeft,
-        est = (p.duration and m.since) and { start = m.since, dur = p.duration } or nil })
+        -- counted time for the strip; once it has run out while the proc is still up
+        -- (a refresh nobody could see) there is no honest time left: no strip, not an empty one
+        est = (p.duration and m.estSince and now - m.estSince < p.duration) and { start = m.estSince, dur = p.duration } or nil })
     -- sounds: a stack's own sound when it is reached, else the alert's sound when it shows
     local prev = fresh and 0 or (prevStacks or 0)
     local fx = stacks and ns.Fx(p, stacks) or {}

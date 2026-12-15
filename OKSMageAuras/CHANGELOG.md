@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.57
+
+- The time line, bar or arc of a proc no longer sits empty while the proc is still up. When the time is counted (in a fight, where the real time is hidden), it now starts again with every new stack, and if it runs out while the proc is still there it hides instead of staying empty.
+
 ## 0.4.56
 
 - A proc alert (Heating Up and the others) no longer goes away for a moment when the Cooldown Manager drops the buff while it is refreshed: as long as the spell itself still shows the effect (Pyroblast casting faster), the alert stays.
