@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- A new options window (/oma), drawn in the flat dark style of EllesmereUI's options: the alerts listed on the left in groups (Procs, Stacks, Cooldowns, Shields, Reminders), and each page as sections with two settings to a row.
+- The same sections in the same order on every alert: General, Position, Look, Stack marks, Texts and icon, Running out (or Before it is ready), Time bar, Colour by time left, Each stack, While active, Missing, Copy.
+- Every list is a dropdown, every number is a slider with a box you can type in, on/off is a switch. Test and Move are always in the top right corner.
+- Each stack: one "Stack" picker with that stack's settings under it, instead of the wide grid.
+- An option that cannot work right now is greyed out and its tooltip says why (for example everything visual while Sounds only is on).
+- With EllesmereUI loaded the window takes its accent colour and font. The older window is still there as /oma old.
+
 ## 0.4.60
 
 - A proc that is showing when a fight starts (Heating Up kept from the last pull) no longer disappears at that moment: it is carried through the first seconds of the fight, and held until its real end when that was read before the fight.

@@ -1160,6 +1160,8 @@ SlashCmdList.OKSMAGEAURAS = function(msg)
     elseif msg == "debug" then
         ns.db.debug = not ns.db.debug
         U.Print("debug %s", ns.db.debug and "on" or "off")
+    elseif msg == "old" then
+        if ns.OldOptions then ns.OldOptions() end
     elseif msg == "" or msg == "options" or msg == "config" then
         ns.ToggleOptions()
     else
