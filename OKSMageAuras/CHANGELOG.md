@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.51
+- The time strip has shapes now, the same list on every alert that has a time (procs like Clearcasting and Missile Barrage, stacks, cooldowns, shields): no strip, line, bar (a thicker line), arc left, arc right. The arc is a curved arc beside the icon that drains as the time runs out, like the shield arcs. It sits where the Time strip tick was: at the end of the Running out row (cooldowns: Before it is ready).
+
 ## 0.4.50
 - The time strip follows the marks: it is as long as the row of marks really is (Flames, Size, Bigger each all count) and gets thicker with Size. Upright marks have it beside the column, away from the icon.
 - Texts stay clear: the label moves down past the marks and the strip, the full-stacks text sits below them, and with "Stacks only" (no icon) the time number sits next to the marks instead of on them.

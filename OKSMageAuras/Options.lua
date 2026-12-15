@@ -181,6 +181,25 @@ local function Swatch(parent, getColor, set, isOwn)
     return b
 end
 
+-- The time strip: the same choice, in the same place, on every alert that has a time
+local function StripDropdown(page, p, cfg)
+    local d = Dropdown(page, 96, function()
+        return { { "off", "Time: no strip" }, { "line", "Time: line" }, { "bar", "Time: bar" },
+            { "arcL", "Time: arc left" }, { "arcR", "Time: arc right" } }
+    end, function()
+        local v = cfg().timeStrip
+        if not v then return "off" end
+        return v == true and "line" or v
+    end, function(v)
+        if v == "off" then cfg().timeStrip = nil elseif v == "line" then cfg().timeStrip = true else cfg().timeStrip = v end
+        ns.ApplyOne(p) ns.Tick()
+    end)
+    Tip(d, "Shows the time left as something that drains: a thin line, a thicker bar, or a curved arc on the left or right of the icon. Cooldowns drain until the spell is ready." ..
+        (p.kind == "shield" and " Shields are arcs already, so arc here draws the line." or "") ..
+        (p.unit == "target" and " On the target a change needs a /reload." or ""))
+    return d
+end
+
 ----------------------------------------------------------------------
 -- What an alert is, in words
 ----------------------------------------------------------------------
@@ -512,10 +531,8 @@ local function BuildPage(parent, p)
         local wg = add(Check(page, "Screen glow", function() return cfg().warnGlow end, function(v) cfg().warnGlow = v end))
         wg:SetPoint("TOPLEFT", 342, y)
         -- the same switch on every alert that has a time
-        local ts = add(Check(page, "Time strip", function() return cfg().timeStrip end, function(v) cfg().timeStrip = v or nil ns.ApplyOne(p) ns.Tick() end,
-            "A thin line that drains with the time left. With the Arc stack marks it is a thin line just inside the arc."
-            .. (p.unit == "target" and " On the target a change needs a /reload." or "")))
-        ts:SetPoint("TOPLEFT", 470, y)
+        local ts = add(StripDropdown(page, p, cfg))
+        ts:SetPoint("TOPLEFT", 466, y)
         y = y - 28
         if p.maxStacks and p.kind ~= "shield" then
             local own = p.kind == "stacks"
@@ -561,9 +578,8 @@ local function BuildPage(parent, p)
             function(c) cfg().soonColor = c end, function() return cfg().soonColor ~= nil end))
         ncs:SetPoint("TOPLEFT", 404, y)
         Tip(ncs, "The colour of the countdown number from the Warn at time until it is ready.")
-        local ts = add(Check(page, "Time strip", function() return cfg().timeStrip end, function(v) cfg().timeStrip = v or nil ns.ApplyOne(p) ns.Tick() end,
-            "A thin line under the icon that drains until the spell is ready."))
-        ts:SetPoint("TOPLEFT", 470, y)
+        local ts = add(StripDropdown(page, p, cfg))
+        ts:SetPoint("TOPLEFT", 466, y)
         y = y - 28
     end
 

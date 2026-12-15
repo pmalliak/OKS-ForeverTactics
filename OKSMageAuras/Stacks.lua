@@ -135,7 +135,19 @@ local function LayoutBase(c, p)
     minX, maxX, minY, maxY = minX or 0, maxX or 0, minY or 0, maxY or 0
     c.lowY, c.timeSpot = nil, nil
     c.slotAlpha = shape == "dot" and 0.7 or ((ns.PIP_ART[shape] or shape == "arc") and 0.22 or 0.3)
-    if c.strip and shape == "arc" then
+    local tsv = ns.Cfg(p.key).timeStrip
+    if c.strip and U.StripIsArc(tsv) and c.icon then
+        -- the strip as an arc of its own beside the icon
+        U.StripArc(c.strip, c.stripBg, tsv, c.icon, 40)
+        c.stripArc = true
+        if ns.Fx(p, 0).style == "dots" then
+            local pt, ax, ay = PipAnchor(p, vert, sd, w0)
+            if vert then c.timeSpot = { "RIGHT", ax + minX - 4, ay + (minY + maxY) / 2 }
+            else c.timeSpot = { "BOTTOM", ax + (minX + maxX) / 2, ay + maxY + 3 } end
+        end
+        local pt, _, ay = PipAnchor(p, vert, sd, w0)
+        if pt == "BOTTOM" and not vert then c.lowY = ay + minY end
+    elseif c.strip and shape == "arc" then
         -- the time left: a thin line of the same arc just inside it, draining (one arc only)
         local pt, ax, ay = PipAnchor(p, vert, sd, w0)
         c.strip:SetStatusBarTexture(MEDIA .. (sd < 0 and "stackarcL" or "stackarcR"))
@@ -154,8 +166,8 @@ local function LayoutBase(c, p)
             if c.strip.SetReverseFill then c.strip:SetReverseFill(false) end
         end
         local pt, ax, ay = PipAnchor(p, vert)
-        local thick = math.max(2, 2 * (ns.Cfg(p.key).pipSize or 1))
-        local on = ns.Cfg(p.key).timeStrip
+        local thick = U.StripThick(tsv, ns.Cfg(p.key).pipSize)
+        local on = tsv
         c.strip:SetOrientation(vert and "VERTICAL" or "HORIZONTAL")
         c.strip:ClearAllPoints()
         if vert then
@@ -1248,6 +1260,14 @@ function St.ApplyCd(p)
     f.ring:SetVertexColor(col[1] * r, col[2] * r, col[3] * r)
     f.inner:SetVertexColor(col[4] * i, col[5] * i, col[6] * i)
     f.iconRing:SetVertexColor(col[4], col[5], col[6])
+    -- the time strip: a line under the icon, or an arc beside it
+    if not U.StripArc(f.strip, f.strip.bg, cfg.timeStrip, f.icon, 40) then
+        U.StripPlain(f.strip, f.strip.bg)
+        f.strip:SetOrientation("HORIZONTAL")
+        f.strip:ClearAllPoints()
+        f.strip:SetSize(44, U.StripThick(cfg.timeStrip))
+        f.strip:SetPoint("TOP", f.icon, "BOTTOM", 0, -5)
+    end
     f.burst:SetVertexColor(col[4] * g, col[5] * g, col[6] * g)
     f.label:SetTextColor(col[4], col[5], col[6])
     local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.1, 2)

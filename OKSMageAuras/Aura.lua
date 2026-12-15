@@ -91,6 +91,18 @@ end
 -- Building one alert
 ----------------------------------------------------------------------
 -- The stack marks of a proc: dots or bar sections, any direction (see ns.Pip)
+-- The time strip of any proc: a line under the icon (or under its marks), or an arc
+function A.LayoutStrip(f, p)
+    local v = ns.Cfg(p.key).timeStrip
+    if U.StripArc(f.strip, f.strip.bg, v, f, f.isz) then return end
+    U.StripPlain(f.strip, f.strip.bg)
+    if f.pips then return end   -- with marks, LayoutPips placed it
+    f.strip:SetOrientation("HORIZONTAL")
+    f.strip:ClearAllPoints()
+    f.strip:SetSize(f.isz + 8, U.StripThick(v))
+    f.strip:SetPoint("TOP", f, "CENTER", 0, -(f.isz / 2 + 7))
+end
+
 function A.LayoutPips(f, p)
     if not f.pips then return end
     local minX, maxX, minY, maxY, vert, arc
@@ -125,17 +137,21 @@ function A.LayoutPips(f, p)
     end
     -- from the icon outwards: marks, then the time strip, then the label; each placed
     -- past the real edge of the one before, whatever the mark and its size
-    local thick = math.max(2, 2 * (ns.Cfg(p.key).pipSize or 1))
+    local tsv = ns.Cfg(p.key).timeStrip
+    local thick = U.StripThick(tsv, ns.Cfg(p.key).pipSize)
     local low = -(f.isz / 2 + 7)
+    local lineOn = tsv and not U.StripIsArc(tsv)
+    U.StripPlain(f.strip, f.strip.bg)
+    f.strip:SetOrientation("HORIZONTAL")
     f.strip:ClearAllPoints()
     if minY and not vert and not arc then
         f.strip:SetSize(maxX - minX, thick)
         f.strip:SetPoint("TOP", f, "CENTER", (minX + maxX) / 2, minY - 3)
-        low = minY - (ns.Cfg(p.key).timeStrip and (3 + thick) or 0)
+        low = minY - (lineOn and (3 + thick) or 0)
     else
         f.strip:SetSize(f.isz + 8, thick)
         f.strip:SetPoint("TOP", f, "CENTER", 0, -(f.isz / 2 + 7))
-        low = math.min(minY or 0, ns.Cfg(p.key).timeStrip and -(f.isz / 2 + 7 + thick) or 0)
+        low = math.min(minY or 0, lineOn and -(f.isz / 2 + 7 + thick) or 0)
     end
     local base = -f.omaSize / 2 + 14     -- where the label's top sits by default (from the middle)
     f.label:ClearAllPoints()
@@ -411,6 +427,7 @@ function A.Apply(p)
     f:SetPoint("CENTER", UIParent, "CENTER", (cfg.x or 0) / ps, (cfg.y or 0) / ps)
     f.boxText:SetText(f.name)
     A.LayoutPips(f, p)
+    A.LayoutStrip(f, p)
     Tint(f, p, f.tintN)
     -- the numbers' own nudge (Number X / Y) and size
     U.NumFont(f.warnText, p.small and 18 or 26, p)

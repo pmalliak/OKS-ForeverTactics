@@ -202,6 +202,7 @@ function U.NewStrip(parent, w, thick)
     s:SetMinMaxValues(0, 1); s:SetValue(1)
     local bg = s:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.5)
+    s.bg = bg
     s:SetScript("OnUpdate", function(self)
         if self.endAt then self:SetValue(math.max(0, self.endAt - GetTime())) end
     end)
@@ -237,4 +238,35 @@ function U.StripOff(s)
     if s.obj ~= nil and s.ClearTimerDuration then pcall(s.ClearTimerDuration, s) end
     s.endAt, s.len, s.obj = nil, nil, nil
     if s:IsShown() then s:Hide() end
+end
+
+-- The time strip's shape, the same choice on every alert: true = a thin line, "bar" =
+-- a thick line, "arcL" / "arcR" = a curved arc on that side of the icon that drains
+-- from the top down. U.StripArc places the arc and says so; a line is placed by the
+-- caller (it depends on the alert), after U.StripPlain.
+local ARC_TEX = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Textures\\stackarc"
+function U.StripIsArc(v) return v == "arcL" or v == "arcR" end
+function U.StripThick(v, k) return (v == "bar" and 6 or 2) * math.max(1, k or 1) end
+function U.StripArc(s, bg, v, anchor, isz, parent)
+    if not U.StripIsArc(v) then return false end
+    local side = v == "arcL" and -1 or 1
+    local tex = ARC_TEX .. (side < 0 and "L" or "R")
+    local h = isz * 1.9
+    local w = h * 0.47
+    s:SetStatusBarTexture(tex)
+    if bg then bg:SetTexture(tex) bg:SetVertexColor(1, 1, 1, 0.18) end
+    s:SetOrientation("VERTICAL")
+    if s.SetReverseFill then s:SetReverseFill(false) end
+    s:ClearAllPoints()
+    s:SetSize(w, h)
+    s:SetPoint("CENTER", anchor, "CENTER", side * (isz / 2 + 4 + w / 2), 0)
+    s.arc = true
+    return true
+end
+function U.StripPlain(s, bg)
+    if not s.arc then return end
+    s.arc = nil
+    s:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    if bg then bg:SetColorTexture(0, 0, 0, 0.5) end
+    if s.SetReverseFill then s:SetReverseFill(false) end
 end
