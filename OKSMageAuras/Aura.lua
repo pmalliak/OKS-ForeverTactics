@@ -99,9 +99,10 @@ function A.LayoutPips(f, p)
         if vertical then ax, ay = f.pipOff + 4, 0 end
         for _, t in ipairs({ d.bg, d.lit }) do
             local lit = t == d.lit
-            if shape == "dot" then t:SetTexture(MEDIA .. (lit and "pip" or "pipring")) else t:SetColorTexture(1, 1, 1, 1) end
+            if ns.PIP_ART[shape] then t:SetTexture(MEDIA .. ns.PIP_ART[shape])
+            elseif shape == "dot" then t:SetTexture(MEDIA .. (lit and "pip" or "pipring")) else t:SetColorTexture(1, 1, 1, 1) end
             if t.SetRotation then t:SetRotation(shape == "diamond" and math.pi / 4 or 0) end
-            local g = shape == "dot" and (lit and 1.13 or 1.2) or (shape == "bar" and 1 or 0.85)
+            local g = shape == "dot" and (lit and 1.13 or 1.2) or ((shape == "bar" or ns.PIP_ART[shape]) and 1 or 0.85)
             t:SetSize(w * g, h * g)
             t:ClearAllPoints(); t:SetPoint("CENTER", f, "CENTER", ax + x, ay + y)
         end

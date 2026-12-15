@@ -89,7 +89,9 @@ local function PipAnchor(p, vertical)
 end
 
 local function Shape(t, shape, lit)
-    if shape == "dot" then
+    if ns.PIP_ART[shape] then
+        t:SetTexture(MEDIA .. ns.PIP_ART[shape])
+    elseif shape == "dot" then
         t:SetTexture(MEDIA .. (lit and "pip" or "pipring"))
     else
         t:SetColorTexture(1, 1, 1, 1)
@@ -105,12 +107,12 @@ local function LayoutBase(c, p)
         n, step, vert, shape, w0, h0 = cnt, st, vertical, sh, w, h
         local pt, ax, ay = PipAnchor(p, vertical)
         Shape(s, sh, false)
-        local grow = sh == "dot" and 1.4 or (sh == "bar" and 1 or 0.85)
+        local grow = sh == "dot" and 1.4 or ((sh == "bar" or ns.PIP_ART[sh]) and 1 or 0.85)
         s:SetSize(w * grow, h * grow)
         s:ClearAllPoints(); s:SetPoint("CENTER", c, pt, ax + x, ay + y)
         s:SetShown(not over)
     end
-    c.slotAlpha = shape == "dot" and 0.7 or 0.3
+    c.slotAlpha = shape == "dot" and 0.7 or (ns.PIP_ART[shape] and 0.22 or 0.3)
     if c.strip then
         local pt, ax, ay = PipAnchor(p, vert)
         local len = n * step - (shape == "bar" and 3 or 4)
@@ -132,7 +134,7 @@ local function LayoutLit(c, p, i)
     Shape(c.lit, shape, true)
     c.over = over or nil
     local lw, lh = w, h
-    if shape == "dot" then lw, lh = w * 1.27, h * 1.27 elseif shape ~= "bar" then lw, lh = w * 0.85, h * 0.85 end
+    if shape == "dot" then lw, lh = w * 1.27, h * 1.27 elseif shape ~= "bar" and not ns.PIP_ART[shape] then lw, lh = w * 0.85, h * 0.85 end
     c.lit:ClearAllPoints()
     if over and shape == "bar" then
         -- the whole bar turns red

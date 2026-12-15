@@ -406,7 +406,8 @@ local function BuildPage(parent, p)
         local ml = Text(page, "Stack marks")
         ml:SetPoint("TOPLEFT", 16, y - 4)
         local md = add(Dropdown(page, 84, function()
-            return { { "dot", "Dots" }, { "square", "Squares" }, { "diamond", "Diamonds" }, { "bar", "Bar" } }
+            return { { "dot", "Dots" }, { "square", "Squares" }, { "diamond", "Diamonds" }, { "bar", "Bar" },
+                { "flame", "Flames" }, { "ice", "Ice" }, { "ember", "Embers" }, { "spark", "Sparks" }, { "snow", "Snowflakes" } }
         end, function() return cfg().pipShape or "dot" end, function(v) cfg().pipShape = v ~= "dot" and v or nil relay() end))
         md:SetPoint("TOPLEFT", 100, y)
         Tip(md, "How the stacks are drawn. Bar: one section per stack that fills up. For a minimal alert, set Style to Stacks only." ..

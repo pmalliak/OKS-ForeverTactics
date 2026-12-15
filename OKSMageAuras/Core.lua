@@ -381,6 +381,8 @@ function ns.Static(p) return ns.Cfg(p.key).animSpeed == 0 end
 -- Stack marks (dots or bar sections): where mark i sits and how big it is.
 -- x, y are offsets from the middle of the row; w, h its size; over = past the goal
 -- (drawn in red over the last mark, or over the whole bar); n = how many are drawn.
+-- stack marks drawn from one of our pictures (the same picture lit and empty)
+ns.PIP_ART = { flame = "flamemark", ice = "snowmark", ember = "ember", spark = "spark", snow = "snowflake" }
 function ns.Pip(p, i)
     local cfg = ns.Cfg(p.key)
     local max = p.maxStacks or 1
@@ -394,10 +396,10 @@ function ns.Pip(p, i)
         w, h = 24 * k, 8 * k
         step = w + 3
     else
-        local s = 15 * k
+        local s = 15 * k * (ns.PIP_ART[shape] and 1.35 or 1)
         if cfg.pipGrow and n > 1 then s = s * (0.7 + 0.6 * (idx - 1) / (n - 1)) end
         w, h = s, s
-        step = 19 * k * (cfg.pipGrow and 1.15 or 1)
+        step = 19 * k * (cfg.pipGrow and 1.15 or 1) * (ns.PIP_ART[shape] and 1.2 or 1)
     end
     local along = (idx - (n + 1) / 2) * step
     if dir == "left" or dir == "down" then along = -along end
