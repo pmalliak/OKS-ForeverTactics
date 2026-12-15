@@ -466,6 +466,13 @@ local function BuildPage(parent, p)
         y = y - 28
     end
 
+    -- PAGE ORDER, the same on every alert (Panos: keep every page consistent). A section
+    -- that does not apply is left out; nothing moves or changes name per kind:
+    --   top row (on/off, colour, size, place) > look (rings, style, speed) > stack marks
+    --   (shields: look) > Display > Running out / Before it is ready > Each stack >
+    --   While active > Missing > Copy.
+    -- New options go in the section they belong to, for every kind that can use them; an
+    -- option the game limits stays visible with the limit in its tooltip.
     -- Display
     Head("Display")
     local col = 0
@@ -479,66 +486,6 @@ local function BuildPage(parent, p)
         end
     end
     if col ~= 0 then y = y - 24 end
-
-    -- Per stack
-    if p.maxStacks then
-        Head("Each stack")
-        local cols = { { "Show", 52 }, { "Sound when reached", 150 }, { "Screen", 252 }, { "Colour", 292 }, { "Rings", 330 }, { "Icon", 406 }, { "Marks", 432 }, { "Texts", 464 } }
-        for _, c in ipairs(cols) do
-            local t = Text(page, c[1], "GameFontDisableSmall")
-            t:SetPoint("TOPLEFT", c[2], y)
-        end
-        y = y - 14
-        local function ShowItems()
-            return { { "full", "Full" }, { "calm", "Calm" }, { "dots", "Stacks only" }, { "hidden", "Hidden" } }
-        end
-        local function LookItems()
-            return { { "default", "Default" }, { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" }, { "none", "None" } }
-        end
-        for n = 1, p.maxStacks do
-            local l = Text(page, n == p.maxStacks and ("%d (full)"):format(n) or tostring(n))
-            l:SetPoint("TOPLEFT", 16, y - 4)
-            local sh = add(Dropdown(page, 94, ShowItems, function()
-                local fx = ns.Fx(p, n)
-                if fx.hide then return "hidden" end
-                return fx.style or "full"
-            end, function(v)
-                ns.SetFx(key, n, "hide", v == "hidden" or nil)
-                ns.SetFx(key, n, "style", v ~= "hidden" and v or nil)
-            end))
-            Tip(sh, "Full: everything moves. Calm: the art stands still. Stacks only: just the stack marks (dots or bar). Hidden: nothing on the alert (sounds and the screen glow still work).")
-            sh:SetPoint("TOPLEFT", 50, y)
-            local sb = add(SoundButton(page, 108, function() return ns.Fx(p, n).sound or "none" end,
-                function(v) ns.SetFx(key, n, "sound", v) end, p))
-            sb:SetPoint("TOPLEFT", 148, y)
-            local gl = add(Check(page, "", function() return ns.Fx(p, n).glow end,
-                function(v) ns.SetFx(key, n, "glow", v) end, "Screen glow: the edges of your screen glow in this stack's colour while you are at it. Works with the icon hidden too."))
-            gl:SetPoint("TOPLEFT", 260, y)
-            local cs = add(Swatch(page, function() return ns.ColorOf(p, n) end,
-                function(c) ns.SetFx(key, n, "color", c) apply() end,
-                function() local c = cfg() return c.fx and c.fx[n] and c.fx[n].color ~= nil end))
-            cs:SetPoint("TOPLEFT", 296, y)
-            local lb = add(Dropdown(page, 78, LookItems, function() return ns.Fx(p, n).look or "default" end,
-                function(v) ns.SetFx(key, n, "look", v ~= "default" and v or nil) end))
-            lb:SetPoint("TOPLEFT", 328, y)
-            local ic = add(Check(page, "", function() return not ns.Fx(p, n).noIcon end,
-                function(v) ns.SetFx(key, n, "noIcon", (not v) or nil) end, "Untick to hide the spell icon at this stack."))
-            ic:SetPoint("TOPLEFT", 408, y)
-            local mk = add(Check(page, "", function() return not ns.Fx(p, n).noMarks end,
-                function(v) ns.SetFx(key, n, "noMarks", (not v) or nil) ns.ApplyOne(p) ns.Tick() end,
-                "Untick to hide the stack marks at this stack: only the icon and the texts stay." ..
-                (p.unit == "target" and " On the target, in a fight, the game draws the marks: they only go when every stack is unticked, after a /reload." or "")))
-            mk:SetPoint("TOPLEFT", 438, y)
-            local tx = add(Check(page, "", function() return not ns.Fx(p, n).quiet end,
-                function(v) ns.SetFx(key, n, "noText", not v) ns.ApplyOne(p) ns.Tick() end,
-                "The label and the numbers at this stack. Hiding the icon keeps them; untick this to hide them too." ..
-                (p.unit == "target" and " On the target, in a fight, this only counts when every stack is unticked, after a /reload." or "")))
-            tx:SetPoint("TOPLEFT", 468, y)
-            local pv = Button(page, "Preview", 64, function() ns.PreviewStack(key, n) end)
-            pv:SetPoint("TOPLEFT", 498, y)
-            y = y - 26
-        end
-    end
 
     -- Running out
     if p.kind == "stacks" or p.kind == "shield" or (p.kind == "proc" and p.duration) then
@@ -606,6 +553,66 @@ local function BuildPage(parent, p)
             "A thin line under the icon that drains until the spell is ready."))
         ts:SetPoint("TOPLEFT", 470, y)
         y = y - 28
+    end
+
+    -- Per stack
+    if p.maxStacks then
+        Head("Each stack")
+        local cols = { { "Show", 52 }, { "Sound when reached", 150 }, { "Screen", 252 }, { "Colour", 292 }, { "Rings", 330 }, { "Icon", 406 }, { "Marks", 432 }, { "Texts", 464 } }
+        for _, c in ipairs(cols) do
+            local t = Text(page, c[1], "GameFontDisableSmall")
+            t:SetPoint("TOPLEFT", c[2], y)
+        end
+        y = y - 14
+        local function ShowItems()
+            return { { "full", "Full" }, { "calm", "Calm" }, { "dots", "Stacks only" }, { "hidden", "Hidden" } }
+        end
+        local function LookItems()
+            return { { "default", "Default" }, { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" }, { "none", "None" } }
+        end
+        for n = 1, p.maxStacks do
+            local l = Text(page, n == p.maxStacks and ("%d (full)"):format(n) or tostring(n))
+            l:SetPoint("TOPLEFT", 16, y - 4)
+            local sh = add(Dropdown(page, 94, ShowItems, function()
+                local fx = ns.Fx(p, n)
+                if fx.hide then return "hidden" end
+                return fx.style or "full"
+            end, function(v)
+                ns.SetFx(key, n, "hide", v == "hidden" or nil)
+                ns.SetFx(key, n, "style", v ~= "hidden" and v or nil)
+            end))
+            Tip(sh, "Full: everything moves. Calm: the art stands still. Stacks only: just the stack marks (dots or bar). Hidden: nothing on the alert (sounds and the screen glow still work).")
+            sh:SetPoint("TOPLEFT", 50, y)
+            local sb = add(SoundButton(page, 108, function() return ns.Fx(p, n).sound or "none" end,
+                function(v) ns.SetFx(key, n, "sound", v) end, p))
+            sb:SetPoint("TOPLEFT", 148, y)
+            local gl = add(Check(page, "", function() return ns.Fx(p, n).glow end,
+                function(v) ns.SetFx(key, n, "glow", v) end, "Screen glow: the edges of your screen glow in this stack's colour while you are at it. Works with the icon hidden too."))
+            gl:SetPoint("TOPLEFT", 260, y)
+            local cs = add(Swatch(page, function() return ns.ColorOf(p, n) end,
+                function(c) ns.SetFx(key, n, "color", c) apply() end,
+                function() local c = cfg() return c.fx and c.fx[n] and c.fx[n].color ~= nil end))
+            cs:SetPoint("TOPLEFT", 296, y)
+            local lb = add(Dropdown(page, 78, LookItems, function() return ns.Fx(p, n).look or "default" end,
+                function(v) ns.SetFx(key, n, "look", v ~= "default" and v or nil) end))
+            lb:SetPoint("TOPLEFT", 328, y)
+            local ic = add(Check(page, "", function() return not ns.Fx(p, n).noIcon end,
+                function(v) ns.SetFx(key, n, "noIcon", (not v) or nil) end, "Untick to hide the spell icon at this stack."))
+            ic:SetPoint("TOPLEFT", 408, y)
+            local mk = add(Check(page, "", function() return not ns.Fx(p, n).noMarks end,
+                function(v) ns.SetFx(key, n, "noMarks", (not v) or nil) ns.ApplyOne(p) ns.Tick() end,
+                "Untick to hide the stack marks at this stack: only the icon and the texts stay." ..
+                (p.unit == "target" and " On the target, in a fight, the game draws the marks: they only go when every stack is unticked, after a /reload." or "")))
+            mk:SetPoint("TOPLEFT", 438, y)
+            local tx = add(Check(page, "", function() return not ns.Fx(p, n).quiet end,
+                function(v) ns.SetFx(key, n, "noText", not v) ns.ApplyOne(p) ns.Tick() end,
+                "The label and the numbers at this stack. Hiding the icon keeps them; untick this to hide them too." ..
+                (p.unit == "target" and " On the target, in a fight, this only counts when every stack is unticked, after a /reload." or "")))
+            tx:SetPoint("TOPLEFT", 468, y)
+            local pv = Button(page, "Preview", 64, function() ns.PreviewStack(key, n) end)
+            pv:SetPoint("TOPLEFT", 498, y)
+            y = y - 26
+        end
     end
 
     -- While active (Combustion, Arcane Power, Presence of Mind)

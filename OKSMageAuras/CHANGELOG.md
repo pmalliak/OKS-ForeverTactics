@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.48
+- Every alert's page has its sections in the same order now: look, stack marks, Display, Running out (cooldowns: Before it is ready), Each stack, While active, Missing. Running out moved above Each stack so it sits in the same spot on every page.
+
 ## 0.4.47
 - Each stack has three separate ticks now: Icon, Marks and Texts. Hiding the icon no longer hides the label and numbers; untick Texts for that. Untick Marks to show only the icon and the texts at that stack (for example stacks 1 and 2 without dots, stack 3 with them). A stack you had set to no icon and no rings gets its label and numbers back: untick Texts there if you don't want them.
 - Picking Style "Stacks only" still hides the label and timer numbers, unless Texts is ticked for the stack.
