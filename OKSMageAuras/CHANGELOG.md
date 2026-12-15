@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.40
+- Stack marks: Arc. The stacks show as one curved arc beside the icon, like the shield arcs, cut into one slice per stack and filling from the bottom up. Grow direction left or right picks the side. With Time strip on, a second arc on the other side drains with the time left. Goal works: past it the whole arc turns red with "+1". Style "Stacks only" leaves just the arc(s). New picture files: needs a full game restart.
+- Shields (Ice Barrier, Mana Shield, wards): a Look choice, Shield art or a plain Bar (lying or upright) with Length, Thick and a Time strip.
+
 ## 0.4.39
 - Stack marks: Flames, Ice, Embers, Sparks and Snowflakes, next to Dots, Squares, Diamonds and Bar. Empty marks show faint, lit ones in the stack's colour. They follow direction, size, "Bigger each" and Goal like the others. No new files, /reload is enough.
 

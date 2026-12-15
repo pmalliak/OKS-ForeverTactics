@@ -154,6 +154,18 @@ local function Build(d)
     f.time:SetPoint("BOTTOM", f, "TOP", 0, 6)
     f.time:SetTextColor(1, 1, 1)
 
+    -- bar look: a dark backing and a thin line that drains with the time left
+    f.plainBg = c:CreateTexture(nil, "BACKGROUND", nil, 1)
+    f.plainBg:SetColorTexture(0, 0, 0, 0.55)
+    f.plainBg:SetPoint("TOPLEFT", -1, 1); f.plainBg:SetPoint("BOTTOMRIGHT", 1, -1)
+    f.plainBg:Hide()
+    f.strip = CreateFrame("StatusBar", nil, c)
+    f.strip:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    f.strip:SetMinMaxValues(0, 1); f.strip:SetValue(1)
+    f.stripBg = f.strip:CreateTexture(nil, "BACKGROUND")
+    f.stripBg:SetAllPoints(); f.stripBg:SetColorTexture(0, 0, 0, 0.5)
+    f.strip:Hide()
+
     f.pop = f:CreateAnimationGroup()
     local al = f.pop:CreateAnimation("Alpha"); al:SetFromAlpha(0); al:SetToAlpha(1); al:SetDuration(0.2)
 
@@ -185,6 +197,23 @@ local function SetAmount(f, full, amount, secret)
     else f.amount:SetText(BreakUpLargeNumbers and BreakUpLargeNumbers(math.floor(amount + 0.5)) or tostring(math.floor(amount + 0.5))) end
 end
 
+-- plain bar?, upright?, width, height
+function Sh.Look(d)
+    local cfg = ns.Cfg(d.key)
+    local look = cfg.shLook
+    if look ~= "bar" and look ~= "barUp" then return false, false, d.w, d.h end
+    local len, thick = U.Clamp(cfg.barW or 120, 30, 400), U.Clamp(cfg.barH or 12, 3, 60)
+    if look == "barUp" then return true, true, thick, len end
+    return true, false, len, thick
+end
+
+-- the thin line under a plain bar: the time left
+local function Strip(f, left, total)
+    if f.stripOn and left and total and total > 0 then
+        f.strip:SetMinMaxValues(0, total); f.strip:SetValue(math.max(0, left)); f.strip:Show()
+    elseif f.strip:IsShown() then f.strip:Hide() end
+end
+
 function Sh.Get(d)
     frames[d.key] = frames[d.key] or Build(d)
     return frames[d.key]
@@ -195,6 +224,42 @@ function Sh.Apply(d)
     local cfg = ns.Cfg(d.key)
     local c = cfg.color or d.color
     local light = { c[1] + (1 - c[1]) * 0.6, c[2] + (1 - c[2]) * 0.6, c[3] + (1 - c[3]) * 0.6 }
+    -- the look: our shield art, or a plain straight bar (lying or upright)
+    local plain, upright, w, h = Sh.Look(d)
+    if f.lookKey ~= (plain and "bar" or "art") then
+        f.lookKey = plain and "bar" or "art"
+        local art = plain and "Interface\\Buttons\\WHITE8X8" or (MEDIA .. d.art)
+        f.bar:SetStatusBarTexture(art)
+        f.track:SetTexture(art)
+        f.edge:SetShown(not plain)
+        f.glow:SetShown(not plain)
+        f.plainBg:SetShown(plain)
+        if f.mark then f.mark:SetShown(not plain) end
+    end
+    f:SetSize(w, h)
+    f.gate:SetSize(2, (h + PAD_TOP + PAD_BOTTOM) * 2)
+    f.bar:SetOrientation((plain and not upright) and "HORIZONTAL" or "VERTICAL")
+    f.amount:ClearAllPoints(); f.time:ClearAllPoints()
+    if plain and not upright then
+        if h >= 12 then f.amount:SetPoint("CENTER", f, "CENTER", 0, 0) else f.amount:SetPoint("TOP", f, "BOTTOM", 0, -6) end
+        f.time:SetPoint("LEFT", f, "RIGHT", 5, 0)
+    else
+        if d.textBelow or plain then f.amount:SetPoint("TOP", f, "BOTTOM", 0, -5)
+        else f.amount:SetPoint("CENTER", f, "CENTER", 0, -d.h * 0.08) end
+        f.time:SetPoint("BOTTOM", f, "TOP", 0, 6)
+    end
+    local fs = plain and math.max(9, math.min(d.font or 15, (upright and 15 or (h >= 12 and h - 1 or 13)))) or (d.font or 15)
+    f.amount:SetFont(STANDARD_TEXT_FONT, fs, "OUTLINE")
+    f.time:SetFont(STANDARD_TEXT_FONT, math.max(9, fs - 3), "OUTLINE")
+    f.stripOn = (plain and cfg.timeStrip) and true or false
+    f.strip:ClearAllPoints()
+    if upright then
+        f.strip:SetOrientation("VERTICAL"); f.strip:SetSize(2, h); f.strip:SetPoint("RIGHT", f, "LEFT", -3, 0)
+    else
+        f.strip:SetOrientation("HORIZONTAL"); f.strip:SetSize(w, 2); f.strip:SetPoint("TOP", f, "BOTTOM", 0, -3)
+    end
+    f.strip:SetStatusBarColor(light[1], light[2], light[3])
+    if not f.stripOn then f.strip:Hide() end
     f.glow:SetVertexColor(c[1], c[2], c[3])
     f.track:SetVertexColor(c[1] * 0.6, c[2] * 0.6, c[3] * 0.6, 0.32)
     local t = f.bar:GetStatusBarTexture()
@@ -272,6 +337,7 @@ local function ShowMissing(d, f)
     f.bar:SetValue(0)
     f.gate:SetValue(1)
     f.amount:SetText("|cffff5050missing|r")
+    f.strip:Hide()
     f.time:SetText("")
     f.missing = true
 end
@@ -318,6 +384,7 @@ function Sh.Tick(now, inCombat)
                 SetAmount(f, 1000, 1000 * frac, false)
                 local wa = ns.WarnAt(d)
                 local tl = ns.testStart and math.max(0, 8 - (now - ns.testStart)) or 42
+                Strip(f, ns.unlocked and 1 or tl, ns.unlocked and 1 or 8)
                 if wa > 0 and tl <= wa and not ns.unlocked then
                     f.time:SetText(("|cffff3030%d|r"):format(math.ceil(tl)))
                     if not s.fakeWarned and ns.testOnly == d.key then s.fakeWarned = true ns.PlaySound(ns.WarnSound(d), true, d) end
@@ -387,6 +454,7 @@ function Sh.Tick(now, inCombat)
                     f.amount:SetText("")
                     Show(d, f)
                 end
+                Strip(f, left, s.dur or d.dur)
                 -- running out
                 local wa = ns.WarnAt(d)
                 local warning = left and wa > 0 and left <= wa

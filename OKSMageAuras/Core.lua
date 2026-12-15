@@ -392,6 +392,13 @@ function ns.Pip(p, i)
     local dir = cfg.pipDir or "right"
     local idx = math.min(i, n)
     local w, h, step
+    if shape == "arc" then
+        -- one curved arc beside the icon, cut into n slices from the bottom up
+        local W, H = 34 * k, 72 * k
+        local side = (dir == "left" or dir == "down") and -1 or 1
+        step = H / n
+        return 0, (idx - (n + 1) / 2) * step, W, step - 2, i > n, true, n, step, shape, side
+    end
     if shape == "bar" then
         w, h = 24 * k, 8 * k
         step = w + 3

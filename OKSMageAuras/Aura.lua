@@ -94,15 +94,21 @@ end
 function A.LayoutPips(f, p)
     if not f.pips then return end
     for i, d in ipairs(f.pips) do
-        local x, y, w, h, over, vertical, n, step, shape = ns.Pip(p, i)
+        local x, y, w, h, over, vertical, n, step, shape, side = ns.Pip(p, i)
         local ax, ay = 0, -f.pipOff
         if vertical then ax, ay = f.pipOff + 4, 0 end
+        if side then ax = side * (f.pipOff + 4) end
         for _, t in ipairs({ d.bg, d.lit }) do
             local lit = t == d.lit
-            if ns.PIP_ART[shape] then t:SetTexture(MEDIA .. ns.PIP_ART[shape])
+            if t.SetTexCoord then t:SetTexCoord(0, 1, 0, 1) end
+            if shape == "arc" then
+                t:SetTexture(MEDIA .. (side < 0 and "stackarcL" or "stackarcR"))
+                local k = math.min(i, n)
+                t:SetTexCoord(0, 1, 1 - k / n, 1 - (k - 1) / n)
+            elseif ns.PIP_ART[shape] then t:SetTexture(MEDIA .. ns.PIP_ART[shape])
             elseif shape == "dot" then t:SetTexture(MEDIA .. (lit and "pip" or "pipring")) else t:SetColorTexture(1, 1, 1, 1) end
             if t.SetRotation then t:SetRotation(shape == "diamond" and math.pi / 4 or 0) end
-            local g = shape == "dot" and (lit and 1.13 or 1.2) or ((shape == "bar" or ns.PIP_ART[shape]) and 1 or 0.85)
+            local g = shape == "dot" and (lit and 1.13 or 1.2) or ((shape == "bar" or shape == "arc" or ns.PIP_ART[shape]) and 1 or 0.85)
             t:SetSize(w * g, h * g)
             t:ClearAllPoints(); t:SetPoint("CENTER", f, "CENTER", ax + x, ay + y)
         end

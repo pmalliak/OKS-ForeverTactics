@@ -406,7 +406,7 @@ local function BuildPage(parent, p)
         local ml = Text(page, "Stack marks")
         ml:SetPoint("TOPLEFT", 16, y - 4)
         local md = add(Dropdown(page, 84, function()
-            return { { "dot", "Dots" }, { "square", "Squares" }, { "diamond", "Diamonds" }, { "bar", "Bar" },
+            return { { "dot", "Dots" }, { "square", "Squares" }, { "diamond", "Diamonds" }, { "bar", "Bar" }, { "arc", "Arc" },
                 { "flame", "Flames" }, { "ice", "Ice" }, { "ember", "Embers" }, { "spark", "Sparks" }, { "snow", "Snowflakes" } }
         end, function() return cfg().pipShape or "dot" end, function(v) cfg().pipShape = v ~= "dot" and v or nil relay() end))
         md:SetPoint("TOPLEFT", 100, y)
@@ -445,6 +445,30 @@ local function BuildPage(parent, p)
                 "A thin line along the marks that drains with the time left." .. (p.unit == "target" and " On the target a change needs a /reload." or "")))
             tc:SetPoint("TOPLEFT", 330, y)
         end
+        y = y - 28
+    end
+
+    -- Shields: our art or a plain bar
+    if p.kind == "shield" then
+        local function relay() ns.ApplyOne(p) ns.Tick() end
+        local ll = Text(page, "Look")
+        ll:SetPoint("TOPLEFT", 16, y - 4)
+        local ld = add(Dropdown(page, 110, function()
+            return { { "art", "Shield art" }, { "bar", "Bar" }, { "barUp", "Bar, upright" } }
+        end, function() return cfg().shLook or "art" end, function(v) cfg().shLook = v ~= "art" and v or nil relay() end))
+        ld:SetPoint("TOPLEFT", 100, y)
+        Tip(ld, "Bar: a plain straight bar that drains as the shield absorbs, with the amount and the time left.")
+        local wl = Text(page, "Length")
+        wl:SetPoint("TOPLEFT", 230, y - 4)
+        local ws = add(Stepper(page, 46, function() return cfg().barW or 120 end, function(v) cfg().barW = v relay() end, 30, 400, 10, tostring))
+        ws:SetPoint("TOPLEFT", 280, y)
+        local hl = Text(page, "Thick")
+        hl:SetPoint("TOPLEFT", 380, y - 4)
+        local hs = add(Stepper(page, 46, function() return cfg().barH or 12 end, function(v) cfg().barH = v relay() end, 3, 60, 1, tostring))
+        hs:SetPoint("TOPLEFT", 425, y)
+        local tc = add(Check(page, "Time strip", function() return cfg().timeStrip end, function(v) cfg().timeStrip = v or nil relay() end,
+            "With the Bar look: a thin line next to the bar that drains with the time left."))
+        tc:SetPoint("TOPLEFT", 530, y)
         y = y - 28
     end
 

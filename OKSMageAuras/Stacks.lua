@@ -82,13 +82,25 @@ local function PipX(i, n) return (i - (n + 1) / 2) * (PIP + GAP) end
 -- slots of the game's aura container.
 ----------------------------------------------------------------------
 -- Where the row of stack marks is anchored on the frame
-local function PipAnchor(p, vertical)
+local function PipAnchor(p, vertical, side, w)
+    if side then
+        -- an arc: beside the icon, or just the arc(s) around the middle
+        if ns.Fx(p, 0).style == "dots" then return "CENTER", side * (w / 2 + 3), 0 end
+        return "CENTER", side * (30 + w / 2), 10
+    end
     if not vertical then return "BOTTOM", 0, 12 end
     if ns.Fx(p, 0).style == "dots" then return "CENTER", 0, 0 end
     return "CENTER", 38, 10   -- a column beside the icon
 end
 
-local function Shape(t, shape, lit)
+local function Shape(t, shape, lit, i, n, side)
+    if shape == "arc" then
+        t:SetTexture(MEDIA .. (side < 0 and "stackarcL" or "stackarcR"))
+        if i then t:SetTexCoord(0, 1, 1 - i / n, 1 - (i - 1) / n) else t:SetTexCoord(0, 1, 0, 1) end
+        if t.SetRotation then t:SetRotation(0) end
+        return
+    end
+    if t.SetTexCoord then t:SetTexCoord(0, 1, 0, 1) end
     if ns.PIP_ART[shape] then
         t:SetTexture(MEDIA .. ns.PIP_ART[shape])
     elseif shape == "dot" then
@@ -101,19 +113,34 @@ end
 
 -- the empty marks and the time strip
 local function LayoutBase(c, p)
-    local n, step, vert, shape, w0, h0
+    local n, step, vert, shape, w0, h0, sd
     for i, s in ipairs(c.slots) do
-        local x, y, w, h, over, vertical, cnt, st, sh = ns.Pip(p, i)
-        n, step, vert, shape, w0, h0 = cnt, st, vertical, sh, w, h
-        local pt, ax, ay = PipAnchor(p, vertical)
-        Shape(s, sh, false)
-        local grow = sh == "dot" and 1.4 or ((sh == "bar" or ns.PIP_ART[sh]) and 1 or 0.85)
+        local x, y, w, h, over, vertical, cnt, st, sh, side = ns.Pip(p, i)
+        n, step, vert, shape, w0, h0, sd = cnt, st, vertical, sh, w, h, side
+        local pt, ax, ay = PipAnchor(p, vertical, side, w)
+        Shape(s, sh, false, math.min(i, cnt), cnt, side)
+        local grow = sh == "dot" and 1.4 or ((sh == "bar" or sh == "arc" or ns.PIP_ART[sh]) and 1 or 0.85)
         s:SetSize(w * grow, h * grow)
         s:ClearAllPoints(); s:SetPoint("CENTER", c, pt, ax + x, ay + y)
         s:SetShown(not over)
     end
-    c.slotAlpha = shape == "dot" and 0.7 or (ns.PIP_ART[shape] and 0.22 or 0.3)
-    if c.strip then
+    c.slotAlpha = shape == "dot" and 0.7 or ((ns.PIP_ART[shape] or shape == "arc") and 0.22 or 0.3)
+    if c.strip and shape == "arc" then
+        -- the time left: a second arc on the other side that drains
+        local pt, ax, ay = PipAnchor(p, vert, -sd, w0)
+        c.strip:SetStatusBarTexture(MEDIA .. (sd < 0 and "stackarcR" or "stackarcL"))
+        c.stripBg:SetTexture(MEDIA .. (sd < 0 and "stackarcR" or "stackarcL"))
+        c.stripBg:SetVertexColor(1, 1, 1, 0.18)
+        c.strip:SetOrientation("VERTICAL")
+        c.strip:ClearAllPoints()
+        c.strip:SetSize(w0, n * step); c.strip:SetPoint("CENTER", c, pt, ax, ay)
+        c.stripArc = true
+    elseif c.strip then
+        if c.stripArc then
+            c.stripArc = nil
+            c.strip:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+            c.stripBg:SetColorTexture(0, 0, 0, 0.5)
+        end
         local pt, ax, ay = PipAnchor(p, vert)
         local len = n * step - (shape == "bar" and 3 or 4)
         local thick = math.max(2, 2 * (ns.Cfg(p.key).pipSize or 1))
@@ -129,14 +156,18 @@ end
 
 -- one lit mark; past the goal it is a red mark over the row, with "+N"
 local function LayoutLit(c, p, i)
-    local x, y, w, h, over, vertical, n, step, shape = ns.Pip(p, i)
-    local pt, ax, ay = PipAnchor(p, vertical)
-    Shape(c.lit, shape, true)
+    local x, y, w, h, over, vertical, n, step, shape, side = ns.Pip(p, i)
+    local pt, ax, ay = PipAnchor(p, vertical, side, w)
+    Shape(c.lit, shape, true, (not over) and i or nil, n, side)
     c.over = over or nil
     local lw, lh = w, h
-    if shape == "dot" then lw, lh = w * 1.27, h * 1.27 elseif shape ~= "bar" and not ns.PIP_ART[shape] then lw, lh = w * 0.85, h * 0.85 end
+    if shape == "dot" then lw, lh = w * 1.27, h * 1.27 elseif shape ~= "bar" and shape ~= "arc" and not ns.PIP_ART[shape] then lw, lh = w * 0.85, h * 0.85 end
     c.lit:ClearAllPoints()
-    if over and shape == "bar" then
+    if over and shape == "arc" then
+        -- the whole arc turns red
+        lh = n * step
+        c.lit:SetPoint("CENTER", c, pt, ax, ay)
+    elseif over and shape == "bar" then
         -- the whole bar turns red
         if vertical then lh = n * step - 3 else lw = n * step - 3 end
         c.lit:SetPoint("CENTER", c, pt, ax, ay)
@@ -145,12 +176,13 @@ local function LayoutLit(c, p, i)
         c.lit:SetPoint("CENTER", c, pt, ax + x, ay + y)
     end
     c.lit:SetSize(lw, lh)
-    if shape == "bar" then c.litGlow:SetSize(lw * 1.25, lh * 1.25) c.litGlow:SetAlpha(0.3)
+    if shape == "arc" then c.litGlow:SetSize(lw * 1.3, lh * 1.3) c.litGlow:SetAlpha(0.2)
+    elseif shape == "bar" then c.litGlow:SetSize(lw * 1.25, lh * 1.25) c.litGlow:SetAlpha(0.3)
     else c.litGlow:SetSize(w * 2.2, h * 2.2) c.litGlow:SetAlpha(0.6) end
     if c.overText then
         c.overText:SetText(over and ("+" .. (i - n)) or "")
         c.overText:ClearAllPoints()
-        if vertical then c.overText:SetPoint("BOTTOM", c, pt, ax, ay + n * step / 2 + 2)
+        if vertical then c.overText:SetPoint("BOTTOM", c, pt, ax, ay + n * step / 2 + (shape == "arc" and 0 or 2))
         else c.overText:SetPoint("LEFT", c, pt, ax + n * step / 2 + 2, ay) end
     end
 end
