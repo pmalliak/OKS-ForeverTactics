@@ -407,9 +407,14 @@ function ns.Pip(p, i)
     if shape == "arc" then
         -- one curved arc beside the icon, cut into n slices from the bottom up
         local W, H = 34 * k, 72 * k
-        local side = (dir == "left" or dir == "down") and -1 or 1
+        -- direction: right / left = that side, filling bottom to top; down = right side
+        -- filling top to bottom; up = left side filling top to bottom
+        local side = (dir == "left" or dir == "up") and -1 or 1
+        local down = dir == "down" or dir == "up"
         step = H / n
-        return 0, (idx - (n + 1) / 2) * step, W, step - 2, i > n, true, n, step, shape, side
+        local y = (idx - (n + 1) / 2) * step
+        -- (the 11th value is which slice of the picture this mark shows, 1 = the bottom)
+        return 0, down and -y or y, W, step - 2, i > n, true, n, step, shape, side, down and (n + 1 - idx) or idx, down
     end
     if shape == "bar" then
         w, h = 24 * k, 8 * k
@@ -525,12 +530,38 @@ function ns.Specced(p)
     return true
 end
 
+-- Sounds only: the alert draws nothing (no art, texts or screen glow) and keeps every
+-- sound. Its frame moves under a hidden holder, so all the show/hide logic and the
+-- sounds run as usual; while you move alerts it is shown so it can be found.
+local parkHolder
+function ns.SoundOnly(p) return ns.Cfg(p.key).soundOnly and not ns.unlocked and true or false end
+function ns.Park(f, p)
+    if not f then return end
+    local hide = ns.SoundOnly(p)
+    if (f.parked or false) == hide then return end
+    f.parked = hide
+    if not parkHolder then parkHolder = CreateFrame("Frame", nil, UIParent) parkHolder:SetAllPoints() parkHolder:Hide() end
+    local strata = f.GetFrameStrata and f:GetFrameStrata()
+    f:SetParent(hide and parkHolder or UIParent)
+    if strata then f:SetFrameStrata(strata) end
+    if hide then A.Edge(p, false) end
+end
+
+function ns.ParkAll()
+    for _, p in ipairs(ns.PROCS) do
+        if p.kind == "stacks" then ns.Park(St.Get(p), p)
+        elseif p.kind == "spellcd" then ns.Park(St.GetCd(p), p)
+        elseif p.kind ~= "shield" then ns.Park(A.Get(p), p) end
+    end
+    for _, d in ipairs(ns.Shields.DEFS) do ns.Park(ns.Shields.Get(d), d) end
+end
+
 -- Which module draws an entry
 function ns.ApplyOne(p)
-    if p.kind == "shield" then ns.Shields.Apply(p)
-    elseif p.kind == "stacks" then St.Apply(p)
-    elseif p.kind == "spellcd" then St.ApplyCd(p)
-    else A.Apply(p) end
+    if p.kind == "shield" then ns.Shields.Apply(p) ns.Park(ns.Shields.Get(p), p)
+    elseif p.kind == "stacks" then St.Apply(p) ns.Park(St.Get(p), p)
+    elseif p.kind == "spellcd" then St.ApplyCd(p) ns.Park(St.GetCd(p), p)
+    else A.Apply(p) ns.Park(A.Get(p), p) end
 end
 
 function ns.HideOne(p, instant)
@@ -911,6 +942,7 @@ function ns.SetUnlocked(on, key)
     A.SetUnlocked(on)
     St.SetUnlocked(on)
     ns.Shields.ApplyAll()
+    ns.ParkAll()
     if not on then
         for _, p in ipairs(ns.PROCS) do ns.HideOne(p, true) M(p).active = false end
     end

@@ -113,12 +113,12 @@ end
 
 -- the empty marks and the time strip
 local function LayoutBase(c, p)
-    local n, step, vert, shape, w0, h0, sd
+    local n, step, vert, shape, w0, h0, sd, dn
     for i, s in ipairs(c.slots) do
-        local x, y, w, h, over, vertical, cnt, st, sh, side = ns.Pip(p, i)
-        n, step, vert, shape, w0, h0, sd = cnt, st, vertical, sh, w, h, side
+        local x, y, w, h, over, vertical, cnt, st, sh, side, slice, down = ns.Pip(p, i)
+        n, step, vert, shape, w0, h0, sd, dn = cnt, st, vertical, sh, w, h, side, down
         local pt, ax, ay = PipAnchor(p, vertical, side, w)
-        Shape(s, sh, false, math.min(i, cnt), cnt, side)
+        Shape(s, sh, false, slice, cnt, side)
         local grow = sh == "dot" and 1.4 or ((sh == "bar" or sh == "arc" or ns.PIP_ART[sh]) and 1 or 0.85)
         s:SetSize(w * grow, h * grow)
         s:ClearAllPoints(); s:SetPoint("CENTER", c, pt, ax + x, ay + y)
@@ -126,20 +126,22 @@ local function LayoutBase(c, p)
     end
     c.slotAlpha = shape == "dot" and 0.7 or ((ns.PIP_ART[shape] or shape == "arc") and 0.22 or 0.3)
     if c.strip and shape == "arc" then
-        -- the time left: a second arc on the other side that drains
-        local pt, ax, ay = PipAnchor(p, vert, -sd, w0)
-        c.strip:SetStatusBarTexture(MEDIA .. (sd < 0 and "stackarcR" or "stackarcL"))
-        c.stripBg:SetTexture(MEDIA .. (sd < 0 and "stackarcR" or "stackarcL"))
+        -- the time left: a thin line of the same arc just inside it, draining (one arc only)
+        local pt, ax, ay = PipAnchor(p, vert, sd, w0)
+        c.strip:SetStatusBarTexture(MEDIA .. (sd < 0 and "stackarcL" or "stackarcR"))
+        c.stripBg:SetTexture(MEDIA .. (sd < 0 and "stackarcL" or "stackarcR"))
         c.stripBg:SetVertexColor(1, 1, 1, 0.18)
         c.strip:SetOrientation("VERTICAL")
+        if c.strip.SetReverseFill then c.strip:SetReverseFill(dn and true or false) end
         c.strip:ClearAllPoints()
-        c.strip:SetSize(w0, n * step); c.strip:SetPoint("CENTER", c, pt, ax, ay)
+        c.strip:SetSize(w0 * 0.45, n * step * 0.84); c.strip:SetPoint("CENTER", c, pt, ax - sd * w0 * 0.30, ay)
         c.stripArc = true
     elseif c.strip then
         if c.stripArc then
             c.stripArc = nil
             c.strip:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
             c.stripBg:SetColorTexture(0, 0, 0, 0.5)
+            if c.strip.SetReverseFill then c.strip:SetReverseFill(false) end
         end
         local pt, ax, ay = PipAnchor(p, vert)
         local len = n * step - (shape == "bar" and 3 or 4)
@@ -156,9 +158,9 @@ end
 
 -- one lit mark; past the goal it is a red mark over the row, with "+N"
 local function LayoutLit(c, p, i)
-    local x, y, w, h, over, vertical, n, step, shape, side = ns.Pip(p, i)
+    local x, y, w, h, over, vertical, n, step, shape, side, slice = ns.Pip(p, i)
     local pt, ax, ay = PipAnchor(p, vertical, side, w)
-    Shape(c.lit, shape, true, (not over) and i or nil, n, side)
+    Shape(c.lit, shape, true, (not over) and slice or nil, n, side)
     c.over = over or nil
     local lw, lh = w, h
     if shape == "dot" then lw, lh = w * 1.27, h * 1.27 elseif shape ~= "bar" and shape ~= "arc" and not ns.PIP_ART[shape] then lw, lh = w * 0.85, h * 0.85 end
@@ -728,7 +730,7 @@ function St.ApplyGame(p)
     if p.unit ~= "target" then return end
     if U.InCombat() then pendingApply = true return end
     local cfg = ns.Cfg(p.key)
-    local want = cfg.enabled and TalentOK(p) and not ns.unlocked and ns.Opt(p.key, "gameDraw")
+    local want = cfg.enabled and TalentOK(p) and not ns.unlocked and ns.Opt(p.key, "gameDraw") and not cfg.soundOnly
     local g = game[p.key]
     if want and not g then
         local anims = {}

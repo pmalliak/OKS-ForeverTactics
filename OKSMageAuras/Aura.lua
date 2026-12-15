@@ -94,7 +94,7 @@ end
 function A.LayoutPips(f, p)
     if not f.pips then return end
     for i, d in ipairs(f.pips) do
-        local x, y, w, h, over, vertical, n, step, shape, side = ns.Pip(p, i)
+        local x, y, w, h, over, vertical, n, step, shape, side, slice = ns.Pip(p, i)
         local ax, ay = 0, -f.pipOff
         if vertical then ax, ay = f.pipOff + 4, 0 end
         if side then ax = side * (f.pipOff + 4) end
@@ -103,7 +103,7 @@ function A.LayoutPips(f, p)
             if t.SetTexCoord then t:SetTexCoord(0, 1, 0, 1) end
             if shape == "arc" then
                 t:SetTexture(MEDIA .. (side < 0 and "stackarcL" or "stackarcR"))
-                local k = math.min(i, n)
+                local k = slice
                 t:SetTexCoord(0, 1, 1 - k / n, 1 - (k - 1) / n)
             elseif ns.PIP_ART[shape] then t:SetTexture(MEDIA .. ns.PIP_ART[shape])
             elseif shape == "dot" then t:SetTexture(MEDIA .. (lit and "pip" or "pipring")) else t:SetColorTexture(1, 1, 1, 1) end
@@ -642,6 +642,7 @@ local function Refresh()
 end
 
 function A.Edge(p, on, n)
+    if on and ns.SoundOnly(p) then on = false end   -- sounds only: no screen glow either
     local o = owners[p.key]
     if on then
         local c0, k = ns.ColorOf(p, n), ns.EdgeBright(p)

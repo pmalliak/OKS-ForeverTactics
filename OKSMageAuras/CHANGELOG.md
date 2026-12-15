@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.49
+- Sounds only: a tick at the top of every alert's page. The alert draws nothing (no icon, rings, marks, texts, screen glow) and keeps all its sounds. It is shown while you move alerts so you can find it.
+- Arc stack marks: one arc only. The Time strip no longer adds a second arc; it is a thin line just inside the same arc. Grow picks the arc's side and fill: Right or Left of the icon, filling up or down.
+
 ## 0.4.48
 - Every alert's page has its sections in the same order now: look, stack marks, Display, Running out (cooldowns: Before it is ready), Each stack, While active, Missing. Running out moved above Each stack so it sits in the same spot on every page.
 

@@ -290,6 +290,13 @@ local function BuildPage(parent, p)
     Tip(mv, "Shows only this alert so you can drag it. Click again (Lock) when done. The X and Y buttons nudge it. To line it up with the others, use Move in General, which shows them all.")
     y = y - 28
 
+    -- the same tick on every alert: nothing drawn, sounds kept
+    local so = add(Check(page, "Sounds only", function() return cfg().soundOnly end,
+        function(v) cfg().soundOnly = v or nil ns.ApplyOne(p) ns.Tick() end,
+        "Draws nothing for this alert: no icon, rings, marks, texts or screen glow. Every sound still plays. While you move alerts it is shown so you can find it." ..
+        (p.unit == "target" and " On the target a change needs a /reload out of a fight." or "")))
+    so:SetPoint("TOPLEFT", 420, y)
+
     local sizeL = Text(page, "Size")
     sizeL:SetPoint("TOPLEFT", 16, y - 4)
     local size = add(Stepper(page, 46, function() return cfg().scale or 1 end, function(v) cfg().scale = v ns.ApplyOne(p) end,
@@ -415,9 +422,14 @@ local function BuildPage(parent, p)
         local dl = Text(page, "Grow")
         dl:SetPoint("TOPLEFT", 196, y - 4)
         local dd = add(Dropdown(page, 70, function()
+            -- (an arc sits on one side of the icon and fills up or down)
+            if cfg().pipShape == "arc" then
+                return { { "right", "Right, up" }, { "left", "Left, up" }, { "down", "Right, down" }, { "up", "Left, down" } }
+            end
             return { { "right", "Right" }, { "left", "Left" }, { "up", "Up" }, { "down", "Down" } }
         end, function() return cfg().pipDir or "right" end, function(v) cfg().pipDir = v ~= "right" and v or nil relay() end))
         dd:SetPoint("TOPLEFT", 234, y)
+        Tip(dd, "Which way the marks grow. For an Arc: the side of the icon it sits on (right or left), and whether it fills from the bottom up or from the top down.")
         local zl = Text(page, "Size")
         zl:SetPoint("TOPLEFT", 316, y - 4)
         local zs = add(Stepper(page, 40, function() return cfg().pipSize or 1 end,
@@ -501,7 +513,7 @@ local function BuildPage(parent, p)
         wg:SetPoint("TOPLEFT", 342, y)
         -- the same switch on every alert that has a time
         local ts = add(Check(page, "Time strip", function() return cfg().timeStrip end, function(v) cfg().timeStrip = v or nil ns.ApplyOne(p) ns.Tick() end,
-            "A thin line that drains with the time left. With the Arc stack marks it is a second arc on the other side."
+            "A thin line that drains with the time left. With the Arc stack marks it is a thin line just inside the arc."
             .. (p.unit == "target" and " On the target a change needs a /reload." or "")))
         ts:SetPoint("TOPLEFT", 470, y)
         y = y - 28

@@ -476,7 +476,7 @@ function Sh.Tick(now, inCombat)
 end
 
 function Sh.ApplyAll()
-    for _, d in ipairs(Sh.DEFS) do Sh.Apply(d) end
+    for _, d in ipairs(Sh.DEFS) do Sh.Apply(d) ns.Park(Sh.Get(d), d) end
 end
 
 function Sh.HideAll()
