@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.58
+
+- Heating Up: the time line, bar or arc keeps going after a refresh in a fight. A Fire Blast starts the 20 seconds again at once (every Fire Blast hit refreshes it). A Fireball, Scorch or Frostfire Bolt only refreshes it on a crit, which can't be seen in a fight: if the counted time runs out and the proc is still up, the bar goes on from the last of those casts instead of disappearing.
+- For the exact time in fights, add Heating Up to the game's Cooldown Manager (tracked buffs): the alert then uses the game's own timer.
+
 ## 0.4.57
 
 - The time line, bar or arc of a proc no longer sits empty while the proc is still up. When the time is counted (in a fight, where the real time is hidden), it now starts again with every new stack, and if it runs out while the proc is still there it hides instead of staying empty.

@@ -65,6 +65,9 @@ ns.PROCS = {
         detect = { type = "castRatio", target = S.PYROBLAST, refs = { S.FIREBALL, S.FROSTBOLT }, step = 0.25, threshold = 0.9 },
         glow = S.PYROBLAST,
         duration = 20, maxStacks = 3, pips = true,
+        -- what starts its 20 sec again: every Fire Blast hit for sure, the others only
+        -- when they crit (a crit can't be seen in a fight)
+        refreshSure = { S.FIRE_BLAST }, refreshMaybe = { S.FIREBALL, S.SCORCH, S.FROSTFIRE_BOLT },
         sound = "fire", maxSound = "hotstreak", edgeAtMax = true, label = "Pyroblast",
         maxLabel = "PYROBLAST NOW!",
         defaults = { x = 0, y = 180 },

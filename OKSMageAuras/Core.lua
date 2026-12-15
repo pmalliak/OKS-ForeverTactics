@@ -608,6 +608,29 @@ end
 ns.mem = mem
 ns.lostLog = {}
 
+local function InLists(lists, id)
+    if not lists then return false end
+    for _, list in ipairs(lists) do
+        for _, v in ipairs(list) do if v == id then return true end end
+    end
+    return false
+end
+
+-- The counted time of a proc whose real time is hidden. It starts at the first
+-- sighting, again with every new stack and with every cast that surely refreshes it.
+-- When it has run out and the proc is still up, something refreshed it unseen (a crit):
+-- the last cast that could have done it is taken, so the time shown is never too short
+-- before that point and the strip never goes missing.
+local function EstSince(p, m, now)
+    local d = p.duration
+    if not (d and m.estSince) then return nil end
+    if now - m.estSince >= d and m.maybeAt and m.maybeAt > m.estSince then
+        m.estSince, m.maybeAt = m.maybeAt, nil
+    end
+    if now - m.estSince < d then return m.estSince end
+    return nil
+end
+
 local function TimerFor(p, m, now, aExp, aDur, inst)
     if aExp and aDur and aDur > 0 and aExp > 0 then
         return { start = aExp - aDur, dur = aDur }
@@ -620,9 +643,8 @@ local function TimerFor(p, m, now, aExp, aDur, inst)
         end
         if m.durObj ~= nil then return { durationObject = m.durObj } end
     end
-    if ns.Opt(p.key, "estimate") and p.duration and m.estSince and now - m.estSince < p.duration then
-        return { start = m.estSince, dur = p.duration }
-    end
+    local es = ns.Opt(p.key, "estimate") and EstSince(p, m, now)
+    if es then return { start = es, dur = p.duration } end
     return nil
 end
 
@@ -693,7 +715,7 @@ local function EvalProc(p, now, inCombat)
                     date("%H:%M:%S"), p.key, now - (m.since or now), tostring(m.stacks or "-"), v(aOn), v(mOn), v(sOn), v(gOn))
                 if #log > 30 then table.remove(log, 1) end
             end
-            m.active, m.since, m.stacks, m.durObj, m.durAt, m.estSince = false, nil, nil, nil, nil, nil
+            m.active, m.since, m.stacks, m.durObj, m.durAt, m.estSince, m.maybeAt = false, nil, nil, nil, nil, nil, nil
             A.Hide(p)
         end
         A.Edge(p, false)
@@ -707,7 +729,7 @@ local function EvalProc(p, now, inCombat)
     local prevStacks = m.stacks
     m.stacks = stacks
     -- the counted time starts again with every new stack (it refreshes the buff)
-    if fresh or (stacks and prevStacks and stacks > prevStacks) then m.estSince = now end
+    if fresh or (stacks and prevStacks and stacks > prevStacks) then m.estSince, m.maybeAt = now, nil end
     timer = TimerFor(p, m, now, aExp, aDur, aInst)
     local empowered = p.maxStacks and stacks and stacks >= p.maxStacks and p.maxLabel ~= nil
     local label = empowered and p.maxLabel or p.label
@@ -726,7 +748,7 @@ local function EvalProc(p, now, inCombat)
     A.Show(p, { stacks = stacks, count = count, label = label, empowered = empowered, timer = timer, warnLeft = warnLeft,
         -- counted time for the strip; once it has run out while the proc is still up
         -- (a refresh nobody could see) there is no honest time left: no strip, not an empty one
-        est = (p.duration and m.estSince and now - m.estSince < p.duration) and { start = m.estSince, dur = p.duration } or nil })
+        est = EstSince(p, m, now) and { start = m.estSince, dur = p.duration } or nil })
     -- sounds: a stack's own sound when it is reached, else the alert's sound when it shows
     local prev = fresh and 0 or (prevStacks or 0)
     local fx = stacks and ns.Fx(p, stacks) or {}
@@ -949,6 +971,12 @@ function handlers.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
             for _, id in ipairs(p.castStarts) do
                 if id == spellID then M(p).forcedUntil = GetTime() + 1.5 end
             end
+        end
+        -- casts that start the proc's time again while it is up
+        local m = mem[p.key]
+        if m and m.active and (p.refreshSure or p.refreshMaybe) then
+            if InLists(p.refreshSure, spellID) then m.estSince = GetTime()
+            elseif InLists(p.refreshMaybe, spellID) then m.maybeAt = GetTime() end
         end
     end
     Tick()
