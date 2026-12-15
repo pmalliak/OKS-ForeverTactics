@@ -200,6 +200,16 @@ function ns.Cfg(key)
     local p = ns.PROC_BY[key]
     if c.enabled == nil then c.enabled = not p.defaultOff end
     if c.dotsOnly then c.style, c.dotsOnly = "dots", nil end   -- an earlier "Only the stack dots" tick
+    if not c.v447 then
+        -- before 0.4.47 a stack with no icon and no rings also lost its label: keep
+        -- saved setups looking the same (Texts unticked), now that the two are apart
+        c.v447 = true
+        if c.fx then
+            for _, fi in pairs(c.fx) do
+                if type(fi) == "table" and fi.noIcon and (fi.look or c.look) == "none" and fi.noText == nil then fi.noText = true end
+            end
+        end
+    end
     if c.x == nil then c.x = p.defaults.x end
     if c.y == nil then c.y = p.defaults.y end
     if c.sound == nil then c.sound = p.sound end
@@ -467,6 +477,18 @@ function ns.Fx(p, n)
     out.color = own.color
     out.hide = own.hide            -- the alert stays hidden at this stack
     out.noIcon = own.noIcon        -- the spell icon is hidden at this stack
+    out.noMarks = own.noMarks      -- the stack marks are hidden at this stack
+    out.noText = own.noText        -- true: no texts at this stack; false: keep them even with "Stacks only"
+    if n == 0 and p.maxStacks then
+        -- the alert as a whole (what the game-drawn target stacks follow)
+        local allM, allT = true, true
+        for i = 1, p.maxStacks do
+            local fi = cfg.fx and cfg.fx[i]
+            if not (fi and fi.noMarks) then allM = false end
+            if not (fi and fi.noText) then allT = false end
+        end
+        out.noMarks, out.noText = allM or nil, allT or nil
+    end
     -- (stack 0 = the alert's own settings, which every stack starts from)
     if n == 0 and p.maxStacks and not out.noIcon then
         -- the alert as a whole: no icon when no stack shows one
@@ -479,6 +501,10 @@ function ns.Fx(p, n)
     -- no icon and no rings: nothing left to glow behind, so only the dots stay
     if out.noIcon and out.look == "none" and (p.pips or p.kind == "stacks") then out.style = "dots" end
     if ns.Static(p) and out.style ~= "dots" then out.style = "calm" end
+    -- quiet: label and timer numbers hidden. Picking "Stacks only" yourself means that
+    -- (unless Texts is ticked for the stack); a hidden icon alone keeps the texts.
+    local picked = (own.style or cfg.style) == "dots"
+    out.quiet = out.noText == true or (picked and out.noText == nil) or nil
     return out
 end
 

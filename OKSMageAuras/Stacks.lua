@@ -425,7 +425,12 @@ local function Render(p, f, st, now)
     if f.tintN ~= tn then Tint(f, p, tn) end
     f:SetAlpha(st.missing and 0.55 or 1)
     f.icon:SetDesaturated(st.missing and true or false)
-    for i = 1, p.maxStacks do f.lits[i]:SetShown(i <= n) end
+    local noMarks = fx.noMarks and true or false
+    for i = 1, p.maxStacks do f.lits[i]:SetShown(i <= n and not noMarks) end
+    if f.noMarks ~= noMarks then
+        f.noMarks = noMarks
+        if noMarks then for _, s in ipairs(f.slots) do s:Hide() end else LayoutBase(f, p) end
+    end
     local full = n >= p.maxStacks
     if full and style ~= "dots" and fx.look ~= "none" then
         if not f.max:IsShown() then f.max:Show() end
@@ -435,7 +440,7 @@ local function Render(p, f, st, now)
     end
     local left = st.exp and (st.exp - now) or nil
     if left and left < 0 then left = 0 end
-    f.time:SetText((left and ns.Opt(p.key, "timers")) and ("%d"):format(math.ceil(left)) or "")
+    f.time:SetText((left and ns.Opt(p.key, "timers") and fx.noText ~= true) and ("%d"):format(math.ceil(left)) or "")
     -- colour by time left: every mark and the time strip switch together
     local tc, band = ns.TimeColor(p, left)
     if f.band ~= band or f.bandCol ~= tc then
@@ -461,7 +466,7 @@ local function Render(p, f, st, now)
     local wa = ns.WarnAt(p)
     local warn = left and wa > 0 and left <= wa and left > 0 and ns.Opt(p.key, "bigCountdown")
     if warn then
-        f.warn.warnText:SetText(("%d"):format(math.ceil(left)))
+        f.warn.warnText:SetText(fx.noText == true and "" or ("%d"):format(math.ceil(left)))
         f.time:SetText("")   -- the red countdown takes the time's place
         if not f.warn:IsShown() then f.warn:Show() end
         if ns.Static(p) then StopAll(f.warn.warnLoops) else PlayAll(f.warn.warnLoops) end
@@ -472,7 +477,7 @@ local function Render(p, f, st, now)
     f.cd:SetAlpha(dots and 0 or 1)
     f.warn.warnRing:SetShown(not dots and fx.look ~= "none")
     f.max.maxRing:SetShown(fx.look ~= "none")
-    f.label:SetText((not dots and ns.Opt(p.key, "labels")) and (st.label or p.label) or "")
+    f.label:SetText((not fx.quiet and ns.Opt(p.key, "labels")) and (st.label or p.label) or "")
 end
 
 function St.Apply(p)
@@ -634,12 +639,16 @@ local function BuildGame(p)
         if own.style == "dots" then
             -- dots only: no emblem, just the empty dots and the time
             content.ring:Hide(); content.glow:Hide(); content.icon:Hide(); content.iconRing:Hide()
-            content.label:Hide(); content.cd:SetAlpha(0)
+            content.cd:SetAlpha(0)
         elseif own.style == "calm" then
             -- stands still
         else
             PlayAll(content.loops)
         end
+        if own.noIcon and own.style ~= "dots" then content.icon:Hide(); content.iconRing:Hide(); content.cd:SetAlpha(0) end
+        if own.quiet then content.label:Hide() end
+        if own.noText == true then content.time:Hide() end
+        if own.noMarks then for _, s in ipairs(content.slots) do s:Hide() end end
         pcall(btn.SetDurationCooldown, btn, content.cd)
         -- near the end the big red countdown takes over the same spot: this one hides
         -- itself by its formatter (no colour curve, so it can never fall back to "15s")
@@ -668,7 +677,9 @@ local function BuildGame(p)
     end)
     -- one lit dot per stack
     for i = 1, p.maxStacks do
-        AddSlot(p, g, "pip" .. i, math.max(i, first), math.max(i, first), function(content) content.fxN = i LitArt(content, p, i) end)
+        if not ns.Fx(p, 0).noMarks then
+            AddSlot(p, g, "pip" .. i, math.max(i, first), math.max(i, first), function(content) content.fxN = i LitArt(content, p, i) end)
+        end
     end
     -- full stacks: big glow, spinning inner ring, text, pulsing
     if ns.Fx(p, 0).style ~= "dots" and ns.Fx(p, 0).look ~= "none" then AddSlot(p, g, "max", p.maxStacks, p.maxStacks, function(content)

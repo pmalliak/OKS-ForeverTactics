@@ -477,13 +477,19 @@ function A.Show(p, state)
     local dots = fx.style == "dots"
     f.icon:SetShown(not fx.noIcon and not dots)
     f.iconRing:SetShown(not fx.noIcon and not dots)
-    f.cd:SetAlpha(dots and 0 or 1)   -- (SetCooldown can show it again, alpha holds)
+    -- no icon: the sweep goes with it; the timer numbers stay unless the texts are off
+    local bare = dots or fx.noIcon
+    f.cd:SetAlpha((bare and fx.quiet) and 0 or 1)   -- (SetCooldown can show it again, alpha holds)
+    if f.cdSwipe ~= not bare then
+        f.cdSwipe = not bare
+        pcall(f.cd.SetDrawSwipe, f.cd, not bare)
+    end
     -- stack dots: only from a plain number
     if f.pips then
         local n = (not U.Has(state.count) and state.stacks) or nil
         for i, d in ipairs(f.pips) do
-            d.bg:SetShown(n ~= nil and not d.off)
-            d.lit:SetShown(n ~= nil and i <= n and not d.off)
+            d.bg:SetShown(n ~= nil and not d.off and not fx.noMarks)
+            d.lit:SetShown(n ~= nil and i <= n and not d.off and not fx.noMarks)
         end
         -- colour by time left (a proc's time is only known near its end)
         local tc = ns.TimeColor(p, state.warnLeft)
@@ -499,13 +505,13 @@ function A.Show(p, state)
     -- stacks
     if U.IsSecret(state.count) then
         pcall(f.count.SetText, f.count, state.count)
-    elseif state.stacks and state.stacks > 1 then
+    elseif state.stacks and state.stacks > 1 and fx.noText ~= true then
         f.count:SetText(state.stacks)
     else
         f.count:SetText("")
     end
     -- label (running out: the seconds left, in red)
-    if dots then
+    if fx.quiet then
         f.label:SetText("")
     elseif ns.Opt(p.key, "labels") then
         f.label:SetText(state.label or "")
@@ -527,7 +533,7 @@ function A.Show(p, state)
     else
         U.StripOff(f.strip)
     end
-    if state.warnLeft and not dots then
+    if state.warnLeft and not fx.quiet then
         f.warnText:SetText(("%d"):format(math.ceil(state.warnLeft)))
         f.cd:SetHideCountdownNumbers(true)
     else

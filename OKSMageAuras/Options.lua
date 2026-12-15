@@ -199,7 +199,7 @@ local KIND_TEXT = {
 
 local DISPLAY = {
     proc = {
-        { "labels", "Label under it" }, { "timers", "Time left" },
+        { "labels", "Label" }, { "timers", "Time left" },
         { "timerNumbers", "Numbers on the timer", "Off: only the ring sweeping round the icon." },
         { "wings", "Side wings", nil, function(p) return not p.small end },
         { "estimate", "Estimated timer in combat", "When the real time left can't be read, count down the usual duration from when it was seen. It can't see refreshes." },
@@ -211,7 +211,7 @@ local DISPLAY = {
             function(p) return p.unit == "target" end },
     },
     spellcd = {
-        { "labels", "READY label" }, { "timers", "Seconds left" },
+        { "labels", "Label", "The READY word." }, { "timers", "Time left" },
         { "showOnCd", "Show while on cooldown", "Off: hidden while on cooldown, except its warning seconds." },
         { "showReady", "Show while ready in combat" },
         { "cdOutOfCombat", "Also out of combat" },
@@ -483,7 +483,7 @@ local function BuildPage(parent, p)
     -- Per stack
     if p.maxStacks then
         Head("Each stack")
-        local cols = { { "Show", 52 }, { "Sound when reached", 150 }, { "Screen", 252 }, { "Colour", 292 }, { "Rings", 330 }, { "Icon", 412 } }
+        local cols = { { "Show", 52 }, { "Sound when reached", 150 }, { "Screen", 252 }, { "Colour", 292 }, { "Rings", 330 }, { "Icon", 406 }, { "Marks", 432 }, { "Texts", 464 } }
         for _, c in ipairs(cols) do
             local t = Text(page, c[1], "GameFontDisableSmall")
             t:SetPoint("TOPLEFT", c[2], y)
@@ -523,9 +523,19 @@ local function BuildPage(parent, p)
             lb:SetPoint("TOPLEFT", 328, y)
             local ic = add(Check(page, "", function() return not ns.Fx(p, n).noIcon end,
                 function(v) ns.SetFx(key, n, "noIcon", (not v) or nil) end, "Untick to hide the spell icon at this stack."))
-            ic:SetPoint("TOPLEFT", 410, y)
+            ic:SetPoint("TOPLEFT", 408, y)
+            local mk = add(Check(page, "", function() return not ns.Fx(p, n).noMarks end,
+                function(v) ns.SetFx(key, n, "noMarks", (not v) or nil) ns.ApplyOne(p) ns.Tick() end,
+                "Untick to hide the stack marks at this stack: only the icon and the texts stay." ..
+                (p.unit == "target" and " On the target, in a fight, the game draws the marks: they only go when every stack is unticked, after a /reload." or "")))
+            mk:SetPoint("TOPLEFT", 438, y)
+            local tx = add(Check(page, "", function() return not ns.Fx(p, n).quiet end,
+                function(v) ns.SetFx(key, n, "noText", not v) ns.ApplyOne(p) ns.Tick() end,
+                "The label and the numbers at this stack. Hiding the icon keeps them; untick this to hide them too." ..
+                (p.unit == "target" and " On the target, in a fight, this only counts when every stack is unticked, after a /reload." or "")))
+            tx:SetPoint("TOPLEFT", 468, y)
             local pv = Button(page, "Preview", 64, function() ns.PreviewStack(key, n) end)
-            pv:SetPoint("TOPLEFT", 440, y)
+            pv:SetPoint("TOPLEFT", 498, y)
             y = y - 26
         end
     end
