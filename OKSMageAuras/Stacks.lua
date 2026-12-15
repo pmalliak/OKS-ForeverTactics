@@ -740,6 +740,28 @@ function St.ApplyGame(p)
     g.on = want
 end
 
+-- Colour by time left on the marks the game draws: the time itself is hidden there in
+-- a fight, so it is counted from your own casts (Scorch). Only our own textures are
+-- touched, with plain numbers; a refusal changes nothing.
+local function GameBand(p, tc, band)
+    local g = game[p.key]
+    if not g or g.band == band and g.bandCol == tc then return end
+    g.band, g.bandCol = band, tc
+    for _, content in ipairs(g.contents) do
+        if content.lit or content.strip then
+            content.tc = tc
+            pcall(function()
+                local col = Colors(p, content.fxN)
+                local c1, c2, c3 = col[4], col[5], col[6]
+                if tc then c1, c2, c3 = tc[1], tc[2], tc[3] end
+                if content.lit and not content.over then content.lit:SetVertexColor(c1, c2, c3) end
+                if content.strip then content.strip:SetStatusBarColor(c1, c2, c3) end
+            end)
+        end
+    end
+end
+
+function St.GameContents(p) local g = game[p.key] return g and g.contents or {} end
 function St.UsesGame(p)
     local g = game[p.key]
     return g and g.on or false
@@ -976,6 +998,7 @@ function St.Eval(p, now, inCombat)
         c.stacks = n
         if gameDraws then
             HideFrame(f)
+            GameBand(p, ns.TimeColor(p, left))
         else
             Render(p, f, st, now)
         end
@@ -983,6 +1006,7 @@ function St.Eval(p, now, inCombat)
         c.stacks, c.warned = 0, nil
         A.Edge(p, false)
         HideFrame(f)
+        GameBand(p, nil, nil)
     end
     c.src = st and st.src or nil
 end

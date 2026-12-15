@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.44
+- Colour by time left is now on Scorch (Fire Vulnerability) and Winter's Chill too, with the same settings as the other stack alerts. In a fight the game hides the time on the target, so for Scorch it is counted from your own Scorch casts (30 sec from the last one). Winter's Chill can't be counted that way (it comes by chance), so its colours only change out of a fight.
+- Options window a little taller to fit the extra row.
+
 ## 0.4.43
 - Time strip on procs: safer hand-over between the game's hidden timer in a fight and plain numbers out of it, so the line can't freeze or jump.
 

@@ -6,7 +6,7 @@
 local ADDON, ns = ...
 local U, A = ns.U, ns.Aura
 
-local W, H = 760, 740
+local W, H = 760, 766
 local LIST_W = 186
 local frame
 
@@ -548,12 +548,12 @@ local function BuildPage(parent, p)
             .. (p.unit == "target" and " On the target a change needs a /reload." or "")))
         ts:SetPoint("TOPLEFT", 470, y)
         y = y - 28
-        -- (not for stacks on the target: in a fight the game draws those and hides the time)
-        if p.maxStacks and p.kind ~= "shield" and p.unit ~= "target" then
+        if p.maxStacks and p.kind ~= "shield" then
             local own = p.kind == "stacks"
             local tc = add(Check(page, "Colour by time left", function() return cfg().timeColor end, function(v) cfg().timeColor = v or nil ns.ApplyOne(p) ns.Tick() end,
                 "All stack marks and the time strip change colour together as the time runs out."
-                .. (p.unit == "target" and " In a fight the game draws these on the target and hides the time, so there only the time number can change colour." or "")
+                .. (p.unit == "target" and (p.refresh and " On the target the game hides the time in a fight, so it is counted from your own casts."
+                    or " On the target the game hides the time in a fight and this one can't be counted from your casts, so the colours only change out of a fight.") or "")
                 .. (not own and " This alert only knows its time near the end, so only the last seconds colour applies." or "")))
             tc:SetPoint("TOPLEFT", 12, y)
             if own then
