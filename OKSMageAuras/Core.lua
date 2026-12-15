@@ -381,6 +381,18 @@ function ns.Static(p) return ns.Cfg(p.key).animSpeed == 0 end
 -- Stack marks (dots or bar sections): where mark i sits and how big it is.
 -- x, y are offsets from the middle of the row; w, h its size; over = past the goal
 -- (drawn in red over the last mark, or over the whole bar); n = how many are drawn.
+-- Colour by time left: the colour every stack mark takes with `left` sec to go, and a
+-- band name; nil = each stack's own colour. Last seconds start at the "Warn at" time.
+function ns.TimeColor(p, left)
+    local cfg = ns.Cfg(p.key)
+    if not cfg.timeColor or not left then return nil end
+    local last = cfg.lastAt or ns.WarnAt(p)
+    if last and last > 0 and left <= last then return cfg.lastColor or { 1, 0.2, 0.15 }, "last" end
+    local low = cfg.lowAt or 10
+    if low > 0 and left <= low then return cfg.lowColor or { 1, 0.85, 0.2 }, "low" end
+    return nil
+end
+
 -- stack marks drawn from one of our pictures (the same picture lit and empty)
 ns.PIP_ART = { flame = "flamemark", ice = "snowmark", ember = "ember", spark = "spark", snow = "snowflake" }
 function ns.Pip(p, i)

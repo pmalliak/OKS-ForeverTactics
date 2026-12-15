@@ -282,9 +282,12 @@ local function Tint(c, p, n)
     if c.ring then c.ring:SetVertexColor(col[1] * r, col[2] * r, col[3] * r) end
     if c.iconRing then c.iconRing:SetVertexColor(col[4], col[5], col[6]) end
     if c.slots then for _, s in ipairs(c.slots) do s:SetVertexColor(col[1], col[2], col[3], c.slotAlpha or 0.7) end end
-    if c.strip then c.strip:SetStatusBarColor(col[4], col[5], col[6]) end
+    if c.strip then
+        if c.tc then c.strip:SetStatusBarColor(c.tc[1], c.tc[2], c.tc[3]) else c.strip:SetStatusBarColor(col[4], col[5], col[6]) end
+    end
     if c.label then c.label:SetTextColor(col[4], col[5], col[6]) end
     if c.lit and c.over then c.lit:SetVertexColor(1, 0.15, 0.15); c.litGlow:SetVertexColor(1 * g, 0.1 * g, 0.1 * g)
+    elseif c.lit and c.tc then c.lit:SetVertexColor(c.tc[1], c.tc[2], c.tc[3]); c.litGlow:SetVertexColor(c.tc[1] * g, c.tc[2] * g, c.tc[3] * g)
     elseif c.lit then c.lit:SetVertexColor(col[4], col[5], col[6]); c.litGlow:SetVertexColor(col[1] * g, col[2] * g, col[3] * g) end
     if c.maxGlow then
         c.maxGlow:SetVertexColor(col[1] * g, col[2] * g, col[3] * g); c.maxRing:SetVertexColor(col[4] * i, col[5] * i, col[6] * i)
@@ -433,6 +436,13 @@ local function Render(p, f, st, now)
     local left = st.exp and (st.exp - now) or nil
     if left and left < 0 then left = 0 end
     f.time:SetText((left and ns.Opt(p.key, "timers")) and ("%d"):format(math.ceil(left)) or "")
+    -- colour by time left: every mark and the time strip switch together
+    local tc, band = ns.TimeColor(p, left)
+    if f.band ~= band or f.bandCol ~= tc then
+        f.band, f.bandCol, f.tc = band, tc, tc
+        for i, l in ipairs(f.lits) do l.tc = tc Tint(l, p, i) end
+        Tint(f, p, f.tintN)
+    end
     if ns.Opt(p.key, "timers") and st.exp and st.dur then
         local k = st.exp .. ":" .. st.dur
         if f.timerKey ~= k then f.timerKey = k f.cd:SetCooldown(st.exp - st.dur, st.dur) end

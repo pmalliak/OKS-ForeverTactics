@@ -549,6 +549,32 @@ local function BuildPage(parent, p)
         local wg = add(Check(page, "Screen glow", function() return cfg().warnGlow end, function(v) cfg().warnGlow = v end))
         wg:SetPoint("TOPLEFT", 342, y)
         y = y - 28
+        -- (not for stacks on the target: in a fight the game draws those and hides the time)
+        if p.maxStacks and p.kind ~= "shield" and p.unit ~= "target" then
+            local own = p.kind == "stacks"
+            local tc = add(Check(page, "Colour by time left", function() return cfg().timeColor end, function(v) cfg().timeColor = v or nil ns.ApplyOne(p) ns.Tick() end,
+                "All stack marks and the time strip change colour together as the time runs out."
+                .. (p.unit == "target" and " In a fight the game draws these on the target and hides the time, so there only the time number can change colour." or "")
+                .. (not own and " This alert only knows its time near the end, so only the last seconds colour applies." or "")))
+            tc:SetPoint("TOPLEFT", 12, y)
+            if own then
+                local ll = Text(page, "Low at")
+                ll:SetPoint("TOPLEFT", 200, y - 4)
+                local ls = add(Stepper(page, 46, function() return cfg().lowAt or 10 end, function(v) cfg().lowAt = v ns.Tick() end,
+                    0, 60, 1, function(v) return (v or 0) <= 0 and "off" or ("%d sec"):format(v) end))
+                ls:SetPoint("TOPLEFT", 246, y)
+                local lsw = add(Swatch(page, function() return cfg().lowColor or { 1, 0.85, 0.2 } end,
+                    function(c) cfg().lowColor = c ns.Tick() end, function() return cfg().lowColor ~= nil end))
+                lsw:SetPoint("TOPLEFT", 350, y)
+            end
+            local rl = Text(page, "Last seconds")
+            rl:SetPoint("TOPLEFT", 390, y - 4)
+            local rsw = add(Swatch(page, function() return cfg().lastColor or { 1, 0.2, 0.15 } end,
+                function(c) cfg().lastColor = c ns.Tick() end, function() return cfg().lastColor ~= nil end))
+            rsw:SetPoint("TOPLEFT", 472, y)
+            Tip(rl, "From the Warn at time on.")
+            y = y - 28
+        end
     end
 
     -- Cooldown

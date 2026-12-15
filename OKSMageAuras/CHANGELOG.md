@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.41
+- Colour by time left (under Running out): all stack marks and the time strip change colour together as the time runs out. Own colour while there is plenty, a Low colour from the seconds you pick (yellow), and a Last seconds colour from the Warn at time (red). Both colours can be changed. Arcane Blast has all of it; Heating Up and other procs only know their time near the end, so they get the Last seconds colour. Not on Scorch and Winter's Chill: in a fight the game draws those and hides the time.
+
 ## 0.4.40
 - Stack marks: Arc. The stacks show as one curved arc beside the icon, like the shield arcs, cut into one slice per stack and filling from the bottom up. Grow direction left or right picks the side. With Time strip on, a second arc on the other side drains with the time left. Goal works: past it the whole arc turns red with "+1". Style "Stacks only" leaves just the arc(s). New picture files: needs a full game restart.
 - Shields (Ice Barrier, Mana Shield, wards): a Look choice, Shield art or a plain Bar (lying or upright) with Length, Thick and a Time strip.

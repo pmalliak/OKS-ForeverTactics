@@ -480,6 +480,15 @@ function A.Show(p, state)
             d.bg:SetShown(n ~= nil and not d.off)
             d.lit:SetShown(n ~= nil and i <= n and not d.off)
         end
+        -- colour by time left (a proc's time is only known near its end)
+        local tc = ns.TimeColor(p, state.warnLeft)
+        if f.pipTc ~= tc then
+            f.pipTc = tc
+            local c = tc or select(2, pcall(ns.ColorOf, p, f.tintN))
+            for _, d in ipairs(f.pips) do
+                if tc then d.lit:SetVertexColor(tc[1], tc[2], tc[3]) else d.lit:SetVertexColor(c[4], c[5], c[6]) end
+            end
+        end
         if n ~= nil then state = setmetatable({ stacks = 1 }, { __index = state }) end
     end
     -- stacks
