@@ -233,6 +233,7 @@ function U.StripObj(s, obj)
         s.obj = obj
     end
     if not s:IsShown() then s:Show() end
+    return true
 end
 function U.StripOff(s)
     if s.obj ~= nil and s.ClearTimerDuration then pcall(s.ClearTimerDuration, s) end

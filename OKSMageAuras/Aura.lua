@@ -586,10 +586,18 @@ function A.Show(p, state)
         local c = stc or select(2, pcall(ns.ColorOf, p, f.tintN))
         if stc then f.strip:SetStatusBarColor(stc[1], stc[2], stc[3]) elseif type(c) == "table" then f.strip:SetStatusBarColor(c[4], c[5], c[6]) end
     end
-    if ns.Cfg(p.key).timeStrip and t then
-        if t.durationObject ~= nil then U.StripObj(f.strip, t.durationObject)
-        elseif U.IsSecret(t.start) or U.IsSecret(t.dur) then U.StripOff(f.strip)
-        else U.StripTime(f.strip, t.start and t.dur and t.start + t.dur, t.dur) end
+    -- the strip always has a time: the real one when it can be read, else the game's
+    -- own timer, else the usual length counted from when the proc was seen
+    local e = state.est
+    if ns.Cfg(p.key).timeStrip and (t or e) then
+        local ok = false
+        if t and t.durationObject ~= nil then ok = U.StripObj(f.strip, t.durationObject)
+        elseif t and not (U.IsSecret(t.start) or U.IsSecret(t.dur)) and t.start and t.dur then
+            U.StripTime(f.strip, t.start + t.dur, t.dur); ok = true
+        end
+        if not ok then
+            if e then U.StripTime(f.strip, e.start + e.dur, e.dur) else U.StripOff(f.strip) end
+        end
     else
         U.StripOff(f.strip)
     end

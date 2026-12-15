@@ -225,7 +225,7 @@ local DISPLAY = {
     },
     stacks = {
         { "icon", "Icon", "The spell icon. Untick to keep only the effects, marks and texts. Each stack can also hide it on its own below." },
-        { "labels", "Label" }, { "timers", "Time left" },
+        { "labels", "Label" }, { "timers", "Time left", "The seconds left as a number, and the sweep on the icon. The big red countdown has its own tick. For the game-drawn target stacks a change needs a /reload." },
         { "bigCountdown", "Big red countdown", "The last seconds as a big red number on the icon, in place of the normal time. For the game-drawn target stacks a change needs a /reload." },
         { "gameDraw", "Game draws target stacks", "Scorch and Winter's Chill on your target are hidden from addons in combat. On: the game draws their real dots and time with our art. Off: counted from your casts. Needs a /reload.",
             function(p) return p.unit == "target" end },
@@ -457,7 +457,7 @@ local function BuildPage(parent, p)
             function(v) cfg().pipSize = (math.abs(v - 1) > 0.001) and v or nil relay() end,
             0.5, 2.5, 0.1, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
         zs:SetPoint("TOPLEFT", 348, y)
-        local gc = add(Check(page, "Bigger each", function() return cfg().pipGrow end, function(v) cfg().pipGrow = v or nil relay() end,
+        local gc = add(Check(page, "Bigger", function() return cfg().pipGrow end, function(v) cfg().pipGrow = v or nil relay() end,
             "Dots: each one a bit bigger than the one before."))
         gc:SetPoint("TOPLEFT", 446, y)
         y = y - 28

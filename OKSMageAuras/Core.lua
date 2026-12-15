@@ -707,7 +707,8 @@ local function EvalProc(p, now, inCombat)
     else
         m.warned = nil
     end
-    A.Show(p, { stacks = stacks, count = count, label = label, empowered = empowered, timer = timer, warnLeft = warnLeft })
+    A.Show(p, { stacks = stacks, count = count, label = label, empowered = empowered, timer = timer, warnLeft = warnLeft,
+        est = (p.duration and m.since) and { start = m.since, dur = p.duration } or nil })
     -- sounds: a stack's own sound when it is reached, else the alert's sound when it shows
     local prev = fresh and 0 or (prevStacks or 0)
     local fx = stacks and ns.Fx(p, stacks) or {}

@@ -704,9 +704,13 @@ local function BuildGame(p)
         end
         if own.noIcon and own.style ~= "dots" then content.icon:Hide(); content.iconRing:Hide(); content.cd:SetAlpha(0) end
         if own.quiet then content.label:Hide() end
-        if own.noText == true then content.time:Hide() end
+        -- "Time left" unticked (or texts off): no time number and no sweep, like the
+        -- alerts we draw ourselves. The number is not even handed to the game.
+        local showTime = ns.Opt(p.key, "timers") and own.noText ~= true
+        if not showTime then content.time:SetText("") content.time:Hide() end
         if own.noMarks then for _, s in ipairs(content.slots) do s:Hide() end end
-        pcall(btn.SetDurationCooldown, btn, content.cd)
+        if ns.Opt(p.key, "timers") then pcall(btn.SetDurationCooldown, btn, content.cd) else content.cd:SetAlpha(0) end
+        ns.gameTextLog[#ns.gameTextLog + 1] = p.key .. " time number: " .. (showTime and "on" or "off (Time left unticked)")
         -- near the end the big red countdown takes over the same spot: this one hides
         -- itself by its formatter (no colour curve, so it can never fall back to "15s")
         local w = ns.WarnAt(p)
@@ -721,6 +725,7 @@ local function BuildGame(p)
             ns.gameTextLog[#ns.gameTextLog + 1] = p.key .. " time strip: " .. (ok and "ok" or "refused")
             content.strip:SetShown(ok and true or false)
         end
+        if not showTime then content.label:SetText(p.label) return end
         g.baseBtn, g.baseTime = btn, content.time
         local done = white and TryText(p, "time", btn, content.time, { textFormatter = white })
         if done and not big and w > 0 then
@@ -749,7 +754,7 @@ local function BuildGame(p)
         if own.style ~= "calm" then PlayAll(content.maxLoops) end
     end) end
     -- running out: a big red countdown that is invisible until the last `warn` sec
-    if ns.WarnAt(p) > 0 and ns.Opt(p.key, "bigCountdown") then
+    if ns.WarnAt(p) > 0 and ns.Opt(p.key, "bigCountdown") and ns.Fx(p, 0).noText ~= true then
         local wb = AddSlot(p, g, "warn", first, p.maxStacks, function(content, btn)
             -- above the base slot's icon, swipe and time (another slot's frame)
             local holder = CreateFrame("Frame", nil, content)
@@ -845,6 +850,7 @@ local function GameBand(p, tc, band)
     else g.bandFails = (g.bandFails or 0) + 1 end
 end
 
+St.game = game   -- built once per session (a change needs a /reload); the tests clear it
 function St.GameContents(p) local g = game[p.key] return g and g.contents or {} end
 function St.UsesGame(p)
     local g = game[p.key]
