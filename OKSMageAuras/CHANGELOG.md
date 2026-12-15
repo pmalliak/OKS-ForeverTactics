@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.4.47
-- Each stack has three separate ticks now: Icon, Marks and Texts. Hiding the icon no longer hides the label and numbers; untick Texts for that. Untick Marks to show only the icon and the texts at that stack (for example stacks 1 and 2 without dots, stack 3 with them). Setups saved before this keep their look.
+- Each stack has three separate ticks now: Icon, Marks and Texts. Hiding the icon no longer hides the label and numbers; untick Texts for that. Untick Marks to show only the icon and the texts at that stack (for example stacks 1 and 2 without dots, stack 3 with them). A stack you had set to no icon and no rings gets its label and numbers back: untick Texts there if you don't want them.
 - Picking Style "Stacks only" still hides the label and timer numbers, unless Texts is ticked for the stack.
 - Same names on every page: "Label" and "Time left" (cooldowns said "READY label" and "Seconds left").
 - Scorch and Winter's Chill in a fight follow Marks and Texts only when every stack is unticked, after a /reload.

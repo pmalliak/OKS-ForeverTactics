@@ -200,16 +200,6 @@ function ns.Cfg(key)
     local p = ns.PROC_BY[key]
     if c.enabled == nil then c.enabled = not p.defaultOff end
     if c.dotsOnly then c.style, c.dotsOnly = "dots", nil end   -- an earlier "Only the stack dots" tick
-    if not c.v447 then
-        -- before 0.4.47 a stack with no icon and no rings also lost its label: keep
-        -- saved setups looking the same (Texts unticked), now that the two are apart
-        c.v447 = true
-        if c.fx then
-            for _, fi in pairs(c.fx) do
-                if type(fi) == "table" and fi.noIcon and (fi.look or c.look) == "none" and fi.noText == nil then fi.noText = true end
-            end
-        end
-    end
     if c.x == nil then c.x = p.defaults.x end
     if c.y == nil then c.y = p.defaults.y end
     if c.sound == nil then c.sound = p.sound end
