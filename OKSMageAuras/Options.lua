@@ -218,35 +218,36 @@ local KIND_TEXT = {
 
 local DISPLAY = {
     proc = {
-        { "labels", "Label" }, { "timers", "Time left" },
+        { "icon", "Icon", "The spell icon. Untick to keep only the effects, marks and texts." }, { "labels", "Label" }, { "timers", "Time left" },
         { "timerNumbers", "Numbers on the timer", "Off: only the ring sweeping round the icon." },
         { "wings", "Side wings", nil, function(p) return not p.small end },
         { "estimate", "Estimated timer in combat", "When the real time left can't be read, count down the usual duration from when it was seen. It can't see refreshes." },
     },
     stacks = {
+        { "icon", "Icon", "The spell icon. Untick to keep only the effects, marks and texts. Each stack can also hide it on its own below." },
         { "labels", "Label" }, { "timers", "Time left" },
         { "bigCountdown", "Big red countdown", "The last seconds as a big red number on the icon, in place of the normal time. For the game-drawn target stacks a change needs a /reload." },
         { "gameDraw", "Game draws target stacks", "Scorch and Winter's Chill on your target are hidden from addons in combat. On: the game draws their real dots and time with our art. Off: counted from your casts. Needs a /reload.",
             function(p) return p.unit == "target" end },
     },
     spellcd = {
-        { "labels", "Label", "The READY word." }, { "timers", "Time left" },
+        { "icon", "Icon", "The spell icon. Untick to keep only the effects and texts." }, { "labels", "Label", "The READY word." }, { "timers", "Time left" },
         { "showOnCd", "Show while on cooldown", "Off: hidden while on cooldown, except its warning seconds." },
         { "showReady", "Show while ready in combat" },
         { "cdOutOfCombat", "Also out of combat" },
     },
-    reminder = { { "labels", "Label" } },
+    reminder = { { "icon", "Icon", "The spell icon." }, { "labels", "Label" } },
     shield = { { "timers", "Time left" } },
 }
 
 -- the display settings copied by "Copy to all"
-local COPY = { "labels", "timers", "timerNumbers", "wings", "estimate", "bigCountdown", "gameDraw", "cdOutOfCombat", "autoSpec", "scale" }
+local COPY = { "icon", "labels", "timers", "timerNumbers", "wings", "estimate", "bigCountdown", "gameDraw", "cdOutOfCombat", "autoSpec", "scale" }
 
 local function Flag(p, name)
     local v = ns.Cfg(p.key)[name]
     if v == nil then v = p[name] end
     if v == nil then v = ns.db[name] end
-    if v == nil and (name == "showOnCd" or name == "showReady") then v = true end
+    if v == nil and (name == "showOnCd" or name == "showReady" or name == "icon") then v = true end
     return v
 end
 
@@ -511,9 +512,9 @@ local function BuildPage(parent, p)
         if not d[4] or d[4](p) then
             local name = d[1]
             local cb = add(Check(page, d[2], function() return Flag(p, name) end, function(v) cfg()[name] = v apply() end, d[3]))
-            cb:SetPoint("TOPLEFT", 12 + col * 260, y)
+            cb:SetPoint("TOPLEFT", 12 + col * 186, y)
             col = col + 1
-            if col == 2 then col = 0 y = y - 24 end
+            if col == 3 then col = 0 y = y - 24 end
         end
     end
     if col ~= 0 then y = y - 24 end

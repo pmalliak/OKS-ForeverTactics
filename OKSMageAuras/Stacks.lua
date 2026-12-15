@@ -136,7 +136,10 @@ local function LayoutBase(c, p)
     c.lowY, c.timeSpot = nil, nil
     c.slotAlpha = shape == "dot" and 0.7 or ((ns.PIP_ART[shape] or shape == "arc") and 0.22 or 0.3)
     local tsv = ns.Cfg(p.key).timeStrip
-    if c.strip and U.StripIsArc(tsv) and c.icon then
+    -- (arc marks with the time arc on the same side: one arc only, the time is the thin
+    -- line inside it)
+    local sameSide = shape == "arc" and ((tsv == "arcL") == (sd < 0))
+    if c.strip and U.StripIsArc(tsv) and c.icon and not sameSide then
         -- the strip as an arc of its own beside the icon
         U.StripArc(c.strip, c.stripBg, tsv, c.icon, 40)
         c.stripArc = true
@@ -1341,6 +1344,11 @@ St.Flag = Flag
 
 local function ShowCd(f, ready)
     if not f:IsShown() then f:Show() end
+    local noIcon = ns.Cfg(f.proc.key).icon == false   -- Display: Icon unticked
+    if f.noIcon ~= noIcon then
+        f.noIcon = noIcon
+        f.icon:SetShown(not noIcon); f.iconRing:SetShown(not noIcon); f.cd:SetAlpha(noIcon and 0 or 1)
+    end
     if ready then
         f.icon:SetDesaturated(false)
         f.icon:SetVertexColor(1, 1, 1)

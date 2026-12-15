@@ -471,7 +471,7 @@ function ns.Fx(p, n)
     if out.glow == nil then out.glow = def.glow end
     out.color = own.color
     out.hide = own.hide            -- the alert stays hidden at this stack
-    out.noIcon = own.noIcon        -- the spell icon is hidden at this stack
+    out.noIcon = own.noIcon or (cfg.icon == false) or nil   -- the spell icon is hidden (this stack, or the whole alert)
     out.noMarks = own.noMarks      -- the stack marks are hidden at this stack
     out.noText = own.noText        -- true: no texts at this stack; false: keep them even with "Stacks only"
     if n == 0 and p.maxStacks then

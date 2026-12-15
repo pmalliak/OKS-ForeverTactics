@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.52
+- Display has an Icon tick on every alert with an icon (procs without stacks like Clearcasting, stacks, cooldowns, reminders). Untick it to keep only the effects, marks, texts and the time arc.
+- Arc stack marks with the time arc on the same side: still one arc, the time is the thin line inside it. On the other side it is its own arc.
+- Display ticks sit three to a row.
+
 ## 0.4.51
 - The time strip has shapes now, the same list on every alert that has a time (procs like Clearcasting and Missile Barrage, stacks, cooldowns, shields): no strip, line, bar (a thicker line), arc left, arc right. The arc is a curved arc beside the icon that drains as the time runs out, like the shield arcs. It sits where the Time strip tick was: at the end of the Running out row (cooldowns: Before it is ready).
 
