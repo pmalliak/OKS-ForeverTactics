@@ -209,7 +209,9 @@ function U.NewStrip(parent, w, thick)
     return s
 end
 function U.StripTime(s, endAt, len)
-    if not (endAt and len and len > 0) then return U.StripOff(s) end
+    if U.IsSecret(endAt) or U.IsSecret(len) or not (endAt and len and len > 0) then return U.StripOff(s) end
+    -- an armed timer owns the fill: take it back before plain values
+    if s.obj ~= nil and s.ClearTimerDuration then pcall(s.ClearTimerDuration, s) end
     s.obj = nil
     if s.endAt ~= endAt or s.len ~= len then
         s.endAt, s.len = endAt, len
@@ -224,12 +226,15 @@ function U.StripObj(s, obj)
         s.endAt, s.len = nil, nil
         local I = Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.Immediate
         local D = Enum.StatusBarTimerDirection and Enum.StatusBarTimerDirection.RemainingTime
+        s:SetMinMaxValues(0, 1)
         if not (pcall(s.SetTimerDuration, s, obj, I, D) or pcall(s.SetTimerDuration, s, obj)) then return U.StripOff(s) end
+        if s.SetToTargetValue then pcall(s.SetToTargetValue, s) end
         s.obj = obj
     end
     if not s:IsShown() then s:Show() end
 end
 function U.StripOff(s)
+    if s.obj ~= nil and s.ClearTimerDuration then pcall(s.ClearTimerDuration, s) end
     s.endAt, s.len, s.obj = nil, nil, nil
     if s:IsShown() then s:Hide() end
 end

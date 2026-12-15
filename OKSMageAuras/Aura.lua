@@ -522,6 +522,7 @@ function A.Show(p, state)
     local t = state.timer
     if ns.Cfg(p.key).timeStrip and t then
         if t.durationObject ~= nil then U.StripObj(f.strip, t.durationObject)
+        elseif U.IsSecret(t.start) or U.IsSecret(t.dur) then U.StripOff(f.strip)
         else U.StripTime(f.strip, t.start and t.dur and t.start + t.dur, t.dur) end
     else
         U.StripOff(f.strip)

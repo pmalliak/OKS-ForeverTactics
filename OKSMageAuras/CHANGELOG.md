@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.43
+- Time strip on procs: safer hand-over between the game's hidden timer in a fight and plain numbers out of it, so the line can't freeze or jump.
+
 ## 0.4.42
 - Time strip is now the same switch on every alert that has a time. Procs (Clearcasting, Missile Barrage, Heating Up, Fingers of Frost...) get a line under the icon or under the stack marks that drains with the buff. Cooldowns (Fire Blast, Combustion, Arcane Power, Presence of Mind, Counterspell) get a line under the icon that drains until the spell is ready. Shields have it with the arc art too, not only with the Bar look. The switch sits in the same place on each page: at the end of the Running out row (cooldowns: Before it is ready).
 
