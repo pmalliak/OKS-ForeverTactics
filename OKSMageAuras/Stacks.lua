@@ -753,7 +753,9 @@ local function GameBand(p, tc, band)
                 local col = Colors(p, content.fxN)
                 local c1, c2, c3 = col[4], col[5], col[6]
                 local g1, g2, g3 = col[1], col[2], col[3]
-                if tc then c1, c2, c3, g1, g2, g3 = tc[1], tc[2], tc[3], tc[1], tc[2], tc[3] end
+                local gk = ns.Bright(p) * (ns.SizeDim(p))
+                g1, g2, g3 = g1 * gk, g2 * gk, g3 * gk
+                if tc then c1, c2, c3, g1, g2, g3 = tc[1], tc[2], tc[3], tc[1] * gk, tc[2] * gk, tc[3] * gk end
                 if content.lit and not content.over then
                     content.lit:SetVertexColor(c1, c2, c3)
                     if content.litGlow then content.litGlow:SetVertexColor(g1, g2, g3) end
@@ -764,9 +766,10 @@ local function GameBand(p, tc, band)
         end
     end
     -- /oma scorch shows the first outcome; a refused change is tried again (3 times at most)
-    if not g.bandLogged then
+    local fight = InCombatLockdown and InCombatLockdown()
+    if tc and fight and not g.bandLogged then
         g.bandLogged = true
-        ns.gameTextLog[#ns.gameTextLog + 1] = p.key .. " colour by time: " .. (allOk and "ok" or "refused")
+        ns.gameTextLog[#ns.gameTextLog + 1] = p.key .. " colour by time, in a fight: " .. (allOk and "ok" or "refused")
     end
     if allOk then g.band, g.bandCol, g.bandFails = band, tc, nil
     else g.bandFails = (g.bandFails or 0) + 1 end
