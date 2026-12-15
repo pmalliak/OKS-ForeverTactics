@@ -378,6 +378,37 @@ end
 
 -- Animation speed 0 = static; brightness of the moving art (fire starts dimmer)
 function ns.Static(p) return ns.Cfg(p.key).animSpeed == 0 end
+-- Stack marks (dots or bar sections): where mark i sits and how big it is.
+-- x, y are offsets from the middle of the row; w, h its size; over = past the goal
+-- (drawn in red over the last mark, or over the whole bar); n = how many are drawn.
+function ns.Pip(p, i)
+    local cfg = ns.Cfg(p.key)
+    local max = p.maxStacks or 1
+    local n = cfg.goal and math.max(1, math.min(cfg.goal, max)) or max
+    local k = cfg.pipSize or 1
+    local shape = cfg.pipShape or "dot"
+    local dir = cfg.pipDir or "right"
+    local idx = math.min(i, n)
+    local w, h, step
+    if shape == "bar" then
+        w, h = 24 * k, 8 * k
+        step = w + 3
+    else
+        local s = 15 * k
+        if cfg.pipGrow and n > 1 then s = s * (0.7 + 0.6 * (idx - 1) / (n - 1)) end
+        w, h = s, s
+        step = 19 * k * (cfg.pipGrow and 1.15 or 1)
+    end
+    local along = (idx - (n + 1) / 2) * step
+    if dir == "left" or dir == "down" then along = -along end
+    local vertical = dir == "up" or dir == "down"
+    if vertical then
+        if shape == "bar" then w, h = h, w end
+        return 0, along, w, h, i > n, true, n, step, shape
+    end
+    return along, 0, w, h, i > n, false, n, step, shape
+end
+
 function ns.EdgeBright(p)
     if p.kind == "shield" then return ns.Cfg(p.key).edgeBright or 1 end
     return ns.Cfg(p.key).edgeBright or (p.school == "fire" and 0.6) or 1

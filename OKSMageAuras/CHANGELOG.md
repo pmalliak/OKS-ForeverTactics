@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.38
+- Minimal stacks. Each stack alert has new choices on its page: Stack marks (Dots, Squares, Diamonds, Bar), Grow direction (right, left, up, down), Size, and "Bigger each" (every mark a bit bigger than the one before, so you read the count at a glance).
+- Bar: one section per stack, sections fill as stacks come. With Style "Stacks only" that is all you see.
+- Goal: say how many stacks you want (Arcane Blast: 1). Only that many sections are drawn. A stack past it shows as a red mark with "+1" and plays the "Over it" sound.
+- Time strip: a thin line next to the marks that drains with the time left (Scorch, Winter's Chill, Arcane Blast). For Scorch and Winter's Chill it needs /reload; /oma scorch says if the game accepted it.
+- "Dots only" is now called "Stacks only".
+
 ## 0.4.37
 - Scorch / Winter's Chill on the target: the big red countdown no longer shows "12s". The white time and the red countdown now hide and show by their number format (no colour fade), so the game can't fall back to its own "s" style. If the game refuses the red one, the white time stays to the end. /oma scorch shows what the game accepted. Needs /reload.
 

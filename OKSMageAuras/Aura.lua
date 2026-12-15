@@ -90,6 +90,26 @@ end
 ----------------------------------------------------------------------
 -- Building one alert
 ----------------------------------------------------------------------
+-- The stack marks of a proc: dots or bar sections, any direction (see ns.Pip)
+function A.LayoutPips(f, p)
+    if not f.pips then return end
+    for i, d in ipairs(f.pips) do
+        local x, y, w, h, over, vertical, n, step, shape = ns.Pip(p, i)
+        local ax, ay = 0, -f.pipOff
+        if vertical then ax, ay = f.pipOff + 4, 0 end
+        for _, t in ipairs({ d.bg, d.lit }) do
+            local lit = t == d.lit
+            if shape == "dot" then t:SetTexture(MEDIA .. (lit and "pip" or "pipring")) else t:SetColorTexture(1, 1, 1, 1) end
+            if t.SetRotation then t:SetRotation(shape == "diamond" and math.pi / 4 or 0) end
+            local g = shape == "dot" and (lit and 1.13 or 1.2) or (shape == "bar" and 1 or 0.85)
+            t:SetSize(w * g, h * g)
+            t:ClearAllPoints(); t:SetPoint("CENTER", f, "CENTER", ax + x, ay + y)
+        end
+        d.off = over or nil          -- past the goal: not drawn
+        d.dim = shape ~= "dot"
+    end
+end
+
 local function Build(p)
     local small = p.small
     local size = small and 76 or 150
@@ -170,15 +190,13 @@ local function Build(p)
     -- stack dots under the icon (Heating Up, Fingers of Frost)
     if p.pips and p.maxStacks and not small then
         f.pips = {}
-        local n, step = p.maxStacks, 20
-        for i = 1, n do
-            local x = (i - (n + 1) / 2) * step
+        f.pipOff = isz / 2 + 14
+        for i = 1, p.maxStacks do
             local bg = Tex(top, "OVERLAY", 0, "pipring", 18)
-            bg:ClearAllPoints(); bg:SetPoint("CENTER", f, "CENTER", x, -isz / 2 - 14)
             local lit = Tex(top, "OVERLAY", 1, "pip", 17)
-            lit:ClearAllPoints(); lit:SetPoint("CENTER", bg, "CENTER")
             f.pips[i] = { bg = bg, lit = lit }
         end
+        A.LayoutPips(f, p)
     end
 
     -- particles and idle loops: timing follows the animation speed
@@ -318,7 +336,7 @@ local function Tint(f, p, n)
     for _, pt in ipairs(f.parts) do pt:SetVertexColor(c[4] * r, c[5] * r, c[6] * r) end
     f.label:SetTextColor(c[4], c[5], c[6])
     if f.pips then
-        for _, d in ipairs(f.pips) do d.bg:SetVertexColor(c[1], c[2], c[3], 0.8) d.lit:SetVertexColor(c[4], c[5], c[6]) end
+        for _, d in ipairs(f.pips) do d.bg:SetVertexColor(c[1], c[2], c[3], d.dim and 0.3 or 0.8) d.lit:SetVertexColor(c[4], c[5], c[6]) end
     end
 end
 
@@ -354,6 +372,8 @@ function A.Apply(p)
     local ps = f:GetScale() or 1   -- offsets count in the frame's own scale; saved places are screen units
     f:SetPoint("CENTER", UIParent, "CENTER", (cfg.x or 0) / ps, (cfg.y or 0) / ps)
     f.boxText:SetText(f.name)
+    A.LayoutPips(f, p)
+    Tint(f, p, f.tintN)
     -- the numbers' own nudge (Number X / Y) and size
     U.NumFont(f.warnText, p.small and 18 or 26, p)
     U.CenterText(f.warnText, f.icon, 0, p)
@@ -450,8 +470,8 @@ function A.Show(p, state)
     if f.pips then
         local n = (not U.Has(state.count) and state.stacks) or nil
         for i, d in ipairs(f.pips) do
-            d.bg:SetShown(n ~= nil)
-            d.lit:SetShown(n ~= nil and i <= n)
+            d.bg:SetShown(n ~= nil and not d.off)
+            d.lit:SetShown(n ~= nil and i <= n and not d.off)
         end
         if n ~= nil then state = setmetatable({ stacks = 1 }, { __index = state }) end
     end

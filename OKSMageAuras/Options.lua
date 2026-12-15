@@ -6,7 +6,7 @@
 local ADDON, ns = ...
 local U, A = ns.U, ns.Aura
 
-local W, H = 760, 680
+local W, H = 760, 740
 local LIST_W = 186
 local frame
 
@@ -377,11 +377,11 @@ local function BuildPage(parent, p)
             stl:SetPoint("TOPLEFT", 376, y - 4)
             local sd = add(Dropdown(page, 92, function()
                 local t = { { "full", "Full" }, { "calm", "Calm" } }
-                if p.maxStacks then t[3] = { "dots", "Dots only" } end
+                if p.maxStacks then t[3] = { "dots", "Stacks only" } end
                 return t
             end, function() return cfg().style or "full" end, function(v) cfg().style = v ~= "full" and v or nil ns.Tick() page.Refresh() end))
             sd:SetPoint("TOPLEFT", 414, y)
-            Tip(sd, "Full: everything moves. Calm: the art stands still. Dots only: just the stack dots. Each stack can still pick its own below." ..
+            Tip(sd, "Full: everything moves. Calm: the art stands still. Stacks only: just the stack marks (dots or bar). Each stack can still pick its own below." ..
                 (p.unit == "target" and " In combat the game draws this one: only this whole-alert choice counts there, and a change needs a /reload." or ""))
         end
         y = y - 28
@@ -397,6 +397,53 @@ local function BuildPage(parent, p)
             0.1, 1, 0.1, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
         es:SetPoint("TOPLEFT", 330, y)
         Tip(es, "How strong the screen edge glow is, apart from Brightness. Fire starts at 60%.")
+        y = y - 28
+    end
+
+    -- Stack marks: dots or a bar with sections, direction, size, goal, time strip
+    if p.maxStacks and (p.kind == "stacks" or p.pips) then
+        local function relay() ns.ApplyOne(p) ns.Tick() end
+        local ml = Text(page, "Stack marks")
+        ml:SetPoint("TOPLEFT", 16, y - 4)
+        local md = add(Dropdown(page, 84, function()
+            return { { "dot", "Dots" }, { "square", "Squares" }, { "diamond", "Diamonds" }, { "bar", "Bar" } }
+        end, function() return cfg().pipShape or "dot" end, function(v) cfg().pipShape = v ~= "dot" and v or nil relay() end))
+        md:SetPoint("TOPLEFT", 100, y)
+        Tip(md, "How the stacks are drawn. Bar: one section per stack that fills up. For a minimal alert, set Style to Stacks only." ..
+            (p.unit == "target" and " On the target a change needs a /reload." or ""))
+        local dl = Text(page, "Grow")
+        dl:SetPoint("TOPLEFT", 196, y - 4)
+        local dd = add(Dropdown(page, 70, function()
+            return { { "right", "Right" }, { "left", "Left" }, { "up", "Up" }, { "down", "Down" } }
+        end, function() return cfg().pipDir or "right" end, function(v) cfg().pipDir = v ~= "right" and v or nil relay() end))
+        dd:SetPoint("TOPLEFT", 234, y)
+        local zl = Text(page, "Size")
+        zl:SetPoint("TOPLEFT", 316, y - 4)
+        local zs = add(Stepper(page, 40, function() return cfg().pipSize or 1 end,
+            function(v) cfg().pipSize = (math.abs(v - 1) > 0.001) and v or nil relay() end,
+            0.5, 2.5, 0.1, function(v) return ("%d%%"):format(math.floor((v or 1) * 100 + 0.5)) end))
+        zs:SetPoint("TOPLEFT", 348, y)
+        local gc = add(Check(page, "Bigger each", function() return cfg().pipGrow end, function(v) cfg().pipGrow = v or nil relay() end,
+            "Dots: each one a bit bigger than the one before."))
+        gc:SetPoint("TOPLEFT", 446, y)
+        y = y - 28
+        local gl = Text(page, "Goal")
+        gl:SetPoint("TOPLEFT", 16, y - 4)
+        local gs = add(Stepper(page, 40, function() return cfg().goal or 0 end,
+            function(v) cfg().goal = (v and v > 0) and v or nil relay() end,
+            0, p.maxStacks, 1, function(v) return (v or 0) <= 0 and "off" or tostring(v) end))
+        gs:SetPoint("TOPLEFT", 52, y)
+        Tip(gs, "How many stacks you want. Only that many marks are drawn (1 = a single section). More stacks than that: the marks turn red with +1, +2." ..
+            (p.unit == "target" and " On the target a change needs a /reload." or ""))
+        if p.kind == "stacks" then
+            local ol = Text(page, "Over it")
+            ol:SetPoint("TOPLEFT", 150, y - 4)
+            local os = add(SoundButton(page, 110, function() return cfg().goalSound or "alarm" end, function(v) cfg().goalSound = v end, p))
+            os:SetPoint("TOPLEFT", 200, y)
+            local tc = add(Check(page, "Time strip", function() return cfg().timeStrip end, function(v) cfg().timeStrip = v or nil relay() end,
+                "A thin line along the marks that drains with the time left." .. (p.unit == "target" and " On the target a change needs a /reload." or "")))
+            tc:SetPoint("TOPLEFT", 330, y)
+        end
         y = y - 28
     end
 
@@ -424,7 +471,7 @@ local function BuildPage(parent, p)
         end
         y = y - 14
         local function ShowItems()
-            return { { "full", "Full" }, { "calm", "Calm" }, { "dots", "Dots only" }, { "hidden", "Hidden" } }
+            return { { "full", "Full" }, { "calm", "Calm" }, { "dots", "Stacks only" }, { "hidden", "Hidden" } }
         end
         local function LookItems()
             return { { "default", "Default" }, { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" }, { "none", "None" } }
@@ -440,7 +487,7 @@ local function BuildPage(parent, p)
                 ns.SetFx(key, n, "hide", v == "hidden" or nil)
                 ns.SetFx(key, n, "style", v ~= "hidden" and v or nil)
             end))
-            Tip(sh, "Full: everything moves. Calm: the art stands still. Dots only: just the stack dots. Hidden: nothing on the alert (sounds and the screen glow still work).")
+            Tip(sh, "Full: everything moves. Calm: the art stands still. Stacks only: just the stack marks (dots or bar). Hidden: nothing on the alert (sounds and the screen glow still work).")
             sh:SetPoint("TOPLEFT", 50, y)
             local sb = add(SoundButton(page, 108, function() return ns.Fx(p, n).sound or "none" end,
                 function(v) ns.SetFx(key, n, "sound", v) end, p))

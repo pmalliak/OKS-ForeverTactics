@@ -81,6 +81,78 @@ local function PipX(i, n) return (i - (n + 1) / 2) * (PIP + GAP) end
 -- The emblem art. Used twice: for our own frame, and (split in parts) inside the
 -- slots of the game's aura container.
 ----------------------------------------------------------------------
+-- Where the row of stack marks is anchored on the frame
+local function PipAnchor(p, vertical)
+    if not vertical then return "BOTTOM", 0, 12 end
+    if ns.Fx(p, 0).style == "dots" then return "CENTER", 0, 0 end
+    return "CENTER", 38, 10   -- a column beside the icon
+end
+
+local function Shape(t, shape, lit)
+    if shape == "dot" then
+        t:SetTexture(MEDIA .. (lit and "pip" or "pipring"))
+    else
+        t:SetColorTexture(1, 1, 1, 1)
+    end
+    if t.SetRotation then t:SetRotation(shape == "diamond" and math.pi / 4 or 0) end
+end
+
+-- the empty marks and the time strip
+local function LayoutBase(c, p)
+    local n, step, vert, shape, w0, h0
+    for i, s in ipairs(c.slots) do
+        local x, y, w, h, over, vertical, cnt, st, sh = ns.Pip(p, i)
+        n, step, vert, shape, w0, h0 = cnt, st, vertical, sh, w, h
+        local pt, ax, ay = PipAnchor(p, vertical)
+        Shape(s, sh, false)
+        local grow = sh == "dot" and 1.4 or (sh == "bar" and 1 or 0.85)
+        s:SetSize(w * grow, h * grow)
+        s:ClearAllPoints(); s:SetPoint("CENTER", c, pt, ax + x, ay + y)
+        s:SetShown(not over)
+    end
+    c.slotAlpha = shape == "dot" and 0.7 or 0.3
+    if c.strip then
+        local pt, ax, ay = PipAnchor(p, vert)
+        local len = n * step - (shape == "bar" and 3 or 4)
+        local thick = math.max(2, 2 * (ns.Cfg(p.key).pipSize or 1))
+        c.strip:SetOrientation(vert and "VERTICAL" or "HORIZONTAL")
+        c.strip:ClearAllPoints()
+        if vert then
+            c.strip:SetSize(thick, len); c.strip:SetPoint("CENTER", c, pt, ax - w0 / 2 - 4 - thick / 2, ay)
+        else
+            c.strip:SetSize(len, thick); c.strip:SetPoint("CENTER", c, pt, ax, ay - h0 / 2 - 4 - thick / 2)
+        end
+    end
+end
+
+-- one lit mark; past the goal it is a red mark over the row, with "+N"
+local function LayoutLit(c, p, i)
+    local x, y, w, h, over, vertical, n, step, shape = ns.Pip(p, i)
+    local pt, ax, ay = PipAnchor(p, vertical)
+    Shape(c.lit, shape, true)
+    c.over = over or nil
+    local lw, lh = w, h
+    if shape == "dot" then lw, lh = w * 1.27, h * 1.27 elseif shape ~= "bar" then lw, lh = w * 0.85, h * 0.85 end
+    c.lit:ClearAllPoints()
+    if over and shape == "bar" then
+        -- the whole bar turns red
+        if vertical then lh = n * step - 3 else lw = n * step - 3 end
+        c.lit:SetPoint("CENTER", c, pt, ax, ay)
+    else
+        if over then lw, lh = lw * 1.25, lh * 1.25 end
+        c.lit:SetPoint("CENTER", c, pt, ax + x, ay + y)
+    end
+    c.lit:SetSize(lw, lh)
+    if shape == "bar" then c.litGlow:SetSize(lw * 1.25, lh * 1.25) c.litGlow:SetAlpha(0.3)
+    else c.litGlow:SetSize(w * 2.2, h * 2.2) c.litGlow:SetAlpha(0.6) end
+    if c.overText then
+        c.overText:SetText(over and ("+" .. (i - n)) or "")
+        c.overText:ClearAllPoints()
+        if vertical then c.overText:SetPoint("BOTTOM", c, pt, ax, ay + n * step / 2 + 2)
+        else c.overText:SetPoint("LEFT", c, pt, ax + n * step / 2 + 2, ay) end
+    end
+end
+
 local function BaseArt(c, p, w)
     local look = A.LOOKS[p.school] or A.LOOKS.arcane
     c.glow = Tex(c, "BACKGROUND", 0, "glow", 96)
@@ -101,10 +173,16 @@ local function BaseArt(c, p, w)
     c.iconRing:SetPoint("CENTER", c.icon, "CENTER")
     c.slots = {}
     for i = 1, p.maxStacks do
-        local s = Tex(c, "ARTWORK", 0, "pipring", PIP + 6)
-        s:SetPoint("CENTER", c, "BOTTOM", PipX(i, p.maxStacks), 12)
-        c.slots[i] = s
+        c.slots[i] = Tex(c, "ARTWORK", 0, "pipring", PIP + 6)
     end
+    -- time strip: a thin line along the marks that drains with the time left
+    c.strip = CreateFrame("StatusBar", nil, c)
+    c.strip:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    c.strip:SetMinMaxValues(0, 1); c.strip:SetValue(1)
+    c.stripBg = c.strip:CreateTexture(nil, "BACKGROUND")
+    c.stripBg:SetAllPoints(); c.stripBg:SetColorTexture(0, 0, 0, 0.5)
+    c.strip:Hide()
+    LayoutBase(c, p)
     c.loops = { Loop(c.ring, "spin", -360, nil, 14), Loop(c.glow, "alpha", 0.5, 0.95, 1.3) }
     c.cd = CreateFrame("Cooldown", nil, c, "CooldownFrameTemplate")
     c.cd:SetAllPoints(c.icon)
@@ -129,10 +207,12 @@ end
 
 local function LitArt(c, p, i)
     c.lit = Tex(c, "OVERLAY", 0, "pip", PIP + 4)
-    c.lit:SetPoint("CENTER", c, "BOTTOM", PipX(i, p.maxStacks), 12)
     c.litGlow = Tex(c, "OVERLAY", -1, "glow", PIP * 2.2)
     c.litGlow:SetPoint("CENTER", c.lit, "CENTER")
-    c.litGlow:SetAlpha(0.6)
+    c.overText = c:CreateFontString(nil, "OVERLAY")
+    c.overText:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
+    c.overText:SetTextColor(1, 0.25, 0.25)
+    LayoutLit(c, p, i)
 end
 
 local function MaxArt(c, p)
@@ -167,9 +247,11 @@ local function Tint(c, p, n)
     if c.glow then c.glow:SetVertexColor(col[1] * g, col[2] * g, col[3] * g) end
     if c.ring then c.ring:SetVertexColor(col[1] * r, col[2] * r, col[3] * r) end
     if c.iconRing then c.iconRing:SetVertexColor(col[4], col[5], col[6]) end
-    if c.slots then for _, s in ipairs(c.slots) do s:SetVertexColor(col[1], col[2], col[3], 0.7) end end
+    if c.slots then for _, s in ipairs(c.slots) do s:SetVertexColor(col[1], col[2], col[3], c.slotAlpha or 0.7) end end
+    if c.strip then c.strip:SetStatusBarColor(col[4], col[5], col[6]) end
     if c.label then c.label:SetTextColor(col[4], col[5], col[6]) end
-    if c.lit then c.lit:SetVertexColor(col[4], col[5], col[6]); c.litGlow:SetVertexColor(col[1] * g, col[2] * g, col[3] * g) end
+    if c.lit and c.over then c.lit:SetVertexColor(1, 0.15, 0.15); c.litGlow:SetVertexColor(1 * g, 0.1 * g, 0.1 * g)
+    elseif c.lit then c.lit:SetVertexColor(col[4], col[5], col[6]); c.litGlow:SetVertexColor(col[1] * g, col[2] * g, col[3] * g) end
     if c.maxGlow then
         c.maxGlow:SetVertexColor(col[1] * g, col[2] * g, col[3] * g); c.maxRing:SetVertexColor(col[4] * i, col[5] * i, col[6] * i)
         c.maxText:SetTextColor(col[4], col[5], col[6])
@@ -207,6 +289,7 @@ function St.BuildFrame(p)
     f:Hide()
     f.proc = p
     BaseArt(f, p, w)
+    f.strip:SetScript("OnUpdate", function(self) if self.exp then self:SetValue(math.max(0, self.exp - GetTime())) end end)
     f.lits = {}
     for i = 1, p.maxStacks do
         local l = CreateFrame("Frame", nil, f)
@@ -322,6 +405,15 @@ local function Render(p, f, st, now)
     elseif f.timerKey then
         f.cd:Clear(); f.timerKey = nil
     end
+    -- the time strip drains with the time left
+    if ns.Cfg(p.key).timeStrip and st.exp and st.dur and st.dur > 0 then
+        f.strip.exp = st.exp
+        f.strip:SetMinMaxValues(0, st.dur)
+        f.strip:SetValue(left or 0)
+        if not f.strip:IsShown() then f.strip:Show() end
+    elseif f.strip:IsShown() then
+        f.strip:Hide()
+    end
     local wa = ns.WarnAt(p)
     local warn = left and wa > 0 and left <= wa and left > 0 and ns.Opt(p.key, "bigCountdown")
     if warn then
@@ -348,7 +440,10 @@ function St.Apply(p)
         f.speedK = k
         for _, r in ipairs(f.speedAnims or {}) do r.a:SetDuration(r.dur * k) end
     end
-    for i, l in ipairs(f.lits) do Tint(l, p, i) end
+    LayoutBase(f, p)
+    if f.strip and not cfg.timeStrip then f.strip:Hide() end
+    for i, l in ipairs(f.lits) do LayoutLit(l, p, i) Tint(l, p, i) end
+    Tint(f, p, f.tintN)
     Tint(f.max, p, p.maxStacks)
     local bk = ns.Bright(p)
     local gk = ns.SizeDim(p)
@@ -507,6 +602,15 @@ local function BuildGame(p)
         local w = ns.WarnAt(p)
         local big = w > 0 and ns.Opt(p.key, "bigCountdown")
         local white = big and RuleFmt("white", w) or SecondsFmt()
+        -- the time strip, driven by the game (set its direction before binding)
+        if ns.Cfg(p.key).timeStrip and btn.SetDurationBar then
+            local o = {}
+            if Enum.StatusBarInterpolation then o.interpolation = Enum.StatusBarInterpolation.Immediate end
+            if Enum.StatusBarTimerDirection then o.direction = Enum.StatusBarTimerDirection.RemainingTime end
+            local ok = pcall(btn.SetDurationBar, btn, content.strip, o) or pcall(btn.SetDurationBar, btn, content.strip)
+            ns.gameTextLog[#ns.gameTextLog + 1] = p.key .. " time strip: " .. (ok and "ok" or "refused")
+            content.strip:SetShown(ok and true or false)
+        end
         g.baseBtn, g.baseTime = btn, content.time
         local done = white and TryText(p, "time", btn, content.time, { textFormatter = white })
         if done and not big and w > 0 then
@@ -809,7 +913,8 @@ function St.Eval(p, now, inCombat)
         -- sounds: a stack's own sound when reached (full stacks by default), once when running out
         local fx = ns.Fx(p, n)
         if n > (c.stacks or 0) then
-            if fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound, nil, p) end
+            if cfg.goal and n > cfg.goal then ns.PlaySound(cfg.goalSound or "alarm", nil, p)
+            elseif fx.sound and fx.sound ~= "none" then ns.PlaySound(fx.sound, nil, p) end
             if n >= p.maxStacks and not gameDraws and fx.style ~= "dots" and fx.look ~= "none" then if not ns.Static(p) then f.burst.ag:Stop() f.burst.ag:Play() end end
         end
         local left = st.exp and st.exp - now
