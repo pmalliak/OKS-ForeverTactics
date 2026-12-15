@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.45
+- Scorch colour by time left in a fight: the glow behind each mark changes colour too, and /oma scorch now says whether the game let the colour change ("colour by time: ok/refused").
+
 ## 0.4.44
 - Colour by time left is now on Scorch (Fire Vulnerability) and Winter's Chill too, with the same settings as the other stack alerts. In a fight the game hides the time on the target, so for Scorch it is counted from your own Scorch casts (30 sec from the last one). Winter's Chill can't be counted that way (it comes by chance), so its colours only change out of a fight.
 - Options window a little taller to fit the extra row.
