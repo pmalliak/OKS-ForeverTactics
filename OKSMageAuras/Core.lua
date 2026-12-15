@@ -606,6 +606,7 @@ local function M(p)
     return m
 end
 ns.mem = mem
+ns.lostLog = {}
 
 local function TimerFor(p, m, now, aExp, aDur, inst)
     if aExp and aDur and aDur > 0 and aExp > 0 then
@@ -629,17 +630,22 @@ local function EvalProc(p, now, inCombat)
     local m = M(p)
     local active, stacks, timer, count
     local aOn, aStacks, aExp, aDur, aInst = D.Aura(p)
-    local src
+    local src, mOn, sOn, gOn
     if aOn ~= nil and not inCombat then
         active, stacks, src = aOn, aStacks, "aura"
         D.Side(p)   -- learn the usual costs and cast times before the fight
     else
-        local mOn, mInst = D.Manager(p, now)
-        local sOn, sStacks = D.Side(p)
-        local gOn = D.Glow(p)
+        local mInst, sStacks
+        mOn, mInst = D.Manager(p, now)
+        sOn, sStacks = D.Side(p)
+        gOn = D.Glow(p)
         -- in combat a hidden buff may read as "not there", so only a found buff counts
         if aOn == true then
             active, stacks, src = aOn, aStacks, "aura"
+        elseif mOn == false and sOn == true then
+            -- the Cooldown Manager drops the buff for a moment when it is refreshed (a
+            -- new stack): the spell itself still shows the effect, so that wins
+            active, stacks, src = true, sStacks, "side"
         elseif mOn ~= nil then
             active, src = mOn, "manager"
             aInst = mInst
@@ -679,6 +685,14 @@ local function EvalProc(p, now, inCombat)
     elseif m.active and m.seenAt and now - m.seenAt < 0.4 then active, stacks = true, m.stacks end
     if not active then
         if m.active then
+            if inCombat then
+                -- /oma lost: why an alert went away in a fight
+                local function v(x) if x == nil then return "?" end return x and "yes" or "no" end
+                local log = ns.lostLog
+                log[#log + 1] = ("%s %s: gone after %.1f s (%s stacks). buff %s, Cooldown Manager %s, spell effect %s, glow %s"):format(
+                    date("%H:%M:%S"), p.key, now - (m.since or now), tostring(m.stacks or "-"), v(aOn), v(mOn), v(sOn), v(gOn))
+                if #log > 30 then table.remove(log, 1) end
+            end
             m.active, m.since, m.stacks, m.durObj, m.durAt = false, nil, nil, nil, nil
             A.Hide(p)
         end
@@ -1044,6 +1058,10 @@ SlashCmdList.OKSMAGEAURAS = function(msg)
         local log = ns.gameTextLog or {}
         if #log == 0 then U.Print("nothing set up yet (the target stacks are drawn by the game after a /reload, out of combat)") end
         for i = math.max(1, #log - 15), #log do U.Print(log[i]) end
+    elseif msg == "lost" then
+        local log = ns.lostLog
+        if #log == 0 then U.Print("no proc alert has gone away in a fight since the last /reload") end
+        for i = math.max(1, #log - 9), #log do U.Print(log[i]) end
     elseif msg == "active" then
         ns.debugActive = not ns.debugActive
         U.Print("active-look readings in chat: %s", ns.debugActive and "on: a line each time a reading changes (Combustion, Arcane Power, Presence of Mind)" or "off")

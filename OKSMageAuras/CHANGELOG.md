@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.56
+
+- A proc alert (Heating Up and the others) no longer goes away for a moment when the Cooldown Manager drops the buff while it is refreshed: as long as the spell itself still shows the effect (Pyroblast casting faster), the alert stays.
+- `/oma lost` lists the proc alerts that went away in a fight, with what each reading said at that moment.
+
 ## 0.4.55
 
 - Scorch and Winter's Chill on your target: with "Time left" unticked the game no longer draws the seconds or the sweep. Since 0.4.47 a hidden icon kept its texts, and these two ignored the tick. Needs a /reload after changing it. The big red countdown has its own tick.
