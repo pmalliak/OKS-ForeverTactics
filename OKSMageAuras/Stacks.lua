@@ -114,6 +114,9 @@ end
 -- the empty marks and the time strip
 local function LayoutBase(c, p)
     local n, step, vert, shape, w0, h0, sd, dn
+    -- the real edges of the row of marks (from its anchor), so the strip and the texts
+    -- are placed past them whatever the mark, Size and "Bigger each"
+    local minX, maxX, minY, maxY
     for i, s in ipairs(c.slots) do
         local x, y, w, h, over, vertical, cnt, st, sh, side, slice, down = ns.Pip(p, i)
         n, step, vert, shape, w0, h0, sd, dn = cnt, st, vertical, sh, w, h, side, down
@@ -123,7 +126,14 @@ local function LayoutBase(c, p)
         s:SetSize(w * grow, h * grow)
         s:ClearAllPoints(); s:SetPoint("CENTER", c, pt, ax + x, ay + y)
         s:SetShown(not over)
+        if not over then
+            local hw, hh = w * grow / 2, h * grow / 2
+            minX, maxX = math.min(minX or x - hw, x - hw), math.max(maxX or x + hw, x + hw)
+            minY, maxY = math.min(minY or y - hh, y - hh), math.max(maxY or y + hh, y + hh)
+        end
     end
+    minX, maxX, minY, maxY = minX or 0, maxX or 0, minY or 0, maxY or 0
+    c.lowY, c.timeSpot = nil, nil
     c.slotAlpha = shape == "dot" and 0.7 or ((ns.PIP_ART[shape] or shape == "arc") and 0.22 or 0.3)
     if c.strip and shape == "arc" then
         -- the time left: a thin line of the same arc just inside it, draining (one arc only)
@@ -144,16 +154,40 @@ local function LayoutBase(c, p)
             if c.strip.SetReverseFill then c.strip:SetReverseFill(false) end
         end
         local pt, ax, ay = PipAnchor(p, vert)
-        local len = n * step - (shape == "bar" and 3 or 4)
         local thick = math.max(2, 2 * (ns.Cfg(p.key).pipSize or 1))
+        local on = ns.Cfg(p.key).timeStrip
         c.strip:SetOrientation(vert and "VERTICAL" or "HORIZONTAL")
         c.strip:ClearAllPoints()
         if vert then
-            c.strip:SetSize(thick, len); c.strip:SetPoint("CENTER", c, pt, ax - w0 / 2 - 4 - thick / 2, ay)
+            -- beside the column, on the side away from the icon
+            c.strip:SetSize(thick, maxY - minY)
+            c.strip:SetPoint("CENTER", c, pt, ax + maxX + 3 + thick / 2, ay + (minY + maxY) / 2)
         else
-            c.strip:SetSize(len, thick); c.strip:SetPoint("CENTER", c, pt, ax, ay - h0 / 2 - 4 - thick / 2)
+            -- under the row, as long as the row
+            c.strip:SetSize(maxX - minX, thick)
+            c.strip:SetPoint("CENTER", c, pt, ax + (minX + maxX) / 2, ay + minY - 3 - thick / 2)
+        end
+        -- how far below the frame's bottom edge the marks (and the strip) reach
+        if pt == "BOTTOM" then c.lowY = ay + minY - ((on and not vert) and (3 + thick) or 0) end
+        -- no icon at all ("Stacks only"): the time goes next to the marks, not over them
+        if ns.Fx(p, 0).style == "dots" then
+            if vert then c.timeSpot = { "RIGHT", ax + minX - 4, ay + (minY + maxY) / 2 }
+            else c.timeSpot = { "BOTTOM", ax + (minX + maxX) / 2, ay + maxY + 3 } end
         end
     end
+end
+
+-- Texts that must stay clear of the marks and the strip: the time (and the red
+-- countdown) with no icon, and the full-stacks text under the alert
+local function PlaceTime(c, fs)
+    if not (c and fs and c.timeSpot) then return end
+    fs:ClearAllPoints()
+    fs:SetPoint(c.timeSpot[1], c, "CENTER", c.timeSpot[2], c.timeSpot[3])
+end
+local function PlaceMaxText(mc, lowY)
+    if not (mc and mc.maxText) then return end
+    mc.maxText:ClearAllPoints()
+    mc.maxText:SetPoint("TOP", mc, "BOTTOM", 0, math.min(-2, (lowY or 0) - 3))
 end
 
 -- one lit mark; past the goal it is a red mark over the row, with "+N"
@@ -505,6 +539,9 @@ function St.Apply(p)
     f:SetPoint("CENTER", UIParent, "CENTER", (cfg.x or 0) / ps, (cfg.y or 0) / ps)
     U.NumFont(f.time, 15, p); U.CenterText(f.time, f.icon, 0, p)
     U.NumFont(f.warn.warnText, 22, p); U.CenterText(f.warn.warnText, f.icon, 0, p)
+    PlaceTime(f, f.time)
+    if f.timeSpot then f.warn.warnText:ClearAllPoints() f.warn.warnText:SetPoint(f.timeSpot[1], f, "CENTER", f.timeSpot[2], f.timeSpot[3]) end
+    PlaceMaxText(f.max, f.lowY)
     f:EnableMouse(ns.unlocked and true or false)
     f.box:SetShown(ns.unlocked and true or false)
     f.boxText:SetShown(ns.unlocked and true or false)
@@ -635,6 +672,8 @@ local function BuildGame(p)
     AddSlot(p, g, "base", first, p.maxStacks, function(content, btn)
         BaseArt(content, p)
         U.CenterText(content.time, content.icon, 0, p, true)
+        PlaceTime(content, content.time)
+        g.lowY, g.timeSpot = content.lowY, content.timeSpot
         local own = ns.Fx(p, 0)
         if own.look == "none" then content.ring:Hide(); content.glow:Hide()
         elseif own.look then content.ring:SetTexture(MEDIA .. (A.LOOKS[own.look] or A.LOOKS.arcane).outer) end
@@ -687,6 +726,7 @@ local function BuildGame(p)
     if ns.Fx(p, 0).style ~= "dots" and ns.Fx(p, 0).look ~= "none" then AddSlot(p, g, "max", p.maxStacks, p.maxStacks, function(content)
         content.fxN = p.maxStacks
         MaxArt(content, p)
+        PlaceMaxText(content, g.lowY)
         local own = ns.Fx(p, 0)
         if own.look == "none" then content.maxRing:Hide()
         elseif own.look then content.maxRing:SetTexture(MEDIA .. (A.LOOKS[own.look] or A.LOOKS.arcane).inner) end
@@ -702,6 +742,7 @@ local function BuildGame(p)
             content.warnText = holder:CreateFontString(nil, "OVERLAY")
             U.NumFont(content.warnText, 22, p)
             U.CenterText(content.warnText, content.icon or content, not content.icon and 10 or 0, p, true)
+            if g.timeSpot then content.warnText:ClearAllPoints() content.warnText:SetPoint(g.timeSpot[1], content, "CENTER", g.timeSpot[2], g.timeSpot[3]) end
             content.warnText:SetTextColor(RED[1], RED[2], RED[3])
             local red = RuleFmt("red", ns.WarnAt(p))
             if not (red and TryText(p, "red countdown", btn, content.warnText, { textFormatter = red })) then

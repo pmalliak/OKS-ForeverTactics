@@ -93,6 +93,7 @@ end
 -- The stack marks of a proc: dots or bar sections, any direction (see ns.Pip)
 function A.LayoutPips(f, p)
     if not f.pips then return end
+    local minX, maxX, minY, maxY, vert, arc
     for i, d in ipairs(f.pips) do
         local x, y, w, h, over, vertical, n, step, shape, side, slice = ns.Pip(p, i)
         local ax, ay = 0, -f.pipOff
@@ -114,7 +115,31 @@ function A.LayoutPips(f, p)
         end
         d.off = over or nil          -- past the goal: not drawn
         d.dim = shape ~= "dot"
+        vert, arc = vertical, shape == "arc"
+        if not over then
+            local g = shape == "dot" and 1.2 or ((shape == "bar" or shape == "arc" or ns.PIP_ART[shape]) and 1 or 0.85)
+            local hw, hh = w * g / 2, h * g / 2
+            minX, maxX = math.min(minX or ax + x - hw, ax + x - hw), math.max(maxX or ax + x + hw, ax + x + hw)
+            minY, maxY = math.min(minY or ay + y - hh, ay + y - hh), math.max(maxY or ay + y + hh, ay + y + hh)
+        end
     end
+    -- from the icon outwards: marks, then the time strip, then the label; each placed
+    -- past the real edge of the one before, whatever the mark and its size
+    local thick = math.max(2, 2 * (ns.Cfg(p.key).pipSize or 1))
+    local low = -(f.isz / 2 + 7)
+    f.strip:ClearAllPoints()
+    if minY and not vert and not arc then
+        f.strip:SetSize(maxX - minX, thick)
+        f.strip:SetPoint("TOP", f, "CENTER", (minX + maxX) / 2, minY - 3)
+        low = minY - (ns.Cfg(p.key).timeStrip and (3 + thick) or 0)
+    else
+        f.strip:SetSize(f.isz + 8, thick)
+        f.strip:SetPoint("TOP", f, "CENTER", 0, -(f.isz / 2 + 7))
+        low = math.min(minY or 0, ns.Cfg(p.key).timeStrip and -(f.isz / 2 + 7 + thick) or 0)
+    end
+    local base = -f.omaSize / 2 + 14     -- where the label's top sits by default (from the middle)
+    f.label:ClearAllPoints()
+    f.label:SetPoint("TOP", f, "CENTER", 0, math.min(base, low - 3))
 end
 
 local function Build(p)
@@ -195,6 +220,7 @@ local function Build(p)
     f.label:SetShadowOffset(1, -1)
 
     -- time strip: under the icon, or under the stack marks
+    f.isz, f.omaSize = isz, size
     f.strip = U.NewStrip(top, isz + 8, 2)
     f.strip:SetPoint("TOP", f, "CENTER", 0, -((p.pips and p.maxStacks and not small) and (isz / 2 + 28) or (isz / 2 + 7)))
 

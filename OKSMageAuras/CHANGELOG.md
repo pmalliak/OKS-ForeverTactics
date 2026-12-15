@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.50
+- The time strip follows the marks: it is as long as the row of marks really is (Flames, Size, Bigger each all count) and gets thicker with Size. Upright marks have it beside the column, away from the icon.
+- Texts stay clear: the label moves down past the marks and the strip, the full-stacks text sits below them, and with "Stacks only" (no icon) the time number sits next to the marks instead of on them.
+
 ## 0.4.49
 - Sounds only: a tick at the top of every alert's page. The alert draws nothing (no icon, rings, marks, texts, screen glow) and keeps all its sounds. It is shown while you move alerts so you can find it.
 - Arc stack marks: one arc only. The Time strip no longer adds a second arc; it is a thin line just inside the same arc. Grow picks the arc's side and fill: Right or Left of the icon, filling up or down.

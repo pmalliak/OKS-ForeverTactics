@@ -544,7 +544,13 @@ function ns.Park(f, p)
     local strata = f.GetFrameStrata and f:GetFrameStrata()
     f:SetParent(hide and parkHolder or UIParent)
     if strata then f:SetFrameStrata(strata) end
-    if hide then A.Edge(p, false) end
+    if hide then
+        A.Edge(p, false)
+        -- animations stop under a hidden holder: end a running fade here, so the alert
+        -- can't flash up when it comes back
+        if f.fade and f.fade.Stop then f.fade:Stop() end
+        if p.kind ~= "shield" then f:Hide() f:SetAlpha(1) end
+    end
 end
 
 function ns.ParkAll()
