@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.53
+- Colour by time left: you set the seconds for both colour changes. "First" (seconds and colour) and "Then" (seconds and colour), on every alert with stack marks. "Then" starts at your Warn at time until you change it; set either to off to skip that change.
+
 ## 0.4.52
 - Display has an Icon tick on every alert with an icon (procs without stacks like Clearcasting, stacks, cooldowns, reminders). Untick it to keep only the effects, marks, texts and the time arc.
 - Arc stack marks with the time arc on the same side: still one arc, the time is the thin line inside it. On the other side it is its own arc.

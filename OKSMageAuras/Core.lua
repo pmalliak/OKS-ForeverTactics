@@ -383,13 +383,14 @@ function ns.Static(p) return ns.Cfg(p.key).animSpeed == 0 end
 -- (drawn in red over the last mark, or over the whole bar); n = how many are drawn.
 -- Colour by time left: the colour every stack mark takes with `left` sec to go, and a
 -- band name; nil = each stack's own colour. Last seconds start at the "Warn at" time.
+local TC_LAST, TC_LOW = { 1, 0.2, 0.15 }, { 1, 0.85, 0.2 }   -- (the same tables each time: callers compare them)
 function ns.TimeColor(p, left)
     local cfg = ns.Cfg(p.key)
     if not cfg.timeColor or not left then return nil end
     local last = cfg.lastAt or ns.WarnAt(p)
-    if last and last > 0 and left <= last then return cfg.lastColor or { 1, 0.2, 0.15 }, "last" end
+    if last and last > 0 and left <= last then return cfg.lastColor or TC_LAST, "last" end
     local low = cfg.lowAt or 10
-    if low > 0 and left <= low then return cfg.lowColor or { 1, 0.85, 0.2 }, "low" end
+    if low > 0 and left <= low then return cfg.lowColor or TC_LOW, "low" end
     return nil
 end
 

@@ -543,22 +543,25 @@ local function BuildPage(parent, p)
                     or " On the target the game hides the time in a fight and this one can't be counted from your casts, so the colours only change out of a fight.") or "")
                 .. (not own and " This alert only knows its time near the end, so only the last seconds colour applies." or "")))
             tc:SetPoint("TOPLEFT", 12, y)
-            if own then
-                local ll = Text(page, "Low at")
-                ll:SetPoint("TOPLEFT", 200, y - 4)
-                local ls = add(Stepper(page, 46, function() return cfg().lowAt or 10 end, function(v) cfg().lowAt = v ns.Tick() end,
-                    0, 60, 1, function(v) return (v or 0) <= 0 and "off" or ("%d sec"):format(v) end))
-                ls:SetPoint("TOPLEFT", 246, y)
-                local lsw = add(Swatch(page, function() return cfg().lowColor or { 1, 0.85, 0.2 } end,
-                    function(c) cfg().lowColor = c ns.Tick() end, function() return cfg().lowColor ~= nil end))
-                lsw:SetPoint("TOPLEFT", 350, y)
-            end
-            local rl = Text(page, "Last seconds")
-            rl:SetPoint("TOPLEFT", 390, y - 4)
+            -- both steps have their own seconds and colour, on every alert with marks
+            local secs = function(v) return (v or 0) <= 0 and "off" or ("%d sec"):format(v) end
+            local ll = Text(page, "First")
+            ll:SetPoint("TOPLEFT", 176, y - 4)
+            local ls = add(Stepper(page, 40, function() return cfg().lowAt or 10 end, function(v) cfg().lowAt = v ns.Tick() end, 0, 60, 1, secs))
+            ls:SetPoint("TOPLEFT", 208, y)
+            Tip(ls, "First colour change: the marks take the first colour with this many seconds left. Off: only one change." ..
+                (not own and " This alert only knows its time near the end, so a change may come late." or ""))
+            local lsw = add(Swatch(page, function() return cfg().lowColor or { 1, 0.85, 0.2 } end,
+                function(c) cfg().lowColor = c ns.Tick() end, function() return cfg().lowColor ~= nil end))
+            lsw:SetPoint("TOPLEFT", 304, y)
+            local rl = Text(page, "Then")
+            rl:SetPoint("TOPLEFT", 340, y - 4)
+            local rs = add(Stepper(page, 40, function() return cfg().lastAt or ns.WarnAt(p) end, function(v) cfg().lastAt = v ns.Tick() end, 0, 60, 1, secs))
+            rs:SetPoint("TOPLEFT", 374, y)
+            Tip(rs, "Second colour change: the marks take the second colour with this many seconds left. It starts at your Warn at time until you change it. Off: no second change.")
             local rsw = add(Swatch(page, function() return cfg().lastColor or { 1, 0.2, 0.15 } end,
                 function(c) cfg().lastColor = c ns.Tick() end, function() return cfg().lastColor ~= nil end))
-            rsw:SetPoint("TOPLEFT", 472, y)
-            Tip(rl, "From the Warn at time on.")
+            rsw:SetPoint("TOPLEFT", 470, y)
             y = y - 28
         end
     end
