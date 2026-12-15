@@ -251,12 +251,12 @@ function Sh.Apply(d)
     local fs = plain and math.max(9, math.min(d.font or 15, (upright and 15 or (h >= 12 and h - 1 or 13)))) or (d.font or 15)
     f.amount:SetFont(STANDARD_TEXT_FONT, fs, "OUTLINE")
     f.time:SetFont(STANDARD_TEXT_FONT, math.max(9, fs - 3), "OUTLINE")
-    f.stripOn = (plain and cfg.timeStrip) and true or false
+    f.stripOn = cfg.timeStrip and true or false
     f.strip:ClearAllPoints()
     if upright then
         f.strip:SetOrientation("VERTICAL"); f.strip:SetSize(2, h); f.strip:SetPoint("RIGHT", f, "LEFT", -3, 0)
     else
-        f.strip:SetOrientation("HORIZONTAL"); f.strip:SetSize(w, 2); f.strip:SetPoint("TOP", f, "BOTTOM", 0, -3)
+        f.strip:SetOrientation("HORIZONTAL"); f.strip:SetSize(w, 2); f.strip:SetPoint("TOP", f, "BOTTOM", 0, (not plain and d.textBelow) and -24 or -3)
     end
     f.strip:SetStatusBarColor(light[1], light[2], light[3])
     if not f.stripOn then f.strip:Hide() end

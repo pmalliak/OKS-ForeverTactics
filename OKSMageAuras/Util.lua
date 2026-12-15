@@ -191,3 +191,45 @@ function U.NumFont(fs, base, p)
         fs:SetFont(STANDARD_TEXT_FONT, size, outline)
     end
 end
+
+-- A thin time strip: a line that drains with the time left. Fed either with plain
+-- numbers (end time and length) or with one of the game's duration objects, which
+-- works even when the time itself is hidden from addons.
+function U.NewStrip(parent, w, thick)
+    local s = CreateFrame("StatusBar", nil, parent)
+    s:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    s:SetSize(w, thick or 2)
+    s:SetMinMaxValues(0, 1); s:SetValue(1)
+    local bg = s:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.5)
+    s:SetScript("OnUpdate", function(self)
+        if self.endAt then self:SetValue(math.max(0, self.endAt - GetTime())) end
+    end)
+    s:Hide()
+    return s
+end
+function U.StripTime(s, endAt, len)
+    if not (endAt and len and len > 0) then return U.StripOff(s) end
+    s.obj = nil
+    if s.endAt ~= endAt or s.len ~= len then
+        s.endAt, s.len = endAt, len
+        s:SetMinMaxValues(0, len)
+    end
+    s:SetValue(math.max(0, endAt - GetTime()))
+    if not s:IsShown() then s:Show() end
+end
+function U.StripObj(s, obj)
+    if obj == nil or not s.SetTimerDuration then return U.StripOff(s) end
+    if s.obj ~= obj then
+        s.endAt, s.len = nil, nil
+        local I = Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.Immediate
+        local D = Enum.StatusBarTimerDirection and Enum.StatusBarTimerDirection.RemainingTime
+        if not (pcall(s.SetTimerDuration, s, obj, I, D) or pcall(s.SetTimerDuration, s, obj)) then return U.StripOff(s) end
+        s.obj = obj
+    end
+    if not s:IsShown() then s:Show() end
+end
+function U.StripOff(s)
+    s.endAt, s.len, s.obj = nil, nil, nil
+    if s:IsShown() then s:Hide() end
+end

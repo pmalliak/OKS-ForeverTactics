@@ -441,9 +441,6 @@ local function BuildPage(parent, p)
             ol:SetPoint("TOPLEFT", 150, y - 4)
             local os = add(SoundButton(page, 110, function() return cfg().goalSound or "alarm" end, function(v) cfg().goalSound = v end, p))
             os:SetPoint("TOPLEFT", 200, y)
-            local tc = add(Check(page, "Time strip", function() return cfg().timeStrip end, function(v) cfg().timeStrip = v or nil relay() end,
-                "A thin line along the marks that drains with the time left." .. (p.unit == "target" and " On the target a change needs a /reload." or "")))
-            tc:SetPoint("TOPLEFT", 330, y)
         end
         y = y - 28
     end
@@ -466,9 +463,6 @@ local function BuildPage(parent, p)
         hl:SetPoint("TOPLEFT", 380, y - 4)
         local hs = add(Stepper(page, 46, function() return cfg().barH or 12 end, function(v) cfg().barH = v relay() end, 3, 60, 1, tostring))
         hs:SetPoint("TOPLEFT", 425, y)
-        local tc = add(Check(page, "Time strip", function() return cfg().timeStrip end, function(v) cfg().timeStrip = v or nil relay() end,
-            "With the Bar look: a thin line next to the bar that drains with the time left."))
-        tc:SetPoint("TOPLEFT", 530, y)
         y = y - 28
     end
 
@@ -548,6 +542,11 @@ local function BuildPage(parent, p)
         wsb:SetPoint("TOPLEFT", 200, y)
         local wg = add(Check(page, "Screen glow", function() return cfg().warnGlow end, function(v) cfg().warnGlow = v end))
         wg:SetPoint("TOPLEFT", 342, y)
+        -- the same switch on every alert that has a time
+        local ts = add(Check(page, "Time strip", function() return cfg().timeStrip end, function(v) cfg().timeStrip = v or nil ns.ApplyOne(p) ns.Tick() end,
+            "A thin line that drains with the time left. With the Arc stack marks it is a second arc on the other side."
+            .. (p.unit == "target" and " On the target a change needs a /reload." or "")))
+        ts:SetPoint("TOPLEFT", 470, y)
         y = y - 28
         -- (not for stacks on the target: in a fight the game draws those and hides the time)
         if p.maxStacks and p.kind ~= "shield" and p.unit ~= "target" then
@@ -593,6 +592,9 @@ local function BuildPage(parent, p)
             function(c) cfg().soonColor = c end, function() return cfg().soonColor ~= nil end))
         ncs:SetPoint("TOPLEFT", 404, y)
         Tip(ncs, "The colour of the countdown number from the Warn at time until it is ready.")
+        local ts = add(Check(page, "Time strip", function() return cfg().timeStrip end, function(v) cfg().timeStrip = v or nil ns.ApplyOne(p) ns.Tick() end,
+            "A thin line under the icon that drains until the spell is ready."))
+        ts:SetPoint("TOPLEFT", 470, y)
         y = y - 28
     end
 

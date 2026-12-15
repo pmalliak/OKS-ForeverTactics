@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.42
+- Time strip is now the same switch on every alert that has a time. Procs (Clearcasting, Missile Barrage, Heating Up, Fingers of Frost...) get a line under the icon or under the stack marks that drains with the buff. Cooldowns (Fire Blast, Combustion, Arcane Power, Presence of Mind, Counterspell) get a line under the icon that drains until the spell is ready. Shields have it with the arc art too, not only with the Bar look. The switch sits in the same place on each page: at the end of the Running out row (cooldowns: Before it is ready).
+
 ## 0.4.41
 - Colour by time left (under Running out): all stack marks and the time strip change colour together as the time runs out. Own colour while there is plenty, a Low colour from the seconds you pick (yellow), and a Last seconds colour from the Warn at time (red). Both colours can be changed. Arcane Blast has all of it; Heating Up and other procs only know their time near the end, so they get the Last seconds colour. Not on Scorch and Winter's Chill: in a fight the game draws those and hides the time.
 

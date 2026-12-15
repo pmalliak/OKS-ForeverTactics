@@ -194,6 +194,10 @@ local function Build(p)
     f.label:SetPoint("TOP", f, "BOTTOM", 0, small and 8 or 14)
     f.label:SetShadowOffset(1, -1)
 
+    -- time strip: under the icon, or under the stack marks
+    f.strip = U.NewStrip(top, isz + 8, 2)
+    f.strip:SetPoint("TOP", f, "CENTER", 0, -((p.pips and p.maxStacks and not small) and (isz / 2 + 28) or (isz / 2 + 7)))
+
     -- stack dots under the icon (Heating Up, Fingers of Frost)
     if p.pips and p.maxStacks and not small then
         f.pips = {}
@@ -345,6 +349,7 @@ local function Tint(f, p, n)
     if f.pips then
         for _, d in ipairs(f.pips) do d.bg:SetVertexColor(c[1], c[2], c[3], d.dim and 0.3 or 0.8) d.lit:SetVertexColor(c[4], c[5], c[6]) end
     end
+    if f.strip then f.strip:SetStatusBarColor(c[4], c[5], c[6]) end
 end
 
 function A.Apply(p)
@@ -515,6 +520,12 @@ function A.Show(p, state)
     end
     -- timer
     local t = state.timer
+    if ns.Cfg(p.key).timeStrip and t then
+        if t.durationObject ~= nil then U.StripObj(f.strip, t.durationObject)
+        else U.StripTime(f.strip, t.start and t.dur and t.start + t.dur, t.dur) end
+    else
+        U.StripOff(f.strip)
+    end
     if state.warnLeft and not dots then
         f.warnText:SetText(("%d"):format(math.ceil(state.warnLeft)))
         f.cd:SetHideCountdownNumbers(true)

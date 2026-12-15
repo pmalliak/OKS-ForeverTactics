@@ -1096,6 +1096,8 @@ local function BuildCd(p)
     end
     f.iconRing = Tex(f, "ARTWORK", 2, "ring", 54)
     f.iconRing:SetPoint("CENTER")
+    f.strip = U.NewStrip(f, 44, 2)
+    f.strip:SetPoint("TOP", f.icon, "BOTTOM", 0, -5)
     f.cd = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
     f.cd:SetAllPoints(f.icon)
     pcall(f.cd.SetSwipeTexture, f.cd, ROUND_MASK)
@@ -1419,6 +1421,12 @@ function St.EvalCd(p, now, inCombat)
             s.cdKey = s.endAt
         end
         local left = s.endAt and s.endAt - now
+        -- the time strip drains until it is ready
+        if ns.Cfg(p.key).timeStrip and s.endAt then
+            U.StripTime(f.strip, s.endAt, (start and dur and dur > 1.5) and dur or CdLength(p))
+            local col = Colors(p)
+            f.strip:SetStatusBarColor(col[4], col[5], col[6])
+        else U.StripOff(f.strip) end
         -- one second left: tick and a quick pulse
         local tickAt = St.TickAt(p)
         local soon = left and tickAt > 0 and left <= tickAt and left > 0
@@ -1435,6 +1443,7 @@ function St.EvalCd(p, now, inCombat)
     else
         f.time:SetText("")
         f.soon:Stop()
+        U.StripOff(f.strip)
         if s.wasOnCd then
             s.wasOnCd = false
             s.flashUntil = now + 3
@@ -1468,6 +1477,7 @@ function St.ShowFakeCd(p, solo)
     local readyAt = ns.testStart + max(3, tickAt + 2)
     if now < readyAt then
         if not z.cd then z.cd = true f.cd:SetCooldown(ns.testStart, readyAt - ns.testStart) end
+        if ns.Cfg(p.key).timeStrip then U.StripTime(f.strip, readyAt, readyAt - ns.testStart) else U.StripOff(f.strip) end
         ShowCd(f, false)
         CdNumber(f, p, readyAt - now, tickAt > 0 and readyAt - now <= tickAt)
         f.label:SetText("")
