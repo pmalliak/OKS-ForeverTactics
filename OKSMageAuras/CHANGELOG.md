@@ -2,7 +2,7 @@
 
 ## 0.4.59
 
-- More ways to shape the time line, bar and arc, in the same "Time: ..." menu on every alert: Design (Plain, Soft, Stripes), Section lines (none, 4, 5 or 10 sections, like the cuts on the shield arcs), Other way round (empties from the other end), and Fill up instead of drain.
+- More ways to shape the time line, bar and arc, in the same "Time: ..." menu on every alert: Length and Thickness (50% to 300% of the usual size), Design (Plain, Soft, Stripes), Section lines (none, 4, 5 or 10 sections, like the cuts on the shield arcs), Other way round (empties from the other end), and Fill up instead of drain.
 - Bar and arc stack marks take the same design as the time strip.
 - New art files: this one needs a full restart of the game, not only a /reload. On the target (Scorch, Winter's Chill) a change needs a /reload.
 

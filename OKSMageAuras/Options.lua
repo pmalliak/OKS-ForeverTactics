@@ -185,6 +185,7 @@ end
 -- One button: the shape, then its design, section lines and direction.
 local STRIP_SHAPES = { { "off", "No strip" }, { "line", "Line" }, { "bar", "Bar" }, { "arcL", "Arc left" }, { "arcR", "Arc right" } }
 local STRIP_DESIGNS = { { nil, "Plain" }, { "soft", "Soft (glossy)" }, { "stripes", "Stripes" } }
+local STRIP_SIZES = { { 0.5, "50%" }, { 0.75, "75%" }, { nil, "100%" }, { 1.25, "125%" }, { 1.5, "150%" }, { 2, "200%" }, { 3, "300%" } }
 local STRIP_LINES = { { nil, "No lines" }, { 4, "4 sections" }, { 5, "5 sections" }, { 10, "10 sections" } }
 local function StripDropdown(page, p, cfg)
     local b = Button(page, "", 96)
@@ -226,6 +227,14 @@ local function StripDropdown(page, p, cfg)
                 for _, it in ipairs(STRIP_LINES) do
                     lm:CreateRadio(it[2], function() return cfg().stripLines == it[1] end, function() cfg().stripLines = it[1] done() end)
                 end
+                local wm = root:CreateButton("Length")
+                for _, it in ipairs(STRIP_SIZES) do
+                    wm:CreateRadio(it[2], function() return cfg().stripLenK == it[1] end, function() cfg().stripLenK = it[1] done() end)
+                end
+                local hm = root:CreateButton("Thickness")
+                for _, it in ipairs(STRIP_SIZES) do
+                    hm:CreateRadio(it[2], function() return cfg().stripThickK == it[1] end, function() cfg().stripThickK = it[1] done() end)
+                end
                 root:CreateCheckbox("Other way round", function() return cfg().stripRev and true or false end,
                     function() cfg().stripRev = (not cfg().stripRev) or nil done() end)
                 root:CreateCheckbox("Fill up instead of drain", function() return cfg().stripFill and true or false end,
@@ -239,7 +248,7 @@ local function StripDropdown(page, p, cfg)
         end
     end)
     b:SetScript("OnShow", b.Refresh)
-    Tip(b, "The time left as something that drains: a thin line, a thicker bar, or a curved arc beside the icon. The same menu also has its design (plain, soft, stripes), section lines like on the shield arcs, the other way round, and filling up instead of draining. Bar and arc stack marks take the same design." ..
+    Tip(b, "The time left as something that drains: a thin line, a thicker bar, or a curved arc beside the icon. The same menu also has its length and thickness, its design (plain, soft, stripes), section lines like on the shield arcs, the other way round, and filling up instead of draining. Bar and arc stack marks take the same design." ..
         (p.kind == "shield" and " Shields are arcs already, so arc here draws the line." or "") ..
         (p.unit == "target" and " On the target a change needs a /reload." or ""))
     return b

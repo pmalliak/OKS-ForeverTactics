@@ -145,7 +145,7 @@ local function LayoutBase(c, p)
     local lkSide, lkRev, lkVert
     if c.strip and U.StripIsArc(tsv) and c.icon and not sameSide then
         -- the strip as an arc of its own beside the icon
-        U.StripArc(c.strip, c.stripBg, tsv, c.icon, 40)
+        U.StripArc(c.strip, c.stripBg, tsv, c.icon, 40, ns.Cfg(p.key))
         c.stripArc = true
         lkSide = tsv == "arcL" and -1 or 1
         if ns.Fx(p, 0).style == "dots" then
@@ -175,7 +175,7 @@ local function LayoutBase(c, p)
             if c.strip.SetReverseFill then c.strip:SetReverseFill(false) end
         end
         local pt, ax, ay = PipAnchor(p, vert)
-        local thick = U.StripThick(tsv, ns.Cfg(p.key).pipSize)
+        local thick = U.StripThick(tsv, ns.Cfg(p.key).pipSize, ns.Cfg(p.key))
         local on = tsv
         c.strip:SetOrientation(vert and "VERTICAL" or "HORIZONTAL")
         lkVert = vert
@@ -1286,11 +1286,11 @@ function St.ApplyCd(p)
     f.inner:SetVertexColor(col[4] * i, col[5] * i, col[6] * i)
     f.iconRing:SetVertexColor(col[4], col[5], col[6])
     -- the time strip: a line under the icon, or an arc beside it
-    if not U.StripArc(f.strip, f.strip.bg, cfg.timeStrip, f.icon, 40) then
+    if not U.StripArc(f.strip, f.strip.bg, cfg.timeStrip, f.icon, 40, cfg) then
         U.StripPlain(f.strip, f.strip.bg)
         f.strip:SetOrientation("HORIZONTAL")
         f.strip:ClearAllPoints()
-        f.strip:SetSize(44, U.StripThick(cfg.timeStrip))
+        f.strip:SetSize(44, U.StripThick(cfg.timeStrip, nil, cfg))
         f.strip:SetPoint("TOP", f.icon, "BOTTOM", 0, -5)
     end
     U.StripLook(f.strip, cfg, U.StripIsArc(cfg.timeStrip) and (cfg.timeStrip == "arcL" and -1 or 1) or nil)

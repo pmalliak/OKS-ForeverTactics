@@ -253,13 +253,16 @@ end
 -- caller (it depends on the alert), after U.StripPlain.
 local ARC_TEX = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Textures\\stackarc"
 function U.StripIsArc(v) return v == "arcL" or v == "arcR" end
-function U.StripThick(v, k) return (v == "bar" and 6 or 2) * math.max(1, k or 1) end
-function U.StripArc(s, bg, v, anchor, isz, parent)
+-- cfg.stripThickK / cfg.stripLenK: the alert's own thickness and length, as a share of
+-- the usual size (nil = 1)
+function U.StripK(cfg, name) return U.Clamp(cfg and tonumber(cfg[name]) or 1, 0.25, 4) end
+function U.StripThick(v, k, cfg) return math.max(1, (v == "bar" and 6 or 2) * math.max(1, k or 1) * U.StripK(cfg, "stripThickK")) end
+function U.StripArc(s, bg, v, anchor, isz, cfg)
     if not U.StripIsArc(v) then return false end
     local side = v == "arcL" and -1 or 1
     local tex = ARC_TEX .. (side < 0 and "L" or "R")
-    local h = isz * 1.9
-    local w = h * 0.47
+    local h = isz * 1.9 * U.StripK(cfg, "stripLenK")
+    local w = isz * 1.9 * 0.47 * U.StripK(cfg, "stripThickK")
     s:SetStatusBarTexture(tex)
     if bg then bg:SetTexture(tex) bg:SetVertexColor(1, 1, 1, 0.18) end
     s:SetOrientation("VERTICAL")
@@ -314,6 +317,12 @@ function U.StripLook(s, cfg, arcSide, baseRev, vertical)
             local left = math.max(0, s.endAt - GetTime())
             s:SetValue(fill and s.len - left or left)
         end
+    end
+    -- its own length (a straight one; an arc was sized by U.StripArc)
+    local lk = U.StripK(cfg, "stripLenK")
+    if not arcSide and lk ~= 1 then
+        local w, h = s:GetSize()
+        if vertical then s:SetSize(w or 0, (h or 0) * lk) else s:SetSize((w or 0) * lk, h or 0) end
     end
     -- section lines
     local n = U.STRIP_LINES[cfg.stripLines] and cfg.stripLines or nil

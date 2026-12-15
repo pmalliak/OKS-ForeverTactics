@@ -104,7 +104,7 @@ end
 -- The time strip of any proc: a line under the icon (or under its marks), or an arc
 function A.LayoutStrip(f, p)
     local v = ns.Cfg(p.key).timeStrip
-    if U.StripArc(f.strip, f.strip.bg, v, f, f.isz) then
+    if U.StripArc(f.strip, f.strip.bg, v, f, f.isz, ns.Cfg(p.key)) then
         U.StripLook(f.strip, ns.Cfg(p.key), v == "arcL" and -1 or 1)
         return
     end
@@ -112,7 +112,7 @@ function A.LayoutStrip(f, p)
     if f.pips then return end   -- with marks, LayoutPips placed it
     f.strip:SetOrientation("HORIZONTAL")
     f.strip:ClearAllPoints()
-    f.strip:SetSize(f.isz + 8, U.StripThick(v))
+    f.strip:SetSize(f.isz + 8, U.StripThick(v, nil, ns.Cfg(p.key)))
     f.strip:SetPoint("TOP", f, "CENTER", 0, -(f.isz / 2 + 7))
     U.StripLook(f.strip, ns.Cfg(p.key))
 end
@@ -152,7 +152,7 @@ function A.LayoutPips(f, p)
     -- from the icon outwards: marks, then the time strip, then the label; each placed
     -- past the real edge of the one before, whatever the mark and its size
     local tsv = ns.Cfg(p.key).timeStrip
-    local thick = U.StripThick(tsv, ns.Cfg(p.key).pipSize)
+    local thick = U.StripThick(tsv, ns.Cfg(p.key).pipSize, ns.Cfg(p.key))
     local low = -(f.isz / 2 + 7)
     local lineOn = tsv and not U.StripIsArc(tsv)
     U.StripPlain(f.strip, f.strip.bg)

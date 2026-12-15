@@ -255,9 +255,9 @@ function Sh.Apply(d)
     f.stripOn = cfg.timeStrip and true or false
     f.strip:ClearAllPoints()
     if upright then
-        f.strip:SetOrientation("VERTICAL"); f.strip:SetSize(U.StripThick(cfg.timeStrip), h); f.strip:SetPoint("RIGHT", f, "LEFT", -3, 0)
+        f.strip:SetOrientation("VERTICAL"); f.strip:SetSize(U.StripThick(cfg.timeStrip, nil, cfg), h); f.strip:SetPoint("RIGHT", f, "LEFT", -3, 0)
     else
-        f.strip:SetOrientation("HORIZONTAL"); f.strip:SetSize(w, U.StripThick(cfg.timeStrip)); f.strip:SetPoint("TOP", f, "BOTTOM", 0, (not plain and d.textBelow) and -24 or -3)
+        f.strip:SetOrientation("HORIZONTAL"); f.strip:SetSize(w, U.StripThick(cfg.timeStrip, nil, cfg)); f.strip:SetPoint("TOP", f, "BOTTOM", 0, (not plain and d.textBelow) and -24 or -3)
     end
     U.StripLook(f.strip, cfg, nil, nil, upright)
     f.strip:SetStatusBarColor(light[1], light[2], light[3])
