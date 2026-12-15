@@ -91,6 +91,16 @@ end
 -- Building one alert
 ----------------------------------------------------------------------
 -- The stack marks of a proc: dots or bar sections, any direction (see ns.Pip)
+-- Seconds left on a proc: the real time when it can be read, else the last seconds
+-- the addon counts itself (nil = not known)
+function A.TimeLeft(state)
+    local t = state.timer
+    if t and t.durationObject == nil and t.start and t.dur and not U.IsSecret(t.start) and not U.IsSecret(t.dur) then
+        return math.max(0, t.start + t.dur - GetTime())
+    end
+    return state.warnLeft
+end
+
 -- The time strip of any proc: a line under the icon (or under its marks), or an arc
 function A.LayoutStrip(f, p)
     local v = ns.Cfg(p.key).timeStrip
@@ -535,7 +545,7 @@ function A.Show(p, state)
             d.lit:SetShown(n ~= nil and i <= n and not d.off and not fx.noMarks)
         end
         -- colour by time left (a proc's time is only known near its end)
-        local tc = ns.TimeColor(p, state.warnLeft)
+        local tc = ns.TimeColor(p, A.TimeLeft(state))
         if f.pipTc ~= tc then
             f.pipTc = tc
             local c = tc or select(2, pcall(ns.ColorOf, p, f.tintN))
@@ -569,6 +579,13 @@ function A.Show(p, state)
     end
     -- timer
     local t = state.timer
+    -- colour by time left on the strip
+    local stc = ns.TimeColor(p, A.TimeLeft(state))
+    if f.stripTc ~= stc then
+        f.stripTc = stc
+        local c = stc or select(2, pcall(ns.ColorOf, p, f.tintN))
+        if stc then f.strip:SetStatusBarColor(stc[1], stc[2], stc[3]) elseif type(c) == "table" then f.strip:SetStatusBarColor(c[4], c[5], c[6]) end
+    end
     if ns.Cfg(p.key).timeStrip and t then
         if t.durationObject ~= nil then U.StripObj(f.strip, t.durationObject)
         elseif U.IsSecret(t.start) or U.IsSecret(t.dur) then U.StripOff(f.strip)

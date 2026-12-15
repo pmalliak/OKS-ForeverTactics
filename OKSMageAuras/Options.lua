@@ -298,6 +298,13 @@ local function BuildPage(parent, p)
             "On: shows only when you have its talent, so Fire and Frost each get their own alerts without ticking."))
         sp:SetPoint("TOPLEFT", 90, y)
     end
+    -- (the page is about 540 wide: nothing may reach past x = 540)
+    -- the same tick on every alert: nothing drawn, sounds kept
+    local so = add(Check(page, "Sounds only", function() return cfg().soundOnly end,
+        function(v) cfg().soundOnly = v or nil ns.ApplyOne(p) ns.Tick() end,
+        "Draws nothing for this alert: no icon, rings, marks, texts or screen glow. Every sound still plays. While you move alerts it is shown so you can find it." ..
+        (p.unit == "target" and " On the target a change needs a /reload out of a fight." or "")))
+    so:SetPoint("TOPLEFT", 240, y)
     local test = Button(page, "Test", 70, function() ns.Test(8, key) end)
     test:SetPoint("TOPRIGHT", -14, y)
     local mv = add(Button(page, "Move", 70))
@@ -310,12 +317,6 @@ local function BuildPage(parent, p)
     Tip(mv, "Shows only this alert so you can drag it. Click again (Lock) when done. The X and Y buttons nudge it. To line it up with the others, use Move in General, which shows them all.")
     y = y - 28
 
-    -- the same tick on every alert: nothing drawn, sounds kept
-    local so = add(Check(page, "Sounds only", function() return cfg().soundOnly end,
-        function(v) cfg().soundOnly = v or nil ns.ApplyOne(p) ns.Tick() end,
-        "Draws nothing for this alert: no icon, rings, marks, texts or screen glow. Every sound still plays. While you move alerts it is shown so you can find it." ..
-        (p.unit == "target" and " On the target a change needs a /reload out of a fight." or "")))
-    so:SetPoint("TOPLEFT", 420, y)
 
     local sizeL = Text(page, "Size")
     sizeL:SetPoint("TOPLEFT", 16, y - 4)
@@ -519,6 +520,37 @@ local function BuildPage(parent, p)
     end
     if col ~= 0 then y = y - 24 end
 
+    -- Colour by time left: the same row on every alert that has a time
+    local function ColourRow()
+        local own = p.kind == "stacks"
+        local tc = add(Check(page, "Colour by time left", function() return cfg().timeColor end, function(v) cfg().timeColor = v or nil ns.ApplyOne(p) ns.Tick() end,
+            "The stack marks, the time strip (line, bar or arc) and the time number change colour together as the time runs out."
+            .. (p.unit == "target" and (p.refresh and " On the target the game hides the time in a fight, so it is counted from your own casts."
+                or " On the target the game hides the time in a fight and this one can't be counted from your casts, so the colours only change out of a fight.") or "")
+            .. ((p.kind == "proc") and " In a fight a proc's time is often only known near its end, so a change may come late." or "")))
+        tc:SetPoint("TOPLEFT", 12, y)
+        -- both steps have their own seconds and colour, on every alert with marks
+        local secs = function(v) return (v or 0) <= 0 and "off" or ("%d sec"):format(v) end
+        local ll = Text(page, "First")
+        ll:SetPoint("TOPLEFT", 176, y - 4)
+        local ls = add(Stepper(page, 40, function() return cfg().lowAt or 10 end, function(v) cfg().lowAt = v ns.Tick() end, 0, 60, 1, secs))
+        ls:SetPoint("TOPLEFT", 208, y)
+        Tip(ls, "First colour change: the marks take the first colour with this many seconds left. Off: only one change." ..
+            "")
+        local lsw = add(Swatch(page, function() return cfg().lowColor or { 1, 0.85, 0.2 } end,
+            function(c) cfg().lowColor = c ns.Tick() end, function() return cfg().lowColor ~= nil end))
+        lsw:SetPoint("TOPLEFT", 304, y)
+        local rl = Text(page, "Then")
+        rl:SetPoint("TOPLEFT", 340, y - 4)
+        local rs = add(Stepper(page, 40, function() return cfg().lastAt or ns.WarnAt(p) end, function(v) cfg().lastAt = v ns.Tick() end, 0, 60, 1, secs))
+        rs:SetPoint("TOPLEFT", 374, y)
+        Tip(rs, "Second colour change: the marks take the second colour with this many seconds left. It starts at your Warn at time until you change it. Off: no second change.")
+        local rsw = add(Swatch(page, function() return cfg().lastColor or { 1, 0.2, 0.15 } end,
+            function(c) cfg().lastColor = c ns.Tick() end, function() return cfg().lastColor ~= nil end))
+        rsw:SetPoint("TOPLEFT", 470, y)
+        y = y - 28
+    end
+
     -- Running out
     if p.kind == "stacks" or p.kind == "shield" or (p.kind == "proc" and p.duration) then
         Head(p.kind == "proc" and "Running out (when the real time left is known)" or "Running out")
@@ -533,37 +565,9 @@ local function BuildPage(parent, p)
         wg:SetPoint("TOPLEFT", 342, y)
         -- the same switch on every alert that has a time
         local ts = add(StripDropdown(page, p, cfg))
-        ts:SetPoint("TOPLEFT", 466, y)
+        ts:SetPoint("TOPLEFT", 442, y)
         y = y - 28
-        if p.maxStacks and p.kind ~= "shield" then
-            local own = p.kind == "stacks"
-            local tc = add(Check(page, "Colour by time left", function() return cfg().timeColor end, function(v) cfg().timeColor = v or nil ns.ApplyOne(p) ns.Tick() end,
-                "All stack marks and the time strip change colour together as the time runs out."
-                .. (p.unit == "target" and (p.refresh and " On the target the game hides the time in a fight, so it is counted from your own casts."
-                    or " On the target the game hides the time in a fight and this one can't be counted from your casts, so the colours only change out of a fight.") or "")
-                .. (not own and " This alert only knows its time near the end, so only the last seconds colour applies." or "")))
-            tc:SetPoint("TOPLEFT", 12, y)
-            -- both steps have their own seconds and colour, on every alert with marks
-            local secs = function(v) return (v or 0) <= 0 and "off" or ("%d sec"):format(v) end
-            local ll = Text(page, "First")
-            ll:SetPoint("TOPLEFT", 176, y - 4)
-            local ls = add(Stepper(page, 40, function() return cfg().lowAt or 10 end, function(v) cfg().lowAt = v ns.Tick() end, 0, 60, 1, secs))
-            ls:SetPoint("TOPLEFT", 208, y)
-            Tip(ls, "First colour change: the marks take the first colour with this many seconds left. Off: only one change." ..
-                (not own and " This alert only knows its time near the end, so a change may come late." or ""))
-            local lsw = add(Swatch(page, function() return cfg().lowColor or { 1, 0.85, 0.2 } end,
-                function(c) cfg().lowColor = c ns.Tick() end, function() return cfg().lowColor ~= nil end))
-            lsw:SetPoint("TOPLEFT", 304, y)
-            local rl = Text(page, "Then")
-            rl:SetPoint("TOPLEFT", 340, y - 4)
-            local rs = add(Stepper(page, 40, function() return cfg().lastAt or ns.WarnAt(p) end, function(v) cfg().lastAt = v ns.Tick() end, 0, 60, 1, secs))
-            rs:SetPoint("TOPLEFT", 374, y)
-            Tip(rs, "Second colour change: the marks take the second colour with this many seconds left. It starts at your Warn at time until you change it. Off: no second change.")
-            local rsw = add(Swatch(page, function() return cfg().lastColor or { 1, 0.2, 0.15 } end,
-                function(c) cfg().lastColor = c ns.Tick() end, function() return cfg().lastColor ~= nil end))
-            rsw:SetPoint("TOPLEFT", 470, y)
-            y = y - 28
-        end
+        ColourRow()
     end
 
     -- Cooldown
@@ -583,14 +587,15 @@ local function BuildPage(parent, p)
         ncs:SetPoint("TOPLEFT", 404, y)
         Tip(ncs, "The colour of the countdown number from the Warn at time until it is ready.")
         local ts = add(StripDropdown(page, p, cfg))
-        ts:SetPoint("TOPLEFT", 466, y)
+        ts:SetPoint("TOPLEFT", 442, y)
         y = y - 28
+        ColourRow()
     end
 
     -- Per stack
     if p.maxStacks then
         Head("Each stack")
-        local cols = { { "Show", 52 }, { "Sound when reached", 150 }, { "Screen", 252 }, { "Colour", 292 }, { "Rings", 330 }, { "Icon", 406 }, { "Marks", 432 }, { "Texts", 464 } }
+        local cols = { { "Show", 52 }, { "Sound when reached", 150 }, { "Screen", 252 }, { "Colour", 292 }, { "Rings", 330 }, { "Icon", 402 }, { "Marks", 425 }, { "Text", 458 } }
         for _, c in ipairs(cols) do
             local t = Text(page, c[1], "GameFontDisableSmall")
             t:SetPoint("TOPLEFT", c[2], y)
@@ -630,19 +635,19 @@ local function BuildPage(parent, p)
             lb:SetPoint("TOPLEFT", 328, y)
             local ic = add(Check(page, "", function() return not ns.Fx(p, n).noIcon end,
                 function(v) ns.SetFx(key, n, "noIcon", (not v) or nil) end, "Untick to hide the spell icon at this stack."))
-            ic:SetPoint("TOPLEFT", 408, y)
+            ic:SetPoint("TOPLEFT", 404, y)
             local mk = add(Check(page, "", function() return not ns.Fx(p, n).noMarks end,
                 function(v) ns.SetFx(key, n, "noMarks", (not v) or nil) ns.ApplyOne(p) ns.Tick() end,
                 "Untick to hide the stack marks at this stack: only the icon and the texts stay." ..
                 (p.unit == "target" and " On the target, in a fight, the game draws the marks: they only go when every stack is unticked, after a /reload." or "")))
-            mk:SetPoint("TOPLEFT", 438, y)
+            mk:SetPoint("TOPLEFT", 430, y)
             local tx = add(Check(page, "", function() return not ns.Fx(p, n).quiet end,
                 function(v) ns.SetFx(key, n, "noText", not v) ns.ApplyOne(p) ns.Tick() end,
                 "The label and the numbers at this stack. Hiding the icon keeps them; untick this to hide them too." ..
                 (p.unit == "target" and " On the target, in a fight, this only counts when every stack is unticked, after a /reload." or "")))
-            tx:SetPoint("TOPLEFT", 468, y)
-            local pv = Button(page, "Preview", 64, function() ns.PreviewStack(key, n) end)
-            pv:SetPoint("TOPLEFT", 498, y)
+            tx:SetPoint("TOPLEFT", 456, y)
+            local pv = Button(page, "Preview", 58, function() ns.PreviewStack(key, n) end)
+            pv:SetPoint("TOPLEFT", 482, y)
             y = y - 26
         end
     end

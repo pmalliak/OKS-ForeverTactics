@@ -455,6 +455,12 @@ function Sh.Tick(now, inCombat)
                     Show(d, f)
                 end
                 Strip(f, left, s.dur or d.dur)
+                local tc = ns.TimeColor(d, left)
+                if f.tc ~= tc then
+                    f.tc = tc
+                    if tc then f.strip:SetStatusBarColor(tc[1], tc[2], tc[3]); f.time:SetTextColor(tc[1], tc[2], tc[3])
+                    else f.time:SetTextColor(1, 1, 1); Sh.Apply(d) end
+                end
                 -- running out
                 local wa = ns.WarnAt(d)
                 local warning = left and wa > 0 and left <= wa

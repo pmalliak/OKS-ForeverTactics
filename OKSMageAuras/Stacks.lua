@@ -498,6 +498,7 @@ local function Render(p, f, st, now)
         f.band, f.bandCol, f.tc = band, tc, tc
         for i, l in ipairs(f.lits) do l.tc = tc Tint(l, p, i) end
         Tint(f, p, f.tintN)
+        if tc then f.time:SetTextColor(tc[1], tc[2], tc[3]) else f.time:SetTextColor(1, 1, 1) end
     end
     if ns.Opt(p.key, "timers") and st.exp and st.dur then
         local k = st.exp .. ":" .. st.dur
@@ -1338,7 +1339,9 @@ local function CdNumber(f, p, left, soon)
     f.time:SetText(show and ("%d"):format(math.ceil(left)) or "")
     local size = soon and 22 or 16
     if f.timeSize ~= size then f.timeSize = size U.NumFont(f.time, size, p) U.CenterText(f.time, f.icon, 0, p) end
-    if soon then local c = St.SoonColor(p) f.time:SetTextColor(c[1], c[2], c[3]) else f.time:SetTextColor(1, 1, 1) end
+    local tc = ns.TimeColor(p, left)
+    if tc then f.time:SetTextColor(tc[1], tc[2], tc[3])
+    elseif soon then local c = St.SoonColor(p) f.time:SetTextColor(c[1], c[2], c[3]) else f.time:SetTextColor(1, 1, 1) end
 end
 St.Flag = Flag
 
@@ -1545,7 +1548,8 @@ function St.EvalCd(p, now, inCombat)
         if ns.Cfg(p.key).timeStrip and s.endAt then
             U.StripTime(f.strip, s.endAt, (start and dur and dur > 1.5) and dur or CdLength(p))
             local col = Colors(p)
-            f.strip:SetStatusBarColor(col[4], col[5], col[6])
+            local tc = ns.TimeColor(p, left)
+            if tc then f.strip:SetStatusBarColor(tc[1], tc[2], tc[3]) else f.strip:SetStatusBarColor(col[4], col[5], col[6]) end
         else U.StripOff(f.strip) end
         -- one second left: tick and a quick pulse
         local tickAt = St.TickAt(p)

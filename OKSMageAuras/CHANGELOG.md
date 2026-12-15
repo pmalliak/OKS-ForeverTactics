@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.54
+- Options fixes: "Sounds only" moved to the top row next to On (it sat on top of the Ready sound list), the Time strip list no longer runs past the edge of the page, and the Each stack row is narrower so Preview stays inside.
+- Colour by time left is on every alert with a time now: procs without stacks (Clearcasting, Missile Barrage), cooldowns and shields too. It colours the stack marks, the time strip (line, bar or arc) and, on stacks, cooldowns and shields, the time number.
+- The two colour changes can be set in any order: the one with fewer seconds left always wins.
+- Procs use their full time left whenever the game lets it be read, not only the last seconds.
+
 ## 0.4.53
 - Colour by time left: you set the seconds for both colour changes. "First" (seconds and colour) and "Then" (seconds and colour), on every alert with stack marks. "Then" starts at your Warn at time until you change it; set either to off to skip that change.
 

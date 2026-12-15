@@ -387,10 +387,13 @@ local TC_LAST, TC_LOW = { 1, 0.2, 0.15 }, { 1, 0.85, 0.2 }   -- (the same tables
 function ns.TimeColor(p, left)
     local cfg = ns.Cfg(p.key)
     if not cfg.timeColor or not left then return nil end
-    local last = cfg.lastAt or ns.WarnAt(p)
-    if last and last > 0 and left <= last then return cfg.lastColor or TC_LAST, "last" end
+    local last = cfg.lastAt or ns.WarnAt(p) or 0
     local low = cfg.lowAt or 10
-    if low > 0 and left <= low then return cfg.lowColor or TC_LOW, "low" end
+    local inLast, inLow = last > 0 and left <= last, low > 0 and left <= low
+    -- both reached: the one with fewer seconds counts (so the order you set them in is free)
+    if inLast and inLow then if low < last then inLast = false else inLow = false end end
+    if inLast then return cfg.lastColor or TC_LAST, "last" end
+    if inLow then return cfg.lowColor or TC_LOW, "low" end
     return nil
 end
 
