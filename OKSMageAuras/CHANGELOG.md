@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.60
+
+- A proc that is showing when a fight starts (Heating Up kept from the last pull) no longer disappears at that moment: it is carried through the first seconds of the fight, and held until its real end when that was read before the fight.
+
 ## 0.4.59
 
 - More ways to shape the time line, bar and arc, in the same "Time: ..." menu on every alert: Length and Thickness (50% to 300% of the usual size), Design (Plain, Soft, Stripes), Section lines (none, 4, 5 or 10 sections, like the cuts on the shield arcs), Other way round (empties from the other end), and Fill up instead of drain.

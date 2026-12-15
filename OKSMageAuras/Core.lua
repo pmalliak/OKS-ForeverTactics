@@ -655,6 +655,7 @@ local function EvalProc(p, now, inCombat)
     local src, mOn, sOn, gOn
     if aOn ~= nil and not inCombat then
         active, stacks, src = aOn, aStacks, "aura"
+        m.realUntil = (aOn and aExp and aExp > 0) and aExp or nil
         D.Side(p)   -- learn the usual costs and cast times before the fight
     else
         local mInst, sStacks
@@ -685,7 +686,11 @@ local function EvalProc(p, now, inCombat)
         else
             -- nothing can tell right now (e.g. every spell instant): keep the last answer
             -- for a while
-            if m.active and m.since and now - m.since < (p.duration or 15) then
+            -- (until its real end when that was read before the fight, else the usual
+            -- length from when it last started again)
+            local d = p.duration or 15
+            local from = m.estSince or m.since
+            if m.active and ((m.realUntil and now < m.realUntil) or (from and now - from < d)) then
                 active, stacks, src = true, m.stacks, "hold"
             else
                 active = false
@@ -702,6 +707,11 @@ local function EvalProc(p, now, inCombat)
     end
     m.src = src
 
+    -- carried into a fight (see PLAYER_REGEN_DISABLED)
+    if not active and m.active and m.graceUntil and now < m.graceUntil then
+        active, stacks, src = true, m.stacks, "carried"
+        m.src = src
+    end
     -- a short hold so one missed reading doesn't hide and pop it again
     if active then m.seenAt = now
     elseif m.active and m.seenAt and now - m.seenAt < 0.4 then active, stacks = true, m.stacks end
@@ -715,7 +725,7 @@ local function EvalProc(p, now, inCombat)
                     date("%H:%M:%S"), p.key, now - (m.since or now), tostring(m.stacks or "-"), v(aOn), v(mOn), v(sOn), v(gOn))
                 if #log > 30 then table.remove(log, 1) end
             end
-            m.active, m.since, m.stacks, m.durObj, m.durAt, m.estSince, m.maybeAt = false, nil, nil, nil, nil, nil, nil
+            m.active, m.since, m.stacks, m.durObj, m.durAt, m.estSince, m.maybeAt, m.realUntil, m.graceUntil = false, nil, nil, nil, nil, nil, nil, nil, nil
             A.Hide(p)
         end
         A.Edge(p, false)
@@ -946,7 +956,15 @@ handlers.PLAYER_SPECIALIZATION_CHANGED = SpellsChanged
 handlers.PLAYER_LEVEL_UP = SpellsChanged
 handlers.LEARNED_SPELL_IN_TAB = SpellsChanged
 function handlers.PLAYER_ENTERING_WORLD() D.ClearOverlays() SpellsChanged() end
-function handlers.PLAYER_REGEN_DISABLED() Tick() end
+function handlers.PLAYER_REGEN_DISABLED()
+    -- the moment a fight starts the game switches what addons may read, and a proc that
+    -- is up can read as gone for an instant: what was showing is kept for a few seconds
+    local now = GetTime()
+    for _, m in pairs(mem) do
+        if m.active then m.graceUntil = now + 3 end
+    end
+    Tick()
+end
 function handlers.PLAYER_REGEN_ENABLED() St.OnRegenEnabled() Tick() end
 function handlers.PLAYER_TARGET_CHANGED() St.OnTargetChanged() Tick() end
 function handlers.SPELL_UPDATE_COOLDOWN() Tick() end
@@ -975,6 +993,8 @@ function handlers.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
         -- casts that start the proc's time again while it is up
         local m = mem[p.key]
         if m and m.active and (p.refreshSure or p.refreshMaybe) then
+            -- (the spell that uses the proc up ends the carry-over at once)
+            if p.detect and p.detect.target and InLists({ p.detect.target }, spellID) then m.graceUntil = nil end
             if InLists(p.refreshSure, spellID) then m.estSince = GetTime()
             elseif InLists(p.refreshMaybe, spellID) then m.maybeAt = GetTime() end
         end
