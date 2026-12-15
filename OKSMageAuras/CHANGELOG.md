@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.59
+
+- More ways to shape the time line, bar and arc, in the same "Time: ..." menu on every alert: Design (Plain, Soft, Stripes), Section lines (none, 4, 5 or 10 sections, like the cuts on the shield arcs), Other way round (empties from the other end), and Fill up instead of drain.
+- Bar and arc stack marks take the same design as the time strip.
+- New art files: this one needs a full restart of the game, not only a /reload. On the target (Scorch, Winter's Chill) a change needs a /reload.
+
 ## 0.4.58
 
 - Heating Up: the time line, bar or arc keeps going after a refresh in a fight. A Fire Blast starts the 20 seconds again at once (every Fire Blast hit refreshes it). A Fireball, Scorch or Frostfire Bolt only refreshes it on a crit, which can't be seen in a fight: if the counted time runs out and the proc is still up, the bar goes on from the last of those casts instead of disappearing.

@@ -204,7 +204,10 @@ function U.NewStrip(parent, w, thick)
     bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.5)
     s.bg = bg
     s:SetScript("OnUpdate", function(self)
-        if self.endAt then self:SetValue(math.max(0, self.endAt - GetTime())) end
+        if self.endAt then
+            local left = math.max(0, self.endAt - GetTime())
+            self:SetValue(self.fillUp and (self.len or 0) - left or left)
+        end
     end)
     s:Hide()
     return s
@@ -218,15 +221,18 @@ function U.StripTime(s, endAt, len)
         s.endAt, s.len = endAt, len
         s:SetMinMaxValues(0, len)
     end
-    s:SetValue(math.max(0, endAt - GetTime()))
+    local left = math.max(0, endAt - GetTime())
+    s:SetValue(s.fillUp and len - left or left)
     if not s:IsShown() then s:Show() end
 end
 function U.StripObj(s, obj)
     if obj == nil or not s.SetTimerDuration then return U.StripOff(s) end
-    if s.obj ~= obj then
+    if s.obj ~= obj or s.objFill ~= s.fillUp then
         s.endAt, s.len = nil, nil
+        s.objFill = s.fillUp
         local I = Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.Immediate
-        local D = Enum.StatusBarTimerDirection and Enum.StatusBarTimerDirection.RemainingTime
+        local TD = Enum.StatusBarTimerDirection
+        local D = TD and ((s.fillUp and TD.ElapsedTime) or TD.RemainingTime)
         s:SetMinMaxValues(0, 1)
         if not (pcall(s.SetTimerDuration, s, obj, I, D) or pcall(s.SetTimerDuration, s, obj)) then return U.StripOff(s) end
         if s.SetToTargetValue then pcall(s.SetToTargetValue, s) end
@@ -270,4 +276,91 @@ function U.StripPlain(s, bg)
     s:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     if bg then bg:SetColorTexture(0, 0, 0, 0.5) end
     if s.SetReverseFill then s:SetReverseFill(false) end
+end
+
+-- The look of any time strip, the same choices on every alert (cfg of the alert):
+--   stripTex   nil = plain, "soft" = glossy, "stripes" = slanted stripes
+--   stripLines nil, or the number of sections (4, 5, 10) marked with dark lines
+--   stripRev   empties (or fills) from the other end
+--   stripFill  fills up as the time passes instead of draining
+-- Called at the end of every strip layout, after its size, orientation and (for an arc)
+-- its side are set. arcSide = -1 / 1 for an arc, nil for a straight one; baseRev = the
+-- layout's own reverse fill.
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+local TEXDIR = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Textures\\"
+U.STRIP_BAR = { soft = "barsoft", stripes = "barstripes" }
+U.STRIP_ARC = { soft = "stackarcsoft", stripes = "stackarcstripes" }
+U.STRIP_LINES = { [4] = true, [5] = true, [10] = true }
+function U.StripTex(design, arcSide)
+    if arcSide then return TEXDIR .. (U.STRIP_ARC[design] or "stackarc") .. (arcSide < 0 and "L" or "R") end
+    return U.STRIP_BAR[design] and (TEXDIR .. U.STRIP_BAR[design]) or WHITE
+end
+function U.StripLook(s, cfg, arcSide, baseRev, vertical)
+    if not s then return end
+    cfg = cfg or {}
+    s.lookTex = U.StripTex(cfg.stripTex, arcSide)
+    -- (a new texture can lose the bar's colour: put it back)
+    local r, g, b, al = s:GetStatusBarColor()
+    s:SetStatusBarTexture(s.lookTex)
+    if type(r) == "number" then s:SetStatusBarColor(r, g, b, al) end
+    if not arcSide and s.SetRotatesTexture then pcall(s.SetRotatesTexture, s, vertical and true or false) end
+    s.lookRev = ((baseRev and true or false) ~= (cfg.stripRev and true or false))
+    if s.SetReverseFill then s:SetReverseFill(s.lookRev) end
+    local fill = cfg.stripFill and true or nil
+    if s.fillUp ~= fill then
+        s.fillUp = fill
+        -- a running plain timer shows the new way round at once
+        if s.endAt and s.len then
+            local left = math.max(0, s.endAt - GetTime())
+            s:SetValue(fill and s.len - left or left)
+        end
+    end
+    -- section lines
+    local n = U.STRIP_LINES[cfg.stripLines] and cfg.stripLines or nil
+    if not n then
+        if s.over then s.over:Hide() end
+        s.lines = nil
+        return
+    end
+    if not s.over then
+        s.over = CreateFrame("Frame", nil, s)
+        s.over:SetAllPoints()
+        s.over:SetFrameLevel(s:GetFrameLevel() + 1)
+        s.cuts = {}
+        s.arcCut = s.over:CreateTexture(nil, "OVERLAY")
+        s.arcCut:SetAllPoints()
+        s.arcCut:SetVertexColor(0, 0, 0, 0.9)
+    end
+    s.over:Show()
+    s.lines = n
+    if arcSide then
+        for _, c in ipairs(s.cuts) do c:Hide() end
+        s.arcCut:SetTexture(TEXDIR .. "arccuts" .. n .. (arcSide < 0 and "L" or "R"))
+        s.arcCut:Show()
+        return
+    end
+    s.arcCut:Hide()
+    local w, h = s:GetSize()
+    w, h = w or 0, h or 0
+    local len = vertical and h or w
+    local thin = math.max(1, math.min(2, len / (n * 6)))
+    for i = 1, math.max(n - 1, #s.cuts) do
+        local c = s.cuts[i]
+        if i <= n - 1 then
+            if not c then
+                c = s.over:CreateTexture(nil, "OVERLAY")
+                c:SetColorTexture(0, 0, 0, 0.9)
+                s.cuts[i] = c
+            end
+            c:ClearAllPoints()
+            if vertical then
+                c:SetSize(w, thin); c:SetPoint("CENTER", s, "BOTTOM", 0, len * i / n)
+            else
+                c:SetSize(thin, h); c:SetPoint("CENTER", s, "LEFT", len * i / n, 0)
+            end
+            c:Show()
+        elseif c then
+            c:Hide()
+        end
+    end
 end

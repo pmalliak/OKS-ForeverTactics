@@ -181,23 +181,68 @@ local function Swatch(parent, getColor, set, isOwn)
     return b
 end
 
--- The time strip: the same choice, in the same place, on every alert that has a time
+-- The time strip: the same menu, in the same place, on every alert that has a time.
+-- One button: the shape, then its design, section lines and direction.
+local STRIP_SHAPES = { { "off", "No strip" }, { "line", "Line" }, { "bar", "Bar" }, { "arcL", "Arc left" }, { "arcR", "Arc right" } }
+local STRIP_DESIGNS = { { nil, "Plain" }, { "soft", "Soft (glossy)" }, { "stripes", "Stripes" } }
+local STRIP_LINES = { { nil, "No lines" }, { 4, "4 sections" }, { 5, "5 sections" }, { 10, "10 sections" } }
 local function StripDropdown(page, p, cfg)
-    local d = Dropdown(page, 96, function()
-        return { { "off", "Time: no strip" }, { "line", "Time: line" }, { "bar", "Time: bar" },
-            { "arcL", "Time: arc left" }, { "arcR", "Time: arc right" } }
-    end, function()
+    local b = Button(page, "", 96)
+    local arrow = b:CreateTexture(nil, "OVERLAY")
+    arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+    arrow:SetSize(10, 10)
+    arrow:SetPoint("RIGHT", -6, 0)
+    arrow:SetRotation(-math.pi / 2)
+    local function shape()
         local v = cfg().timeStrip
         if not v then return "off" end
         return v == true and "line" or v
-    end, function(v)
+    end
+    local function done() ns.ApplyOne(p) ns.Tick() b:Refresh() end
+    local function setShape(v)
         if v == "off" then cfg().timeStrip = nil elseif v == "line" then cfg().timeStrip = true else cfg().timeStrip = v end
-        ns.ApplyOne(p) ns.Tick()
+        done()
+    end
+    b.Refresh = function(self)
+        local cur = shape()
+        for _, it in ipairs(STRIP_SHAPES) do
+            if it[1] == cur then self:SetText(cur == "off" and "Time: no strip" or ("Time: " .. it[2]:lower())) end
+        end
+    end
+    b.SetShape = setShape   -- (tests)
+    b:SetScript("OnClick", function(self)
+        if MenuUtil and MenuUtil.CreateContextMenu then
+            MenuUtil.CreateContextMenu(self, function(_, root)
+                root:CreateTitle("Shape")
+                for _, it in ipairs(STRIP_SHAPES) do
+                    root:CreateRadio(it[2], function() return shape() == it[1] end, function() setShape(it[1]) end)
+                end
+                root:CreateDivider()
+                local dm = root:CreateButton("Design")
+                for _, it in ipairs(STRIP_DESIGNS) do
+                    dm:CreateRadio(it[2], function() return cfg().stripTex == it[1] end, function() cfg().stripTex = it[1] done() end)
+                end
+                local lm = root:CreateButton("Section lines")
+                for _, it in ipairs(STRIP_LINES) do
+                    lm:CreateRadio(it[2], function() return cfg().stripLines == it[1] end, function() cfg().stripLines = it[1] done() end)
+                end
+                root:CreateCheckbox("Other way round", function() return cfg().stripRev and true or false end,
+                    function() cfg().stripRev = (not cfg().stripRev) or nil done() end)
+                root:CreateCheckbox("Fill up instead of drain", function() return cfg().stripFill and true or false end,
+                    function() cfg().stripFill = (not cfg().stripFill) or nil done() end)
+            end)
+        else
+            -- no menu API: step to the next shape
+            local i = 1
+            for k, it in ipairs(STRIP_SHAPES) do if it[1] == shape() then i = k end end
+            setShape(STRIP_SHAPES[i % #STRIP_SHAPES + 1][1])
+        end
     end)
-    Tip(d, "Shows the time left as something that drains: a thin line, a thicker bar, or a curved arc on the left or right of the icon. Cooldowns drain until the spell is ready." ..
+    b:SetScript("OnShow", b.Refresh)
+    Tip(b, "The time left as something that drains: a thin line, a thicker bar, or a curved arc beside the icon. The same menu also has its design (plain, soft, stripes), section lines like on the shield arcs, the other way round, and filling up instead of draining. Bar and arc stack marks take the same design." ..
         (p.kind == "shield" and " Shields are arcs already, so arc here draws the line." or "") ..
         (p.unit == "target" and " On the target a change needs a /reload." or ""))
-    return d
+    return b
 end
 
 ----------------------------------------------------------------------

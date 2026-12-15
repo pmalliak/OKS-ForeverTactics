@@ -104,13 +104,17 @@ end
 -- The time strip of any proc: a line under the icon (or under its marks), or an arc
 function A.LayoutStrip(f, p)
     local v = ns.Cfg(p.key).timeStrip
-    if U.StripArc(f.strip, f.strip.bg, v, f, f.isz) then return end
+    if U.StripArc(f.strip, f.strip.bg, v, f, f.isz) then
+        U.StripLook(f.strip, ns.Cfg(p.key), v == "arcL" and -1 or 1)
+        return
+    end
     U.StripPlain(f.strip, f.strip.bg)
     if f.pips then return end   -- with marks, LayoutPips placed it
     f.strip:SetOrientation("HORIZONTAL")
     f.strip:ClearAllPoints()
     f.strip:SetSize(f.isz + 8, U.StripThick(v))
     f.strip:SetPoint("TOP", f, "CENTER", 0, -(f.isz / 2 + 7))
+    U.StripLook(f.strip, ns.Cfg(p.key))
 end
 
 function A.LayoutPips(f, p)
@@ -163,6 +167,7 @@ function A.LayoutPips(f, p)
         f.strip:SetPoint("TOP", f, "CENTER", 0, -(f.isz / 2 + 7))
         low = math.min(minY or 0, lineOn and -(f.isz / 2 + 7 + thick) or 0)
     end
+    U.StripLook(f.strip, ns.Cfg(p.key))
     local base = -f.omaSize / 2 + 14     -- where the label's top sits by default (from the middle)
     f.label:ClearAllPoints()
     f.label:SetPoint("TOP", f, "CENTER", 0, math.min(base, low - 3))

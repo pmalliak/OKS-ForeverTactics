@@ -210,7 +210,8 @@ end
 -- the thin line under a plain bar: the time left
 local function Strip(f, left, total)
     if f.stripOn and left and total and total > 0 then
-        f.strip:SetMinMaxValues(0, total); f.strip:SetValue(math.max(0, left)); f.strip:Show()
+        left = math.max(0, left)
+        f.strip:SetMinMaxValues(0, total); f.strip:SetValue(f.strip.fillUp and total - left or left); f.strip:Show()
     elseif f.strip:IsShown() then f.strip:Hide() end
 end
 
@@ -258,6 +259,7 @@ function Sh.Apply(d)
     else
         f.strip:SetOrientation("HORIZONTAL"); f.strip:SetSize(w, U.StripThick(cfg.timeStrip)); f.strip:SetPoint("TOP", f, "BOTTOM", 0, (not plain and d.textBelow) and -24 or -3)
     end
+    U.StripLook(f.strip, cfg, nil, nil, upright)
     f.strip:SetStatusBarColor(light[1], light[2], light[3])
     if not f.stripOn then f.strip:Hide() end
     f.glow:SetVertexColor(c[1], c[2], c[3])

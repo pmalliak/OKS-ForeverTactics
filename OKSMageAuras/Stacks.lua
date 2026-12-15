@@ -93,9 +93,9 @@ local function PipAnchor(p, vertical, side, w)
     return "CENTER", 38, 10   -- a column beside the icon
 end
 
-local function Shape(t, shape, lit, i, n, side)
+local function Shape(t, shape, lit, i, n, side, design)
     if shape == "arc" then
-        t:SetTexture(MEDIA .. (side < 0 and "stackarcL" or "stackarcR"))
+        t:SetTexture(U.StripTex(design, side))
         if i then t:SetTexCoord(0, 1, 1 - i / n, 1 - (i - 1) / n) else t:SetTexCoord(0, 1, 0, 1) end
         if t.SetRotation then t:SetRotation(0) end
         return
@@ -105,6 +105,9 @@ local function Shape(t, shape, lit, i, n, side)
         t:SetTexture(MEDIA .. ns.PIP_ART[shape])
     elseif shape == "dot" then
         t:SetTexture(MEDIA .. (lit and "pip" or "pipring"))
+    elseif shape == "bar" and U.STRIP_BAR[design] then
+        -- a bar's sections take the same design as the time bar
+        t:SetTexture(U.StripTex(design))
     else
         t:SetColorTexture(1, 1, 1, 1)
     end
@@ -121,7 +124,7 @@ local function LayoutBase(c, p)
         local x, y, w, h, over, vertical, cnt, st, sh, side, slice, down = ns.Pip(p, i)
         n, step, vert, shape, w0, h0, sd, dn = cnt, st, vertical, sh, w, h, side, down
         local pt, ax, ay = PipAnchor(p, vertical, side, w)
-        Shape(s, sh, false, slice, cnt, side)
+        Shape(s, sh, false, slice, cnt, side, ns.Cfg(p.key).stripTex)
         local grow = sh == "dot" and 1.4 or ((sh == "bar" or sh == "arc" or ns.PIP_ART[sh]) and 1 or 0.85)
         s:SetSize(w * grow, h * grow)
         s:ClearAllPoints(); s:SetPoint("CENTER", c, pt, ax + x, ay + y)
@@ -139,10 +142,12 @@ local function LayoutBase(c, p)
     -- (arc marks with the time arc on the same side: one arc only, the time is the thin
     -- line inside it)
     local sameSide = shape == "arc" and ((tsv == "arcL") == (sd < 0))
+    local lkSide, lkRev, lkVert
     if c.strip and U.StripIsArc(tsv) and c.icon and not sameSide then
         -- the strip as an arc of its own beside the icon
         U.StripArc(c.strip, c.stripBg, tsv, c.icon, 40)
         c.stripArc = true
+        lkSide = tsv == "arcL" and -1 or 1
         if ns.Fx(p, 0).style == "dots" then
             local pt, ax, ay = PipAnchor(p, vert, sd, w0)
             if vert then c.timeSpot = { "RIGHT", ax + minX - 4, ay + (minY + maxY) / 2 }
@@ -161,6 +166,7 @@ local function LayoutBase(c, p)
         c.strip:ClearAllPoints()
         c.strip:SetSize(w0 * 0.45, n * step * 0.84); c.strip:SetPoint("CENTER", c, pt, ax - sd * w0 * 0.30, ay)
         c.stripArc = true
+        lkSide, lkRev = sd, dn and true or false
     elseif c.strip then
         if c.stripArc then
             c.stripArc = nil
@@ -172,6 +178,7 @@ local function LayoutBase(c, p)
         local thick = U.StripThick(tsv, ns.Cfg(p.key).pipSize)
         local on = tsv
         c.strip:SetOrientation(vert and "VERTICAL" or "HORIZONTAL")
+        lkVert = vert
         c.strip:ClearAllPoints()
         if vert then
             -- beside the column, on the side away from the icon
@@ -190,6 +197,8 @@ local function LayoutBase(c, p)
             else c.timeSpot = { "BOTTOM", ax + (minX + maxX) / 2, ay + maxY + 3 } end
         end
     end
+    -- design, section lines and direction: the same on every alert
+    if c.strip then U.StripLook(c.strip, ns.Cfg(p.key), lkSide, lkRev, lkVert) end
 end
 
 -- Texts that must stay clear of the marks and the strip: the time (and the red
@@ -209,7 +218,7 @@ end
 local function LayoutLit(c, p, i)
     local x, y, w, h, over, vertical, n, step, shape, side, slice = ns.Pip(p, i)
     local pt, ax, ay = PipAnchor(p, vertical, side, w)
-    Shape(c.lit, shape, true, (not over) and slice or nil, n, side)
+    Shape(c.lit, shape, true, (not over) and slice or nil, n, side, ns.Cfg(p.key).stripTex)
     c.over = over or nil
     local lw, lh = w, h
     if shape == "dot" then lw, lh = w * 1.27, h * 1.27 elseif shape ~= "bar" and shape ~= "arc" and not ns.PIP_ART[shape] then lw, lh = w * 0.85, h * 0.85 end
@@ -377,7 +386,12 @@ function St.BuildFrame(p)
     f:Hide()
     f.proc = p
     BaseArt(f, p, w)
-    f.strip:SetScript("OnUpdate", function(self) if self.exp then self:SetValue(math.max(0, self.exp - GetTime())) end end)
+    f.strip:SetScript("OnUpdate", function(self)
+        if self.exp then
+            local left = math.max(0, self.exp - GetTime())
+            self:SetValue(self.fillUp and (self.dur or 0) - left or left)
+        end
+    end)
     f.lits = {}
     for i = 1, p.maxStacks do
         local l = CreateFrame("Frame", nil, f)
@@ -508,9 +522,9 @@ local function Render(p, f, st, now)
     end
     -- the time strip drains with the time left
     if ns.Cfg(p.key).timeStrip and st.exp and st.dur and st.dur > 0 then
-        f.strip.exp = st.exp
+        f.strip.exp, f.strip.dur = st.exp, st.dur
         f.strip:SetMinMaxValues(0, st.dur)
-        f.strip:SetValue(left or 0)
+        f.strip:SetValue(f.strip.fillUp and st.dur - (left or 0) or (left or 0))
         if not f.strip:IsShown() then f.strip:Show() end
     elseif f.strip:IsShown() then
         f.strip:Hide()
@@ -720,7 +734,8 @@ local function BuildGame(p)
         if ns.Cfg(p.key).timeStrip and btn.SetDurationBar then
             local o = {}
             if Enum.StatusBarInterpolation then o.interpolation = Enum.StatusBarInterpolation.Immediate end
-            if Enum.StatusBarTimerDirection then o.direction = Enum.StatusBarTimerDirection.RemainingTime end
+            local TD = Enum.StatusBarTimerDirection
+            if TD then o.direction = (ns.Cfg(p.key).stripFill and TD.ElapsedTime) or TD.RemainingTime end
             local ok = pcall(btn.SetDurationBar, btn, content.strip, o) or pcall(btn.SetDurationBar, btn, content.strip)
             ns.gameTextLog[#ns.gameTextLog + 1] = p.key .. " time strip: " .. (ok and "ok" or "refused")
             content.strip:SetShown(ok and true or false)
@@ -1278,6 +1293,7 @@ function St.ApplyCd(p)
         f.strip:SetSize(44, U.StripThick(cfg.timeStrip))
         f.strip:SetPoint("TOP", f.icon, "BOTTOM", 0, -5)
     end
+    U.StripLook(f.strip, cfg, U.StripIsArc(cfg.timeStrip) and (cfg.timeStrip == "arcL" and -1 or 1) or nil)
     f.burst:SetVertexColor(col[4] * g, col[5] * g, col[6] * g)
     f.label:SetTextColor(col[4], col[5], col[6])
     local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.1, 2)
