@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+
+- Time bar sections are now real sections with gaps between them, like the shield arcs, instead of thin dark lines drawn over the bar. Works on lines, bars and arcs, in every design.
+- Time bar "Position": Under (lying), or upright on the right or left side of the alert. On every alert, in the Time bar section.
+- New art files: needs a full restart of the game.
+
 ## 0.5.0
 
 - A new options window (/oma), drawn in the flat dark style of EllesmereUI's options: the alerts listed on the left in groups (Procs, Stacks, Cooldowns, Shields, Reminders), and each page as sections with two settings to a row.

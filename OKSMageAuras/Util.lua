@@ -255,6 +255,11 @@ local ARC_TEX = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Textures\\stackarc"
 function U.StripIsArc(v) return v == "arcL" or v == "arcR" end
 -- cfg.stripThickK / cfg.stripLenK: the alert's own thickness and length, as a share of
 -- the usual size (nil = 1)
+-- cfg.stripSide: "right" / "left" = a straight strip standing upright on that side
+function U.StripSide(cfg)
+    local v = cfg and cfg.stripSide
+    return (v == "right" and 1) or (v == "left" and -1) or nil
+end
 function U.StripK(cfg, name) return U.Clamp(cfg and tonumber(cfg[name]) or 1, 0.25, 4) end
 function U.StripThick(v, k, cfg) return math.max(1, (v == "bar" and 6 or 2) * math.max(1, k or 1) * U.StripK(cfg, "stripThickK")) end
 function U.StripArc(s, bg, v, anchor, isz, cfg)
@@ -294,14 +299,20 @@ local TEXDIR = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Textures\\"
 U.STRIP_BAR = { soft = "barsoft", stripes = "barstripes" }
 U.STRIP_ARC = { soft = "stackarcsoft", stripes = "stackarcstripes" }
 U.STRIP_LINES = { [4] = true, [5] = true, [10] = true }
-function U.StripTex(design, arcSide)
-    if arcSide then return TEXDIR .. (U.STRIP_ARC[design] or "stackarc") .. (arcSide < 0 and "L" or "R") end
+-- The fill texture: a design, and (lines = 4 / 5 / 10) cut into that many sections by
+-- see-through gaps, the way the shield arcs are cut
+function U.StripTex(design, arcSide, lines)
+    lines = U.STRIP_LINES[lines] and lines or nil
+    if arcSide then
+        return TEXDIR .. (U.STRIP_ARC[design] or "stackarc") .. (lines or "") .. (arcSide < 0 and "L" or "R")
+    end
+    if lines then return TEXDIR .. "bar" .. (U.STRIP_BAR[design] and design or "plain") .. lines end
     return U.STRIP_BAR[design] and (TEXDIR .. U.STRIP_BAR[design]) or WHITE
 end
 function U.StripLook(s, cfg, arcSide, baseRev, vertical)
     if not s then return end
     cfg = cfg or {}
-    s.lookTex = U.StripTex(cfg.stripTex, arcSide)
+    s.lookTex = U.StripTex(cfg.stripTex, arcSide, cfg.stripLines)
     -- (a new texture can lose the bar's colour: put it back)
     local r, g, b, al = s:GetStatusBarColor()
     s:SetStatusBarTexture(s.lookTex)
@@ -324,52 +335,20 @@ function U.StripLook(s, cfg, arcSide, baseRev, vertical)
         local w, h = s:GetSize()
         if vertical then s:SetSize(w or 0, (h or 0) * lk) else s:SetSize((w or 0) * lk, h or 0) end
     end
-    -- section lines
-    local n = U.STRIP_LINES[cfg.stripLines] and cfg.stripLines or nil
-    if not n then
-        if s.over then s.over:Hide() end
-        s.lines = nil
-        return
-    end
-    if not s.over then
-        s.over = CreateFrame("Frame", nil, s)
-        s.over:SetAllPoints()
-        s.over:SetFrameLevel(s:GetFrameLevel() + 1)
-        s.cuts = {}
-        s.arcCut = s.over:CreateTexture(nil, "OVERLAY")
-        s.arcCut:SetAllPoints()
-        s.arcCut:SetVertexColor(0, 0, 0, 0.9)
-    end
-    s.over:Show()
-    s.lines = n
-    if arcSide then
-        for _, c in ipairs(s.cuts) do c:Hide() end
-        s.arcCut:SetTexture(TEXDIR .. "arccuts" .. n .. (arcSide < 0 and "L" or "R"))
-        s.arcCut:Show()
-        return
-    end
-    s.arcCut:Hide()
-    local w, h = s:GetSize()
-    w, h = w or 0, h or 0
-    local len = vertical and h or w
-    local thin = math.max(1, math.min(2, len / (n * 6)))
-    for i = 1, math.max(n - 1, #s.cuts) do
-        local c = s.cuts[i]
-        if i <= n - 1 then
-            if not c then
-                c = s.over:CreateTexture(nil, "OVERLAY")
-                c:SetColorTexture(0, 0, 0, 0.9)
-                s.cuts[i] = c
-            end
-            c:ClearAllPoints()
-            if vertical then
-                c:SetSize(w, thin); c:SetPoint("CENTER", s, "BOTTOM", 0, len * i / n)
-            else
-                c:SetSize(thin, h); c:SetPoint("CENTER", s, "LEFT", len * i / n, 0)
-            end
-            c:Show()
-        elseif c then
-            c:Hide()
+    s.lines = U.STRIP_LINES[cfg.stripLines] and cfg.stripLines or nil
+    -- the backing takes the same shape, so the gaps between sections stay see-through
+    local bg = s.bg
+    if bg then
+        if arcSide then
+            bg:SetTexCoord(0, 1, 0, 1)
+            bg:SetTexture(s.lookTex); bg:SetVertexColor(1, 1, 1, 0.18)
+        elseif s.lines then
+            bg:SetTexture(s.lookTex); bg:SetVertexColor(0, 0, 0, 0.5)
+            -- (upright: the picture's length runs from the bottom to the top)
+            if vertical then bg:SetTexCoord(1, 0, 0, 0, 1, 1, 0, 1) else bg:SetTexCoord(0, 1, 0, 1) end
+        else
+            bg:SetTexCoord(0, 1, 0, 1)
+            bg:SetColorTexture(0, 0, 0, 0.5)
         end
     end
 end

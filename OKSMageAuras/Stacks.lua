@@ -177,10 +177,20 @@ local function LayoutBase(c, p)
         local pt, ax, ay = PipAnchor(p, vert)
         local thick = U.StripThick(tsv, ns.Cfg(p.key).pipSize, ns.Cfg(p.key))
         local on = tsv
-        c.strip:SetOrientation(vert and "VERTICAL" or "HORIZONTAL")
-        lkVert = vert
+        local side = U.StripSide(ns.Cfg(p.key))
+        local dots = ns.Fx(p, 0).style == "dots"
+        c.strip:SetOrientation((vert or side) and "VERTICAL" or "HORIZONTAL")
+        lkVert = (vert or side) and true or false
         c.strip:ClearAllPoints()
-        if vert then
+        if side and (dots or (vert and side > 0)) then
+            -- upright, beside the marks (no icon, or the marks stand on that side)
+            c.strip:SetSize(thick, dots and math.max(maxY - minY, 24) or (maxY - minY))
+            c.strip:SetPoint("CENTER", c, pt, side > 0 and (ax + maxX + 3 + thick / 2) or (ax + minX - 3 - thick / 2), ay + (minY + maxY) / 2)
+        elseif side then
+            -- upright, beside the icon
+            c.strip:SetSize(thick, 44)
+            c.strip:SetPoint("CENTER", c, "CENTER", side * (26 + thick / 2), 10)
+        elseif vert then
             -- beside the column, on the side away from the icon
             c.strip:SetSize(thick, maxY - minY)
             c.strip:SetPoint("CENTER", c, pt, ax + maxX + 3 + thick / 2, ay + (minY + maxY) / 2)
@@ -190,7 +200,7 @@ local function LayoutBase(c, p)
             c.strip:SetPoint("CENTER", c, pt, ax + (minX + maxX) / 2, ay + minY - 3 - thick / 2)
         end
         -- how far below the frame's bottom edge the marks (and the strip) reach
-        if pt == "BOTTOM" then c.lowY = ay + minY - ((on and not vert) and (3 + thick) or 0) end
+        if pt == "BOTTOM" then c.lowY = ay + minY - ((on and not vert and not side) and (3 + thick) or 0) end
         -- no icon at all ("Stacks only"): the time goes next to the marks, not over them
         if ns.Fx(p, 0).style == "dots" then
             if vert then c.timeSpot = { "RIGHT", ax + minX - 4, ay + (minY + maxY) / 2 }
@@ -275,6 +285,7 @@ local function BaseArt(c, p, w)
     c.strip:SetMinMaxValues(0, 1); c.strip:SetValue(1)
     c.stripBg = c.strip:CreateTexture(nil, "BACKGROUND")
     c.stripBg:SetAllPoints(); c.stripBg:SetColorTexture(0, 0, 0, 0.5)
+    c.strip.bg = c.stripBg
     c.strip:Hide()
     LayoutBase(c, p)
     c.loops = { Loop(c.ring, "spin", -360, nil, 14), Loop(c.glow, "alpha", 0.5, 0.95, 1.3) }
@@ -1290,10 +1301,19 @@ function St.ApplyCd(p)
         U.StripPlain(f.strip, f.strip.bg)
         f.strip:SetOrientation("HORIZONTAL")
         f.strip:ClearAllPoints()
-        f.strip:SetSize(44, U.StripThick(cfg.timeStrip, nil, cfg))
-        f.strip:SetPoint("TOP", f.icon, "BOTTOM", 0, -5)
+        local thick, side = U.StripThick(cfg.timeStrip, nil, cfg), U.StripSide(cfg)
+        if side then
+            -- upright, beside the icon
+            f.strip:SetOrientation("VERTICAL")
+            f.strip:SetSize(thick, 44)
+            f.strip:SetPoint("CENTER", f.icon, "CENTER", side * (25 + thick / 2), 0)
+        else
+            f.strip:SetSize(44, thick)
+            f.strip:SetPoint("TOP", f.icon, "BOTTOM", 0, -5)
+        end
     end
-    U.StripLook(f.strip, cfg, U.StripIsArc(cfg.timeStrip) and (cfg.timeStrip == "arcL" and -1 or 1) or nil)
+    local arcNow = U.StripIsArc(cfg.timeStrip)
+    U.StripLook(f.strip, cfg, arcNow and (cfg.timeStrip == "arcL" and -1 or 1) or nil, nil, (not arcNow) and U.StripSide(cfg) and true or false)
     f.burst:SetVertexColor(col[4] * g, col[5] * g, col[6] * g)
     f.label:SetTextColor(col[4], col[5], col[6])
     local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.1, 2)

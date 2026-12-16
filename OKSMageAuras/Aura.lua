@@ -110,11 +110,22 @@ function A.LayoutStrip(f, p)
     end
     U.StripPlain(f.strip, f.strip.bg)
     if f.pips then return end   -- with marks, LayoutPips placed it
-    f.strip:SetOrientation("HORIZONTAL")
+    local cfg = ns.Cfg(p.key)
+    local thick = U.StripThick(v, nil, cfg)
+    local side = U.StripSide(cfg)
     f.strip:ClearAllPoints()
-    f.strip:SetSize(f.isz + 8, U.StripThick(v, nil, ns.Cfg(p.key)))
+    if side then
+        -- upright, beside the icon
+        f.strip:SetOrientation("VERTICAL")
+        f.strip:SetSize(thick, f.isz + 8)
+        f.strip:SetPoint("CENTER", f, "CENTER", side * (f.isz / 2 + 7 + thick / 2), 0)
+        U.StripLook(f.strip, cfg, nil, nil, true)
+        return
+    end
+    f.strip:SetOrientation("HORIZONTAL")
+    f.strip:SetSize(f.isz + 8, thick)
     f.strip:SetPoint("TOP", f, "CENTER", 0, -(f.isz / 2 + 7))
-    U.StripLook(f.strip, ns.Cfg(p.key))
+    U.StripLook(f.strip, cfg)
 end
 
 function A.LayoutPips(f, p)
@@ -158,7 +169,17 @@ function A.LayoutPips(f, p)
     U.StripPlain(f.strip, f.strip.bg)
     f.strip:SetOrientation("HORIZONTAL")
     f.strip:ClearAllPoints()
-    if minY and not vert and not arc then
+    local side = U.StripSide(ns.Cfg(p.key))
+    if side then
+        -- upright, beside the icon (past the marks when they stand on that side)
+        local x = side * (f.isz / 2 + 7 + thick / 2)
+        if side > 0 and maxX and maxX > f.isz / 2 then x = maxX + 3 + thick / 2
+        elseif side < 0 and minX and minX < -f.isz / 2 then x = minX - 3 - thick / 2 end
+        f.strip:SetOrientation("VERTICAL")
+        f.strip:SetSize(thick, f.isz + 8)
+        f.strip:SetPoint("CENTER", f, "CENTER", x, 0)
+        low = math.min(minY or 0, 0)
+    elseif minY and not vert and not arc then
         f.strip:SetSize(maxX - minX, thick)
         f.strip:SetPoint("TOP", f, "CENTER", (minX + maxX) / 2, minY - 3)
         low = minY - (lineOn and (3 + thick) or 0)
@@ -167,7 +188,7 @@ function A.LayoutPips(f, p)
         f.strip:SetPoint("TOP", f, "CENTER", 0, -(f.isz / 2 + 7))
         low = math.min(minY or 0, lineOn and -(f.isz / 2 + 7 + thick) or 0)
     end
-    U.StripLook(f.strip, ns.Cfg(p.key))
+    U.StripLook(f.strip, ns.Cfg(p.key), nil, nil, side and true or false)
     local base = -f.omaSize / 2 + 14     -- where the label's top sits by default (from the middle)
     f.label:ClearAllPoints()
     f.label:SetPoint("TOP", f, "CENTER", 0, math.min(base, low - 3))

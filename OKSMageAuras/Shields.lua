@@ -164,6 +164,7 @@ local function Build(d)
     f.strip:SetMinMaxValues(0, 1); f.strip:SetValue(1)
     f.stripBg = f.strip:CreateTexture(nil, "BACKGROUND")
     f.stripBg:SetAllPoints(); f.stripBg:SetColorTexture(0, 0, 0, 0.5)
+    f.strip.bg = f.stripBg
     f.strip:Hide()
 
     f.pop = f:CreateAnimationGroup()
@@ -254,12 +255,14 @@ function Sh.Apply(d)
     f.time:SetFont(STANDARD_TEXT_FONT, math.max(9, fs - 3), "OUTLINE")
     f.stripOn = cfg.timeStrip and true or false
     f.strip:ClearAllPoints()
-    if upright then
-        f.strip:SetOrientation("VERTICAL"); f.strip:SetSize(U.StripThick(cfg.timeStrip, nil, cfg), h); f.strip:SetPoint("RIGHT", f, "LEFT", -3, 0)
+    local sside = U.StripSide(cfg)
+    if upright or sside then
+        f.strip:SetOrientation("VERTICAL"); f.strip:SetSize(U.StripThick(cfg.timeStrip, nil, cfg), h)
+        if sside and sside > 0 then f.strip:SetPoint("LEFT", f, "RIGHT", 3, 0) else f.strip:SetPoint("RIGHT", f, "LEFT", -3, 0) end
     else
         f.strip:SetOrientation("HORIZONTAL"); f.strip:SetSize(w, U.StripThick(cfg.timeStrip, nil, cfg)); f.strip:SetPoint("TOP", f, "BOTTOM", 0, (not plain and d.textBelow) and -24 or -3)
     end
-    U.StripLook(f.strip, cfg, nil, nil, upright)
+    U.StripLook(f.strip, cfg, nil, nil, upright or sside)
     f.strip:SetStatusBarColor(light[1], light[2], light[3])
     if not f.stripOn then f.strip:Hide() end
     f.glow:SetVertexColor(c[1], c[2], c[3])

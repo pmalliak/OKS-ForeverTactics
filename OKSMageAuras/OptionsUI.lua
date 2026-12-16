@@ -69,7 +69,7 @@ local function BorderColor(f, r, g, b, a)
 end
 local function Label(parent, size, text, col)
     local fs = parent:CreateFontString(nil, "OVERLAY")
-    fs:SetFont(FontPath(), size or 12, "")
+    if not fs:SetFont(FontPath(), size or 12, "") then fs:SetFont(STANDARD_TEXT_FONT, size or 12, "") end
     col = col or C.text
     fs:SetTextColor(col[1], col[2], col[3])
     fs:SetJustifyH("LEFT")
@@ -256,7 +256,7 @@ function Kit.Half(parent, spec, onChange)
         box:SetSize(44, 20)
         box:SetPoint("RIGHT", -8, 0)
         box:SetAutoFocus(false)
-        box:SetFont(FontPath(), 12, "")
+        if not box:SetFont(FontPath(), 12, "") then box:SetFont(STANDARD_TEXT_FONT, 12, "") end
         box:SetJustifyH("CENTER")
         box:SetTextColor(C.text[1], C.text[2], C.text[3])
         box.bg = Fill(box, "BACKGROUND", C.field[1], C.field[2], C.field[3], 1)
@@ -264,6 +264,7 @@ function Kit.Half(parent, spec, onChange)
         Border(box, 1, 1, 1, 0.12)
         local s = CreateFrame("Slider", nil, f)
         s:SetOrientation("HORIZONTAL")
+        s:EnableMouse(true)
         s:SetSize(CONTROL_W - 54, 14)
         s:SetPoint("RIGHT", box, "LEFT", -8, 0)
         s.track = Fill(s, "BACKGROUND", C.field[1], C.field[2], C.field[3], 1)
@@ -498,6 +499,7 @@ local MARKS = { { "dot", "Dots" }, { "square", "Squares" }, { "diamond", "Diamon
 local GROW = { { "right", "Right" }, { "left", "Left" }, { "up", "Up" }, { "down", "Down" } }
 local GROW_ARC = { { "right", "Right side, fills up" }, { "left", "Left side, fills up" }, { "down", "Right side, fills down" }, { "up", "Left side, fills down" } }
 local STRIP_SHAPES = { { "off", "None" }, { "line", "Line" }, { "bar", "Bar" }, { "arcL", "Arc, left" }, { "arcR", "Arc, right" } }
+local STRIP_SIDE = { { "under", "Under, lying" }, { "right", "Right side, upright" }, { "left", "Left side, upright" } }
 local STRIP_DESIGNS = { { "plain", "Plain" }, { "soft", "Soft (glossy)" }, { "stripes", "Stripes" } }
 local STRIP_LINES = { { 0, "None" }, { 4, "4 sections" }, { 5, "5 sections" }, { 10, "10 sections" } }
 local STRIP_WAY = { { "drain", "Drains" }, { "drainRev", "Drains, other way round" }, { "fill", "Fills up" }, { "fillRev", "Fills up, other way round" } }
@@ -728,6 +730,10 @@ local function BuildAlert(b, p)
             if v == "off" then cfg().timeStrip = nil elseif v == "line" then cfg().timeStrip = true else cfg().timeStrip = v end
             apply() ns.OptionsRefresh()
         end)
+        Drop("Position", STRIP_SIDE, function() return cfg().stripSide or "under" end,
+            function(v) cfg().stripSide = v ~= "under" and v or nil apply() end,
+            "A line or bar lies under the alert, or stands upright on its left or right side.", nil,
+            function() local v = cfg().timeStrip return (not v) or U.StripIsArc(v) end, "For a line or a bar. An arc has its own sides: pick Arc, left or Arc, right.")
         Drop("Design", STRIP_DESIGNS, function() return cfg().stripTex or "plain" end,
             function(v) cfg().stripTex = v ~= "plain" and v or nil apply() end, "The fill of the bar or arc, and of bar and arc stack marks.")
         Slider("Length (%)", 50, 300, 25, function() return Pct(cfg().stripLenK) end,
@@ -735,7 +741,7 @@ local function BuildAlert(b, p)
         Slider("Thickness (%)", 50, 300, 25, function() return Pct(cfg().stripThickK) end,
             function(v) cfg().stripThickK = (v ~= 100) and v / 100 or nil apply() end, "On an arc: its width.", nil, noStrip, NOSTRIP)
         Drop("Section lines", STRIP_LINES, function() return cfg().stripLines or 0 end,
-            function(v) cfg().stripLines = (v ~= 0) and v or nil apply() end, "Dark lines that cut it into equal sections, like on the shield arcs.", nil, noStrip, NOSTRIP)
+            function(v) cfg().stripLines = (v ~= 0) and v or nil apply() end, "Cuts it into equal sections with gaps between them, like the shield arcs.", nil, noStrip, NOSTRIP)
         Drop("Direction", STRIP_WAY, function()
             local c = cfg()
             return (c.stripFill and "fill" or "drain") .. (c.stripRev and "Rev" or "")
