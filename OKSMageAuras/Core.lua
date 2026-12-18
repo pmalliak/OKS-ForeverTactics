@@ -678,7 +678,20 @@ local function EvalProc(p, now, inCombat)
     if aOn ~= nil and not inCombat then
         active, stacks, src = aOn, aStacks, "aura"
         m.realUntil = (aOn and aExp and aExp > 0) and aExp or nil
-        D.Side(p)   -- learn the usual costs and cast times before the fight
+        local so, ss = D.Side(p)   -- learn the usual costs and cast times before the fight
+        -- between pulls: right after a fight the buff can read as gone for a moment
+        -- while the spell itself still shows the proc (or the Cooldown Manager still has
+        -- it). A proc that was showing stays up then, for as long as it could still last
+        if not aOn and m.active then
+            local from = m.estSince or m.since
+            local could = (m.realUntil0 and now < m.realUntil0) or (from and now - from < (p.duration or 15) + 1)
+            if could then
+                local mo, mi = D.Manager(p, now)
+                if so == true then active, stacks, src = true, ss or m.stacks, "side"
+                elseif mo == true then active, stacks, src = true, m.stacks, "manager" aInst = mi end
+            end
+        end
+        if aOn then m.realUntil0 = m.realUntil end
     else
         local mInst, sStacks
         mOn, mInst = D.Manager(p, now)
@@ -729,7 +742,7 @@ local function EvalProc(p, now, inCombat)
     end
     m.src = src
 
-    -- carried into a fight (see PLAYER_REGEN_DISABLED)
+    -- carried into a fight or out of one (see PLAYER_REGEN_DISABLED / ENABLED)
     if not active and m.active and m.graceUntil and now < m.graceUntil then
         active, stacks, src = true, m.stacks, "carried"
         m.src = src
@@ -747,7 +760,7 @@ local function EvalProc(p, now, inCombat)
                     date("%H:%M:%S"), p.key, now - (m.since or now), tostring(m.stacks or "-"), v(aOn), v(mOn), v(sOn), v(gOn))
                 if #log > 30 then table.remove(log, 1) end
             end
-            m.active, m.since, m.stacks, m.durObj, m.durAt, m.estSince, m.maybeAt, m.realUntil, m.graceUntil = false, nil, nil, nil, nil, nil, nil, nil, nil
+            m.active, m.since, m.stacks, m.durObj, m.durAt, m.estSince, m.maybeAt, m.realUntil, m.graceUntil, m.realUntil0 = false, nil, nil, nil, nil, nil, nil, nil, nil, nil
             A.Hide(p)
         end
         A.Edge(p, false)
@@ -988,7 +1001,15 @@ function handlers.PLAYER_REGEN_DISABLED()
     end
     Tick()
 end
-function handlers.PLAYER_REGEN_ENABLED() St.OnRegenEnabled() ns.ApplyStrata() Tick() end
+function handlers.PLAYER_REGEN_ENABLED()
+    -- the same switch as at the start of a fight, the other way: a proc that is up is
+    -- kept for a few seconds so it doesn't drop and pop up again (with its sound)
+    local now = GetTime()
+    for _, m in pairs(mem) do
+        if m.active then m.graceUntil = now + 3 end
+    end
+    St.OnRegenEnabled() ns.ApplyStrata() Tick()
+end
 function handlers.PLAYER_TARGET_CHANGED() St.OnTargetChanged() Tick() end
 function handlers.SPELL_UPDATE_COOLDOWN() Tick() end
 function handlers.UNIT_AURA(unit) if unit == "player" then Tick() end end

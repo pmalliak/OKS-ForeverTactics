@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.5
+
+- Procs stay up between pulls. When a fight ends the game changes what addons can read, and a proc could read as gone for a moment, drop, and then pop up again as if new. A proc that is showing is now kept through the end of the fight, and stays for as long as the spell itself still shows it (for example Pyroblast still casting faster), up to the proc's own length.
+
 ## 0.5.4
 
 - Procs with stack marks (Fingers of Frost, Heating Up) set to "Stacks only": when the game hides the stack number in a fight, the first mark is now lit instead of the alert showing nothing at all.
