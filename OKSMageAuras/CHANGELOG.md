@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.4
+
+- Procs with stack marks (Fingers of Frost, Heating Up) set to "Stacks only": when the game hides the stack number in a fight, the first mark is now lit instead of the alert showing nothing at all.
+- Arcs, both sides: when the stack number is hidden, only the left arc runs. Safer on the game-drawn Scorch and Winter's Chill marks (no repeated errors if the game refuses the second arc).
+
 ## 0.5.3
 
 - Time bar has a new shape, "Arcs, both sides": one arc on the left and one on the right of the icon, both draining with the time left. On alerts with stacks (Fingers of Frost, Heating Up, Arcane Blast) the left arc is the first stack and the right arc the second; the right one stays an empty outline until you have two.

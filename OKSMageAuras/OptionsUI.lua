@@ -722,7 +722,7 @@ local function BuildAlert(b, p)
             Toggle("Screen glow while warning", function() return cfg().warnGlow and true or false end, function(v) cfg().warnGlow = v or nil end)
         end
 
-        b.Header("TIME BAR", "The time left as something that drains: a line, a bar, or an arc beside the icon. Arcs, both sides: an arc on the left and one on the right that both drain; with stacks the left arc is the first stack and the right arc the second (empty until you have two). Bar and arc stack marks take the same design." ..
+        b.Header("TIME BAR", "The time left as something that drains: a line, a bar, or an arc beside the icon. Arcs, both sides: an arc on the left and one on the right that both drain; with stacks the left arc is the first stack and the right arc the second (empty until you have two; when the game hides the stack number in a fight, only the left arc runs). Bar and arc stack marks take the same design." ..
             (p.kind == "shield" and " Shields are arcs already, so Arc here draws the line." or "") .. RELOAD)
         local function noStrip() return not cfg().timeStrip end
         local NOSTRIP = "Pick a shape first."

@@ -563,12 +563,14 @@ function A.Show(p, state)
         f.cdSwipe = not bare
         pcall(f.cd.SetDrawSwipe, f.cd, not bare)
     end
-    -- stack dots: only from a plain number
+    -- stack dots: from a plain number. In a fight the number can be hidden: the proc
+    -- is up, so at least the first mark is lit (never an alert with nothing to see)
     if f.pips then
         local n = (not U.Has(state.count) and state.stacks) or nil
+        local litN = n or 1
         for i, d in ipairs(f.pips) do
-            d.bg:SetShown(n ~= nil and not d.off and not fx.noMarks)
-            d.lit:SetShown(n ~= nil and i <= n and not d.off and not fx.noMarks)
+            d.bg:SetShown(not d.off and not fx.noMarks)
+            d.lit:SetShown(i <= litN and not d.off and not fx.noMarks)
         end
         -- colour by time left (a proc's time is only known near its end)
         local tc = ns.TimeColor(p, A.TimeLeft(state))
@@ -615,7 +617,7 @@ function A.Show(p, state)
     -- the strip always has a time: the real one when it can be read, else the game's
     -- own timer, else the usual length counted from when the proc was seen
     local e = state.est
-    U.StripStacks(f.strip, (p.maxStacks and p.maxStacks > 1) and sn0 or nil)
+    U.StripStacks(f.strip, (p.maxStacks and p.maxStacks > 1) and (sn0 or 1) or nil)
     if ns.Cfg(p.key).timeStrip and (t or e) then
         local ok = false
         if t and t.durationObject ~= nil then ok = U.StripObj(f.strip, t.durationObject)

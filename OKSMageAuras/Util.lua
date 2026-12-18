@@ -275,7 +275,7 @@ local function TwinCopy(self, m)
     self:SetMinMaxValues(lo, hi)
     self:SetValue(m:GetValue())
 end
-local function TwinUpdate(self)
+local function TwinBody(self)
     local m = self.main
     local r, g, b, a = m:GetStatusBarColor()
     if type(r) == "number" and not U.IsSecret(r) and (r ~= self.cr or g ~= self.cg or b ~= self.cb) then
@@ -291,9 +291,16 @@ local function TwinUpdate(self)
     self.obj = nil
     pcall(TwinCopy, self, m)
 end
+-- (inside the game's own aura buttons our bars may be off limits in a fight: never an
+-- error per frame, and after a few refusals the twin rests until the next layout)
+local function TwinUpdate(self)
+    if (self.fails or 0) >= 5 then return end
+    if pcall(TwinBody, self) then self.fails = 0 else self.fails = (self.fails or 0) + 1 end
+end
 function U.StripTwin(s)
     if s.twin then return s.twin end
     local t = U.NewStrip(s, 4, 4)
+    t:SetValue(0)
     t.main = s
     t:SetScript("OnUpdate", TwinUpdate)
     s.twin = t
@@ -380,6 +387,7 @@ function U.StripLook(s, cfg, arcSide, baseRev, vertical)
         if s.both then
             U.StripLook(s.twin, cfg, -arcSide, baseRev)
             s.twin.cr = nil
+            s.twin.fails = 0
             s.twin:Show()
         else
             s.twin:Hide()
