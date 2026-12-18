@@ -141,13 +141,14 @@ local function LayoutBase(c, p)
     local tsv = ns.Cfg(p.key).timeStrip
     -- (arc marks with the time arc on the same side: one arc only, the time is the thin
     -- line inside it)
-    local sameSide = shape == "arc" and ((tsv == "arcL") == (sd < 0))
+    -- (arcs on both sides would cover arc marks: there the time is the thin line too)
+    local sameSide = shape == "arc" and (tsv == "arcBoth" or (tsv == "arcL") == (sd < 0))
     local lkSide, lkRev, lkVert
     if c.strip and U.StripIsArc(tsv) and c.icon and not sameSide then
         -- the strip as an arc of its own beside the icon
         U.StripArc(c.strip, c.stripBg, tsv, c.icon, 40, ns.Cfg(p.key))
         c.stripArc = true
-        lkSide = tsv == "arcL" and -1 or 1
+        lkSide = U.ArcSide(tsv)
         if ns.Fx(p, 0).style == "dots" then
             local pt, ax, ay = PipAnchor(p, vert, sd, w0)
             if vert then c.timeSpot = { "RIGHT", ax + minX - 4, ay + (minY + maxY) / 2 }
@@ -534,6 +535,7 @@ local function Render(p, f, st, now)
     -- the time strip drains with the time left
     if ns.Cfg(p.key).timeStrip and st.exp and st.dur and st.dur > 0 then
         f.strip.exp, f.strip.dur = st.exp, st.dur
+        U.StripStacks(f.strip, n)
         f.strip:SetMinMaxValues(0, st.dur)
         f.strip:SetValue(f.strip.fillUp and st.dur - (left or 0) or (left or 0))
         if not f.strip:IsShown() then f.strip:Show() end
@@ -1315,7 +1317,7 @@ function St.ApplyCd(p)
         end
     end
     local arcNow = U.StripIsArc(cfg.timeStrip)
-    U.StripLook(f.strip, cfg, arcNow and (cfg.timeStrip == "arcL" and -1 or 1) or nil, nil, (not arcNow) and U.StripSide(cfg) and true or false)
+    U.StripLook(f.strip, cfg, arcNow and U.ArcSide(cfg.timeStrip) or nil, nil, (not arcNow) and U.StripSide(cfg) and true or false)
     f.burst:SetVertexColor(col[4] * g, col[5] * g, col[6] * g)
     f.label:SetTextColor(col[4], col[5], col[6])
     local k = 1 / U.Clamp(cfg.animSpeed or 1, 0.1, 2)

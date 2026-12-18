@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.3
+
+- Time bar has a new shape, "Arcs, both sides": one arc on the left and one on the right of the icon, both draining with the time left. On alerts with stacks (Fingers of Frost, Heating Up, Arcane Blast) the left arc is the first stack and the right arc the second; the right one stays an empty outline until you have two.
+- Shields: new "Shield art" dropdown under Look. Every shield can now use any of the shield pictures (crystal, arc, round ward) on either side, instead of each shield having its own fixed one.
+- The layer of the game-drawn target stacks is put right again after a fight.
+
 ## 0.5.2
 
 - Alerts are now drawn on a low layer, so they no longer show on top of the map, bags or other windows. General has a new "Layer" dropdown (Lowest, Low, Same as windows, Above windows) if you want it different. While Move is on, alerts still come to the top so you can drag them.

@@ -225,18 +225,22 @@ function U.StripTime(s, endAt, len)
     s:SetValue(s.fillUp and len - left or left)
     if not s:IsShown() then s:Show() end
 end
+local function ArmObj(s, obj)
+    s.endAt, s.len = nil, nil
+    s.objFill = s.fillUp
+    local I = Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.Immediate
+    local TD = Enum.StatusBarTimerDirection
+    local D = TD and ((s.fillUp and TD.ElapsedTime) or TD.RemainingTime)
+    s:SetMinMaxValues(0, 1)
+    if not (pcall(s.SetTimerDuration, s, obj, I, D) or pcall(s.SetTimerDuration, s, obj)) then return false end
+    if s.SetToTargetValue then pcall(s.SetToTargetValue, s) end
+    s.obj = obj
+    return true
+end
 function U.StripObj(s, obj)
     if obj == nil or not s.SetTimerDuration then return U.StripOff(s) end
     if s.obj ~= obj or s.objFill ~= s.fillUp then
-        s.endAt, s.len = nil, nil
-        s.objFill = s.fillUp
-        local I = Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.Immediate
-        local TD = Enum.StatusBarTimerDirection
-        local D = TD and ((s.fillUp and TD.ElapsedTime) or TD.RemainingTime)
-        s:SetMinMaxValues(0, 1)
-        if not (pcall(s.SetTimerDuration, s, obj, I, D) or pcall(s.SetTimerDuration, s, obj)) then return U.StripOff(s) end
-        if s.SetToTargetValue then pcall(s.SetToTargetValue, s) end
-        s.obj = obj
+        if not ArmObj(s, obj) then return U.StripOff(s) end
     end
     if not s:IsShown() then s:Show() end
     return true
@@ -252,7 +256,56 @@ end
 -- from the top down. U.StripArc places the arc and says so; a line is placed by the
 -- caller (it depends on the alert), after U.StripPlain.
 local ARC_TEX = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Textures\\stackarc"
-function U.StripIsArc(v) return v == "arcL" or v == "arcR" end
+function U.StripIsArc(v) return v == "arcL" or v == "arcR" or v == "arcBoth" end
+-- which side the (first) arc stands on: -1 = left, 1 = right
+function U.ArcSide(v) return (v == "arcL" or v == "arcBoth") and -1 or 1 end
+
+-- "arcBoth": an arc on each side of the icon, both draining with the time. With stacks
+-- the left arc is the first stack and the right arc the second: below two stacks the
+-- right arc is an empty slot (U.StripStacks tells the strip how many stacks there are).
+-- The right arc is a twin: a child of the strip that copies its timer, values and
+-- colour every frame, so every alert kind drives it without knowing about it.
+local function TwinEmpty(self)
+    if self.obj ~= nil and self.ClearTimerDuration then pcall(self.ClearTimerDuration, self) end
+    self.obj = nil
+    self:SetMinMaxValues(0, 1); self:SetValue(0)
+end
+local function TwinCopy(self, m)
+    local lo, hi = m:GetMinMaxValues()
+    self:SetMinMaxValues(lo, hi)
+    self:SetValue(m:GetValue())
+end
+local function TwinUpdate(self)
+    local m = self.main
+    local r, g, b, a = m:GetStatusBarColor()
+    if type(r) == "number" and not U.IsSecret(r) and (r ~= self.cr or g ~= self.cg or b ~= self.cb) then
+        self.cr, self.cg, self.cb = r, g, b
+        self:SetStatusBarColor(r, g, b, a)
+    end
+    if m.twinNeed and m.twinNeed < 2 then return TwinEmpty(self) end
+    if m.obj ~= nil then
+        if (self.obj ~= m.obj or self.objFill ~= self.fillUp) and not ArmObj(self, m.obj) then TwinEmpty(self) end
+        return
+    end
+    if self.obj ~= nil and self.ClearTimerDuration then pcall(self.ClearTimerDuration, self) end
+    self.obj = nil
+    pcall(TwinCopy, self, m)
+end
+function U.StripTwin(s)
+    if s.twin then return s.twin end
+    local t = U.NewStrip(s, 4, 4)
+    t.main = s
+    t:SetScript("OnUpdate", TwinUpdate)
+    s.twin = t
+    return t
+end
+-- stacks = how many stacks the alert has now (nil = no stacks to tell: both arcs run)
+function U.StripStacks(s, stacks)
+    if not s then return end
+    if U.IsSecret(stacks) then stacks = nil end
+    s.twinNeed = stacks
+    if s.twin and s.both and s.twin:IsShown() then TwinUpdate(s.twin) end
+end
 -- cfg.stripThickK / cfg.stripLenK: the alert's own thickness and length, as a share of
 -- the usual size (nil = 1)
 -- cfg.stripSide: "right" / "left" = a straight strip standing upright on that side
@@ -264,18 +317,26 @@ function U.StripK(cfg, name) return U.Clamp(cfg and tonumber(cfg[name]) or 1, 0.
 function U.StripThick(v, k, cfg) return math.max(1, (v == "bar" and 6 or 2) * math.max(1, k or 1) * U.StripK(cfg, "stripThickK")) end
 function U.StripArc(s, bg, v, anchor, isz, cfg)
     if not U.StripIsArc(v) then return false end
-    local side = v == "arcL" and -1 or 1
-    local tex = ARC_TEX .. (side < 0 and "L" or "R")
+    local side = U.ArcSide(v)
     local h = isz * 1.9 * U.StripK(cfg, "stripLenK")
     local w = isz * 1.9 * 0.47 * U.StripK(cfg, "stripThickK")
-    s:SetStatusBarTexture(tex)
-    if bg then bg:SetTexture(tex) bg:SetVertexColor(1, 1, 1, 0.18) end
-    s:SetOrientation("VERTICAL")
-    if s.SetReverseFill then s:SetReverseFill(false) end
-    s:ClearAllPoints()
-    s:SetSize(w, h)
-    s:SetPoint("CENTER", anchor, "CENTER", side * (isz / 2 + 4 + w / 2), 0)
+    local function Place(b, bbg, sd)
+        local tex = ARC_TEX .. (sd < 0 and "L" or "R")
+        b:SetStatusBarTexture(tex)
+        if bbg then bbg:SetTexture(tex) bbg:SetVertexColor(1, 1, 1, 0.18) end
+        b:SetOrientation("VERTICAL")
+        if b.SetReverseFill then b:SetReverseFill(false) end
+        b:ClearAllPoints()
+        b:SetSize(w, h)
+        b:SetPoint("CENTER", anchor, "CENTER", sd * (isz / 2 + 4 + w / 2), 0)
+    end
+    Place(s, bg, side)
     s.arc = true
+    if v == "arcBoth" then
+        local t = U.StripTwin(s)
+        Place(t, t.bg, -side)
+        s.bothNext = true   -- (U.StripLook, which ends every layout, takes it over)
+    end
     return true
 end
 function U.StripPlain(s, bg)
@@ -312,6 +373,18 @@ end
 function U.StripLook(s, cfg, arcSide, baseRev, vertical)
     if not s then return end
     cfg = cfg or {}
+    -- the second arc of "arcs on both sides": same look, mirrored; gone in any other shape
+    if s.twin then
+        s.both = (s.bothNext and arcSide) and true or nil
+        s.bothNext = nil
+        if s.both then
+            U.StripLook(s.twin, cfg, -arcSide, baseRev)
+            s.twin.cr = nil
+            s.twin:Show()
+        else
+            s.twin:Hide()
+        end
+    end
     s.lookTex = U.StripTex(cfg.stripTex, arcSide, cfg.stripLines)
     -- (a new texture can lose the bar's colour: put it back)
     local r, g, b, al = s:GetStatusBarColor()

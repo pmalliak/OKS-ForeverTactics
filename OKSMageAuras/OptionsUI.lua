@@ -498,7 +498,7 @@ local MARKS = { { "dot", "Dots" }, { "square", "Squares" }, { "diamond", "Diamon
     { "flame", "Flames" }, { "ice", "Ice" }, { "ember", "Embers" }, { "spark", "Sparks" }, { "snow", "Snowflakes" } }
 local GROW = { { "right", "Right" }, { "left", "Left" }, { "up", "Up" }, { "down", "Down" } }
 local GROW_ARC = { { "right", "Right side, fills up" }, { "left", "Left side, fills up" }, { "down", "Right side, fills down" }, { "up", "Left side, fills down" } }
-local STRIP_SHAPES = { { "off", "None" }, { "line", "Line" }, { "bar", "Bar" }, { "arcL", "Arc, left" }, { "arcR", "Arc, right" } }
+local STRIP_SHAPES = { { "off", "None" }, { "line", "Line" }, { "bar", "Bar" }, { "arcL", "Arc, left" }, { "arcR", "Arc, right" }, { "arcBoth", "Arcs, both sides" } }
 local STRIP_SIDE = { { "under", "Under, lying" }, { "right", "Right side, upright" }, { "left", "Left side, upright" } }
 local STRIP_DESIGNS = { { "plain", "Plain" }, { "soft", "Soft (glossy)" }, { "stripes", "Stripes" } }
 local STRIP_LINES = { { 0, "None" }, { 4, "4 sections" }, { 5, "5 sections" }, { 10, "10 sections" } }
@@ -643,6 +643,10 @@ local function BuildAlert(b, p)
             function(v) cfg().shLook = v ~= "art" and v or nil apply() ns.OptionsRefresh() end,
             "Bar: a plain straight bar that drains as the shield absorbs, with the amount and the time left.")
         local function notBar() return (cfg().shLook or "art") == "art" end
+        Drop("Shield art", ns.Shields.ART_LIST, function() return ns.Shields.ArtKey(p) end,
+            function(v) cfg().shArt = v apply() end,
+            "Which of our shield pictures this shield uses, and on which side it curves. Every shield can use every picture.", nil,
+            function() return not notBar() end, "Only for the Shield art look.")
         Slider("Bar length", 30, 400, 10, function() return cfg().barW or 120 end, function(v) cfg().barW = v apply() end, nil, nil, notBar, "Only for the Bar looks.")
         Slider("Bar thickness", 3, 60, 1, function() return cfg().barH or 12 end, function(v) cfg().barH = v apply() end, nil, nil, notBar, "Only for the Bar looks.")
     end
@@ -718,7 +722,7 @@ local function BuildAlert(b, p)
             Toggle("Screen glow while warning", function() return cfg().warnGlow and true or false end, function(v) cfg().warnGlow = v or nil end)
         end
 
-        b.Header("TIME BAR", "The time left as something that drains: a line, a bar, or an arc beside the icon. Bar and arc stack marks take the same design." ..
+        b.Header("TIME BAR", "The time left as something that drains: a line, a bar, or an arc beside the icon. Arcs, both sides: an arc on the left and one on the right that both drain; with stacks the left arc is the first stack and the right arc the second (empty until you have two). Bar and arc stack marks take the same design." ..
             (p.kind == "shield" and " Shields are arcs already, so Arc here draws the line." or "") .. RELOAD)
         local function noStrip() return not cfg().timeStrip end
         local NOSTRIP = "Pick a shape first."
@@ -733,7 +737,7 @@ local function BuildAlert(b, p)
         Drop("Position", STRIP_SIDE, function() return cfg().stripSide or "under" end,
             function(v) cfg().stripSide = v ~= "under" and v or nil apply() end,
             "A line or bar lies under the alert, or stands upright on its left or right side.", nil,
-            function() local v = cfg().timeStrip return (not v) or U.StripIsArc(v) end, "For a line or a bar. An arc has its own sides: pick Arc, left or Arc, right.")
+            function() local v = cfg().timeStrip return (not v) or U.StripIsArc(v) end, "For a line or a bar. An arc has its own sides: pick it in Shape.")
         Drop("Design", STRIP_DESIGNS, function() return cfg().stripTex or "plain" end,
             function(v) cfg().stripTex = v ~= "plain" and v or nil apply() end, "The fill of the bar or arc, and of bar and arc stack marks.")
         Slider("Length (%)", 50, 300, 25, function() return Pct(cfg().stripLenK) end,

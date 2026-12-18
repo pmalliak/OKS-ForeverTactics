@@ -183,7 +183,7 @@ end
 
 -- The time strip: the same menu, in the same place, on every alert that has a time.
 -- One button: the shape, then its design, section lines and direction.
-local STRIP_SHAPES = { { "off", "No strip" }, { "line", "Line" }, { "bar", "Bar" }, { "arcL", "Arc left" }, { "arcR", "Arc right" } }
+local STRIP_SHAPES = { { "off", "No strip" }, { "line", "Line" }, { "bar", "Bar" }, { "arcL", "Arc left" }, { "arcR", "Arc right" }, { "arcBoth", "Arcs both sides" } }
 local STRIP_DESIGNS = { { nil, "Plain" }, { "soft", "Soft (glossy)" }, { "stripes", "Stripes" } }
 local STRIP_SIZES = { { 0.5, "50%" }, { 0.75, "75%" }, { nil, "100%" }, { 1.25, "125%" }, { 1.5, "150%" }, { 2, "200%" }, { 3, "300%" } }
 local STRIP_LINES = { { nil, "No lines" }, { 4, "4 sections" }, { 5, "5 sections" }, { 10, "10 sections" } }

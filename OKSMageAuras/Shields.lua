@@ -54,6 +54,23 @@ for _, d in ipairs(Sh.DEFS) do
     ns.PROC_BY[d.key] = d
 end
 
+-- The shield art, the same choice on every shield (cfg.shArt; nil = the shield's own)
+Sh.ART = {
+    crystalR = { art = "crystalR", edge = "crystaledgeR", w = 72, h = 152, textBelow = true },
+    crystalL = { art = "crystalL", edge = "crystaledgeL", w = 72, h = 152, textBelow = true },
+    arcR = { art = "shieldarcR", edge = "shieldarcedgeR", w = 60, h = 128, textBelow = true },
+    arcL = { art = "shieldarcL", edge = "shieldarcedgeL", w = 60, h = 128, textBelow = true },
+    ward = { art = "ward", edge = "wardedge", w = 56, h = 56 },
+}
+Sh.ART_LIST = { { "crystalR", "Crystal, right" }, { "crystalL", "Crystal, left" }, { "arcR", "Arc, right" }, { "arcL", "Arc, left" }, { "ward", "Round ward" } }
+function Sh.ArtKey(d)
+    local v = ns.Cfg(d.key).shArt
+    if v and Sh.ART[v] then return v end
+    for k, a in pairs(Sh.ART) do if a.art == d.art then return k end end
+    return "ward"
+end
+function Sh.ArtOf(d) return Sh.ART[Sh.ArtKey(d)] end
+
 local frames, state = {}, {}
 
 local function SetVal(bar, v)
@@ -95,7 +112,7 @@ local function Build(d)
 
     local clip = CreateFrame("Frame", nil, f)
     if clip.SetClipsChildren then clip:SetClipsChildren(true) end
-    local wide = d.w * 1.5
+    local wide = 120   -- (room for the widest art and its glow)
     clip:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", -wide, -PAD_BOTTOM)
     clip:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", wide, -PAD_BOTTOM)
     local gt = gate:GetStatusBarTexture()
@@ -202,7 +219,7 @@ end
 function Sh.Look(d)
     local cfg = ns.Cfg(d.key)
     local look = cfg.shLook
-    if look ~= "bar" and look ~= "barUp" then return false, false, d.w, d.h end
+    if look ~= "bar" and look ~= "barUp" then local a = Sh.ArtOf(d) return false, false, a.w, a.h end
     local len, thick = U.Clamp(cfg.barW or 120, 30, 400), U.Clamp(cfg.barH or 12, 3, 60)
     if look == "barUp" then return true, true, thick, len end
     return true, false, len, thick
@@ -228,11 +245,19 @@ function Sh.Apply(d)
     local light = { c[1] + (1 - c[1]) * 0.6, c[2] + (1 - c[2]) * 0.6, c[3] + (1 - c[3]) * 0.6 }
     -- the look: our shield art, or a plain straight bar (lying or upright)
     local plain, upright, w, h = Sh.Look(d)
-    if f.lookKey ~= (plain and "bar" or "art") then
-        f.lookKey = plain and "bar" or "art"
-        local art = plain and "Interface\\Buttons\\WHITE8X8" or (MEDIA .. d.art)
+    local sa = Sh.ArtOf(d)
+    local lookKey = plain and "bar" or ("art:" .. Sh.ArtKey(d))
+    if f.lookKey ~= lookKey then
+        f.lookKey = lookKey
+        local art = plain and "Interface\\Buttons\\WHITE8X8" or (MEDIA .. sa.art)
         f.bar:SetStatusBarTexture(art)
         f.track:SetTexture(art)
+        f.edge:SetTexture(MEDIA .. sa.edge)
+        f.glow:SetSize(sa.w * 2.4, sa.h * 1.5)
+        if f.mark then
+            f.mark:SetSize(sa.w * 0.42, sa.w * 0.42)
+            f.mark:ClearAllPoints(); f.mark:SetPoint("CENTER", f, "CENTER", 0, sa.h * 0.2)
+        end
         f.edge:SetShown(not plain)
         f.glow:SetShown(not plain)
         f.plainBg:SetShown(plain)
@@ -246,8 +271,8 @@ function Sh.Apply(d)
         if h >= 12 then f.amount:SetPoint("CENTER", f, "CENTER", 0, 0) else f.amount:SetPoint("TOP", f, "BOTTOM", 0, -6) end
         f.time:SetPoint("LEFT", f, "RIGHT", 5, 0)
     else
-        if d.textBelow or plain then f.amount:SetPoint("TOP", f, "BOTTOM", 0, -5)
-        else f.amount:SetPoint("CENTER", f, "CENTER", 0, -d.h * 0.08) end
+        if sa.textBelow or plain then f.amount:SetPoint("TOP", f, "BOTTOM", 0, -5)
+        else f.amount:SetPoint("CENTER", f, "CENTER", 0, -sa.h * 0.08) end
         f.time:SetPoint("BOTTOM", f, "TOP", 0, 6)
     end
     local fs = plain and math.max(9, math.min(d.font or 15, (upright and 15 or (h >= 12 and h - 1 or 13)))) or (d.font or 15)
@@ -260,7 +285,7 @@ function Sh.Apply(d)
         f.strip:SetOrientation("VERTICAL"); f.strip:SetSize(U.StripThick(cfg.timeStrip, nil, cfg), h)
         if sside and sside > 0 then f.strip:SetPoint("LEFT", f, "RIGHT", 3, 0) else f.strip:SetPoint("RIGHT", f, "LEFT", -3, 0) end
     else
-        f.strip:SetOrientation("HORIZONTAL"); f.strip:SetSize(w, U.StripThick(cfg.timeStrip, nil, cfg)); f.strip:SetPoint("TOP", f, "BOTTOM", 0, (not plain and d.textBelow) and -24 or -3)
+        f.strip:SetOrientation("HORIZONTAL"); f.strip:SetSize(w, U.StripThick(cfg.timeStrip, nil, cfg)); f.strip:SetPoint("TOP", f, "BOTTOM", 0, (not plain and sa.textBelow) and -24 or -3)
     end
     U.StripLook(f.strip, cfg, nil, nil, upright or sside)
     f.strip:SetStatusBarColor(light[1], light[2], light[3])

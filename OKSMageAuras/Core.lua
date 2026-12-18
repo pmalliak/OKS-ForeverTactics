@@ -988,7 +988,7 @@ function handlers.PLAYER_REGEN_DISABLED()
     end
     Tick()
 end
-function handlers.PLAYER_REGEN_ENABLED() St.OnRegenEnabled() Tick() end
+function handlers.PLAYER_REGEN_ENABLED() St.OnRegenEnabled() ns.ApplyStrata() Tick() end
 function handlers.PLAYER_TARGET_CHANGED() St.OnTargetChanged() Tick() end
 function handlers.SPELL_UPDATE_COOLDOWN() Tick() end
 function handlers.UNIT_AURA(unit) if unit == "player" then Tick() end end

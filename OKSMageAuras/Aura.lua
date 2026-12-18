@@ -105,7 +105,7 @@ end
 function A.LayoutStrip(f, p)
     local v = ns.Cfg(p.key).timeStrip
     if U.StripArc(f.strip, f.strip.bg, v, f, f.isz, ns.Cfg(p.key)) then
-        U.StripLook(f.strip, ns.Cfg(p.key), v == "arcL" and -1 or 1)
+        U.StripLook(f.strip, ns.Cfg(p.key), U.ArcSide(v))
         return
     end
     U.StripPlain(f.strip, f.strip.bg)
@@ -615,6 +615,7 @@ function A.Show(p, state)
     -- the strip always has a time: the real one when it can be read, else the game's
     -- own timer, else the usual length counted from when the proc was seen
     local e = state.est
+    U.StripStacks(f.strip, (p.maxStacks and p.maxStacks > 1) and sn0 or nil)
     if ns.Cfg(p.key).timeStrip and (t or e) then
         local ok = false
         if t and t.durationObject ~= nil then ok = U.StripObj(f.strip, t.durationObject)
