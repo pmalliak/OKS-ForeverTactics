@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0
+
+The options of every alert are rebuilt around the parts you see, so one thing is set in one place. Nothing was removed and your saved settings carry over.
+
+- "What shows" line at the top of each alert page: only the parts that are on (for example Marks (Flames), Time bar (Arc, left), Sound). Click one to jump to it.
+- One card per part, each with its own on/off switch: Icon, Rings and animation, Stack marks, Time bar, Running out, Colour by time left, While active, Missing. A part that is off is folded shut. Click a card's title to fold or open it; that is remembered and is the same on every alert.
+- "Shows from stack" inside Icon, Rings, Stack marks, Texts and Screen glow, and "Show alert" for the whole alert (for example Heating Up only at 3). The full per-stack table is still there as Each stack (advanced), folded at the bottom.
+- Preset dropdown: Minimal (marks and a time bar), Icon only, Full, Sounds only.
+- The old style "Stacks only" is now simply Icon off and Rings off.
+- New: Stack marks can be switched off for a whole alert.
+- Fixed: "Show it while active" could not be switched off.
+- /oma lost also lists procs that went away between pulls.
+
 ## 0.5.5
 
 - Procs stay up between pulls. When a fight ends the game changes what addons can read, and a proc could read as gone for a moment, drop, and then pop up again as if new. A proc that is showing is now kept through the end of the fight, and stays for as long as the spell itself still shows it (for example Pyroblast still casting faster), up to the proc's own length.

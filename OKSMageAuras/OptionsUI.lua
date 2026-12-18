@@ -404,7 +404,7 @@ end
 
 -- A page builder: halves are queued and laid out two to a row; a header starts a section
 local function Builder(parent, onChange)
-    local b = { y = 0, queue = {}, halves = {}, n = 0 }
+    local b = { y = 0, queue = {}, halves = {}, n = 0, cards = {} }
     function b.Flush()
         local q = b.queue
         b.queue = {}
@@ -429,6 +429,7 @@ local function Builder(parent, onChange)
     function b.Header(text, tip)
         b.Flush()
         b.n = 0
+        b.skip = false
         local h = CreateFrame("Frame", nil, parent)
         h:SetSize(CONTENT_W, HEAD_H)
         h:SetPoint("TOPLEFT", 0, b.y)
@@ -448,7 +449,94 @@ local function Builder(parent, onChange)
         end
         b.y = b.y - HEAD_H
     end
-    function b.Add(half) b.queue[#b.queue + 1] = half return half end
+    function b.Add(half) if not b.skip then b.queue[#b.queue + 1] = half end return half end
+    -- A card: a section for one part of the alert. With get/set it has its own on/off
+    -- switch in the header; a part that is off is folded shut (nothing of it is built),
+    -- and a click on the header folds or opens a part that is on. ns.db.fold remembers
+    -- that per card, the same on every alert. o.chip() names the part in the "What
+    -- shows" line when it is on.
+    function b.Card(id, title, o)
+        o = o or {}
+        b.Flush()
+        b.n = 0
+        local on = true
+        if o.get then on = o.get() and true or false end
+        local folded = ns.db.fold and ns.db.fold[id]
+        if folded == nil then folded = o.fold and true or false end
+        local open = ns.optionsAllOpen or (on and not folded)
+        b.skip = not open
+        local h = CreateFrame("Button", nil, parent)
+        h:SetSize(CONTENT_W, HEAD_H)
+        h:SetPoint("TOPLEFT", 0, b.y)
+        local mark = Label(h, 13, open and "-" or "+", C.dim)
+        mark:SetPoint("BOTTOMLEFT", 6, 8)
+        local t = Label(h, 12, title)
+        t:SetPoint("BOTTOMLEFT", 22, 8)
+        if on then local r, g, bl = Accent() t:SetTextColor(r, g, bl) else t:SetTextColor(C.dim[1], C.dim[2], C.dim[3]) end
+        local line = Fill(h, "ARTWORK", C.line[1], C.line[2], C.line[3], C.line[4])
+        line:SetHeight(1)
+        line:SetPoint("BOTTOMLEFT", 0, 3)
+        line:SetPoint("BOTTOMRIGHT", 0, 3)
+        local hint = on and (open and "Click to fold this card." or "Click to open this card.") or "Off. Turn it on with its switch to see its settings."
+        Tip(h, title, (o.tip and (o.tip .. " ") or "") .. hint)
+        h:SetScript("OnClick", function()
+            if not on then return end
+            ns.db.fold = ns.db.fold or {}
+            ns.db.fold[id] = open and true or false
+            if ns.OptionsRebuild then ns.OptionsRebuild() end
+        end)
+        if o.get then
+            local sw = Kit.Half(h, { type = "toggle", text = "", tooltip = o.switchTip or o.tip, getValue = o.get,
+                setValue = function(v)
+                    o.set(v)
+                    if not ns.optionsAllOpen and ns.OptionsRebuild then ns.OptionsRebuild() end
+                end,
+                disabled = o.disabled, disabledTooltip = o.disabledTooltip }, onChange)
+            sw:SetPoint("BOTTOMRIGHT", 0, 3)
+            -- (only the switch itself turns the part on or off: a click beside it folds the card)
+            sw:SetScript("OnMouseUp", nil)
+            if sw.EnableMouse then sw:EnableMouse(false) end
+            b.halves[#b.halves + 1] = sw
+            h.switch = sw
+        end
+        b.cards[#b.cards + 1] = { id = id, title = title, y = b.y, chip = o.chip, on = on, open = open, header = h, switch = h.switch }
+        b.y = b.y - HEAD_H
+    end
+    -- The "What shows" line at the top of an alert page: one small button per part
+    -- that is on; a click scrolls to its card
+    function b.Summary()
+        local lab = Label(parent, 11, "What shows:", C.dim)
+        lab:SetPoint("TOPLEFT", 6, -9)
+        local none = Label(parent, 11, "nothing", C.dim)
+        none:SetPoint("TOPLEFT", 84, -9)
+        local chips = {}
+        b.chips = chips
+        b.y = b.y - 56
+        b.RefreshSummary = function()
+            local x, y, i = 84, -3, 0
+            for _, c in ipairs(b.cards) do
+                local text = c.chip and c.chip()
+                if text then
+                    i = i + 1
+                    local ch = chips[i]
+                    if not ch then ch = Kit.Button(parent, "", 60) chips[i] = ch end
+                    ch:SetLabel(text)
+                    local w = math.floor(#text * 6.3 + 18)
+                    if x + w > CONTENT_W then x, y = 84, y - 25 end
+                    ch:SetWidth(w)
+                    ch:ClearAllPoints()
+                    ch:SetPoint("TOPLEFT", x, y)
+                    ch:SetScript("OnClick", function() if parent.Jump then parent.Jump(-c.y) end end)
+                    ch.text, ch.card = text, c.id
+                    ch:Show()
+                    x = x + w + 5
+                end
+            end
+            for k = i + 1, #chips do chips[k]:Hide() chips[k].text = nil end
+            b.chipCount = i
+            none:SetShown(i == 0)
+        end
+    end
     function b.Height() b.Flush() return math.abs(b.y) + 12 end
     return b
 end
@@ -491,6 +579,7 @@ end
 -- Lists (always dropdowns)
 ----------------------------------------------------------------------
 local RINGS = { { "default", "Default" }, { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" }, { "none", "None (icon only)" } }
+local RINGS_ON = { { "default", "Default" }, { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" } }
 local STYLES = { { "full", "Full (everything moves)" }, { "calm", "Calm (stands still)" } }
 local STYLES_STACKS = { { "full", "Full (everything moves)" }, { "calm", "Calm (stands still)" }, { "dots", "Stacks only" } }
 local STACK_SHOW = { { "full", "Full" }, { "calm", "Calm" }, { "dots", "Stacks only" }, { "hidden", "Hidden" } }
@@ -498,7 +587,7 @@ local MARKS = { { "dot", "Dots" }, { "square", "Squares" }, { "diamond", "Diamon
     { "flame", "Flames" }, { "ice", "Ice" }, { "ember", "Embers" }, { "spark", "Sparks" }, { "snow", "Snowflakes" } }
 local GROW = { { "right", "Right" }, { "left", "Left" }, { "up", "Up" }, { "down", "Down" } }
 local GROW_ARC = { { "right", "Right side, fills up" }, { "left", "Left side, fills up" }, { "down", "Right side, fills down" }, { "up", "Left side, fills down" } }
-local STRIP_SHAPES = { { "off", "None" }, { "line", "Line" }, { "bar", "Bar" }, { "arcL", "Arc, left" }, { "arcR", "Arc, right" }, { "arcBoth", "Arcs, both sides" } }
+local STRIP_SHAPES = { { "line", "Line" }, { "bar", "Bar" }, { "arcL", "Arc, left" }, { "arcR", "Arc, right" }, { "arcBoth", "Arcs, both sides" } }
 local STRIP_SIDE = { { "under", "Under, lying" }, { "right", "Right side, upright" }, { "left", "Left side, upright" } }
 local STRIP_DESIGNS = { { "plain", "Plain" }, { "soft", "Soft (glossy)" }, { "stripes", "Stripes" } }
 local STRIP_LINES = { { 0, "None" }, { 4, "4 sections" }, { 5, "5 sections" }, { 10, "10 sections" } }
@@ -543,14 +632,17 @@ local function BuildAlert(b, p)
     local key = p.key
     local function cfg() return ns.Cfg(key) end
     local function apply() ns.ApplyOne(p) ns.Tick() end
+    local function rebuild() if not ns.optionsAllOpen and ns.OptionsRebuild then ns.OptionsRebuild() end end
     local target = p.unit == "target"
     local RELOAD = target and " On the target a change needs a /reload out of a fight." or ""
-    -- (every alert but a reminder has the time sections; one with no time to show has
+    -- (every alert but a reminder has the time cards; one with no time to show has
     -- them greyed out with the reason)
     local hasTime = p.kind ~= "reminder"
     local timeless = p.kind == "proc" and not p.duration
     local secOff, secWhy
     local hasMarks = p.maxStacks and (p.kind == "stacks" or p.pips)
+    local hasRings = p.kind == "proc" or p.kind == "stacks" or p.kind == "spellcd"
+    local max = p.maxStacks
 
     -- greyed out while "Sounds only" is on: nothing is drawn then
     local function quiet() return cfg().soundOnly and true or false end
@@ -585,22 +677,103 @@ local function BuildAlert(b, p)
     local function Button(text, buttonText, onClick, tip)
         return b.Add({ type = "labeledButton", text = text, buttonText = buttonText, onClick = onClick, tooltip = tip })
     end
+    local function Tick(name, text, tip, dis, why)
+        Toggle(text, function() return Flag(p, name) end, function(v) cfg()[name] = v and true or false apply() end, tip, nil, dis, why)
+    end
+    local function NameIn(list, v)
+        for _, it in ipairs(list) do if it[1] == v then return it[2] end end
+        return tostring(v)
+    end
+
+    -- the parts of the look. "Stacks only" from older versions = no icon and no rings.
+    local function dots() return cfg().style == "dots" end
+    local function undots() local c = cfg() if c.style == "dots" then c.style = nil c.icon = false c.look = "none" end end
+    local function iconOn() return Flag(p, "icon") and not dots() end
+    local function ringsOn() return cfg().look ~= "none" and not dots() end
+    local function marksOn() return cfg().marks ~= false end
+    local function barOn() return cfg().timeStrip and true or false end
+    local function own(i) local c = cfg() return (c.fx and type(c.fx[i]) == "table" and c.fx[i]) or {} end
+    -- (a stack saved as "Stacks only" = that stack without icon and rings)
+    local function undotsFx(i)
+        if own(i).style == "dots" then
+            ns.SetFx(key, i, "style", nil) ns.SetFx(key, i, "noIcon", true) ns.SetFx(key, i, "look", "none")
+        end
+    end
+
+    -- "from stack N": a part shows from that stack on. Reads and writes the per-stack
+    -- settings of the Each stack card; a mix that is no plain "from N" reads as Mixed.
+    local function FromStack(text, isOn, setOn, tip, never)
+        local function now()
+            local first
+            for i = 1, max do if isOn(i) then first = i break end end
+            if not first then return never and (max + 1) or "custom" end
+            for i = first, max do if not isOn(i) then return "custom" end end
+            return first
+        end
+        Drop(text, function()
+            local items = { { 1, "Every stack" } }
+            for i = 2, max do items[#items + 1] = { i, i == max and ("Only at %d (full)"):format(i) or ("From stack %d"):format(i) } end
+            if never then items[#items + 1] = { max + 1, "Never" } end
+            if now() == "custom" then items[#items + 1] = { "custom", "Mixed (see Each stack)" } end
+            return items
+        end, now, function(v)
+            if v == "custom" then return end
+            for i = 1, max do setOn(i, i >= v) end
+            apply()
+        end, tip)
+    end
+
+    b.Summary()
 
     ------------------------------------------------------------------
-    b.Header("GENERAL", (not ns.Specced(p)) and "This alert is not in your current spec." or nil)
+    b.Card("alert", "ALERT", { tip = (not ns.Specced(p)) and "This alert is not in your current spec." or nil,
+        chip = function() if not cfg().enabled then return "Alert is off" end end })
     Toggle("On", function() return cfg().enabled and true or false end,
         function(v) cfg().enabled = v and true or false apply() if ns.RefreshOptions then ns.RefreshOptions() end end, nil, true)
     Toggle("Follow my talents", function() return ns.Opt(key, "autoSpec") and true or false end,
         function(v) cfg().autoSpec = v and true or false apply() end,
         "On: shows only when you have its talent, so Fire and Frost each get their own alerts without ticking.", true,
         function() return not (p.talent or p.needs) end, "This alert does not depend on a talent.")
-    Toggle("Sounds only", function() return cfg().soundOnly and true or false end,
-        function(v) cfg().soundOnly = v or nil apply() ns.OptionsRefresh() end,
-        "Draws nothing for this alert: no icon, rings, marks, texts or screen glow. Every sound still plays. While you move alerts it is shown so you can find it." .. RELOAD, true)
-    Slider("Size (%)", 40, 250, 10, function() return Pct(cfg().scale) end, function(v) cfg().scale = v / 100 ns.ApplyOne(p) end)
-    if p.kind ~= "stacks" and p.kind ~= "shield" then
-        Sound(p.kind == "spellcd" and "Sound when ready" or "Sound", function() return cfg().sound end, function(v) cfg().sound = v end)
+    do
+        local function clearFx()
+            local c = cfg()
+            if not c.fx then return end
+            for i = 1, max or 0 do
+                local fx = c.fx[i]
+                if type(fx) == "table" then fx.hide, fx.style, fx.look, fx.noIcon, fx.noMarks, fx.noText = nil, nil, nil, nil, nil, nil end
+            end
+        end
+        local function now()
+            local c = cfg()
+            if c.soundOnly then return "sound" end
+            for i = 1, max or 0 do
+                local fx = own(i)
+                if fx.hide or (fx.style and fx.style ~= "full") or fx.look or fx.noIcon or fx.noMarks or fx.noText then return "custom" end
+            end
+            local i, r = iconOn(), ringsOn()
+            if i and r then return "full" elseif i then return "icon" elseif not r then return "minimal" end
+            return "custom"
+        end
+        Drop("Preset", function()
+            local items = { { "minimal", "Minimal (marks, time bar)" }, { "icon", "Icon only" }, { "full", "Full" }, { "sound", "Sounds only" } }
+            if now() == "custom" then items[#items + 1] = { "custom", "Your own mix" } end
+            return items
+        end, now, function(v)
+            if v == "custom" then return end
+            local c = cfg()
+            clearFx()
+            c.soundOnly, c.style = nil, nil
+            if v == "sound" then c.soundOnly = true
+            elseif v == "minimal" then
+                c.icon, c.look, c.labels, c.marks = false, "none", false, nil
+                if hasTime and not timeless and not c.timeStrip then c.timeStrip = c.stripLast or true end
+            elseif v == "icon" then c.icon, c.look, c.labels, c.timers = true, "none", false, true
+            elseif v == "full" then c.icon, c.look, c.labels, c.timers = true, nil, true, true end
+            apply() ns.OptionsRefresh() rebuild()
+        end, "A quick start: sets the cards below for you, then change what you like. Minimal: no icon and no rings, only the stack marks and a time bar. Picking one also clears this alert's per-stack show and hide choices.", true,
+            (not hasRings) and function() return true end or nil, "Shields and reminders have one look.")
     end
+    Slider("Size (%)", 40, 250, 10, function() return Pct(cfg().scale) end, function(v) cfg().scale = v / 100 ns.ApplyOne(p) end)
     Colour("Colour", function() return ns.ColorOf(p) end, function(c) cfg().color = c apply() end)
     Button("Colours", "Back to default", function()
         local c = cfg()
@@ -608,37 +781,77 @@ local function BuildAlert(b, p)
         if c.fx then for _, fx in pairs(c.fx) do if type(fx) == "table" then fx.color = nil end end end
         apply() ns.OptionsRefresh()
     end, "Puts every colour of this alert back: its own, each stack's, the time colours.")
+    if max then
+        FromStack("Show alert", function(i) return not own(i).hide end, function(i, v) ns.SetFx(key, i, "hide", (not v) or nil) end,
+            "From which stack the alert shows at all (for example Heating Up only at 3). Below that nothing is drawn; sounds and the screen glow still work.")
+    end
 
     ------------------------------------------------------------------
-    b.Header("POSITION", "The Move button at the top shows only this alert so you can drag it. It snaps to the screen centre, the other alerts and the grid; hold Shift to place it freely.")
-    Button("Place", "Reset", function()
-        local c = cfg()
-        c.x, c.y = p.defaults.x, p.defaults.y
-        ns.ApplyOne(p) ns.OptionsRefresh()
-    end, "Back to where this alert started.")
-    b.Add({ type = "blank" })
-    Slider("X", -1200, 1200, 1, function() return math.floor((cfg().x or 0) + 0.5) end, function(v) cfg().x = v ns.ApplyOne(p) end, nil, true)
-    Slider("Y", -700, 700, 1, function() return math.floor((cfg().y or 0) + 0.5) end, function(v) cfg().y = v ns.ApplyOne(p) end, nil, true)
+    if p.kind == "spellcd" or (p.kind == "stacks") then
+        b.Card("when", "WHEN IT SHOWS")
+        if p.kind == "spellcd" then
+            Tick("showOnCd", "Show while on cooldown", "Off: hidden while on cooldown, except its warning seconds.")
+            Tick("showReady", "Show while ready in combat")
+            Tick("cdOutOfCombat", "Also out of combat")
+        else
+            Tick("gameDraw", "Game draws target stacks",
+                "Scorch and Winter's Chill on your target are hidden from addons in combat. On: the game draws their real marks and time with our art. Off: counted from your casts. Needs a /reload.",
+                (not target) and function() return true end or nil, "Only for stacks on your target.")
+        end
+    end
 
     ------------------------------------------------------------------
-    if p.kind == "proc" or p.kind == "stacks" or p.kind == "spellcd" then
-        b.Header("LOOK")
-        Drop("Rings", RINGS, function() return cfg().look or "default" end,
-            function(v) cfg().look = v ~= "default" and v or nil apply() end,
-            "The rings and glow around the icon. None: only the icon and the marks." .. (p.maxStacks and " Each stack can pick its own below." or "") ..
-            (target and " In a fight the game draws this one: only this whole-alert choice counts there." .. RELOAD or ""))
-        Drop("Style", p.maxStacks and STYLES_STACKS or STYLES, function() return cfg().style or "full" end,
+    if p.kind ~= "shield" then
+        b.Card("icon", "ICON", { get = iconOn, set = function(v) undots() cfg().icon = v and true or false apply() end,
+            switchTip = "The spell icon. Off: only the effects, marks and texts.",
+            chip = function() if iconOn() and not quiet() then return "Icon" end end })
+        if max then
+            FromStack("Icon shows", function(i) return not own(i).noIcon and own(i).style ~= "dots" end,
+                function(i, v) undotsFx(i) ns.SetFx(key, i, "noIcon", (not v) or nil) end,
+                "From which stack the icon shows." .. (target and " On the target, in a fight, this only counts when every stack has it off." or ""))
+        end
+        if p.kind == "proc" then
+            Tick("timerNumbers", "Numbers on the timer", "Off: only the ring sweeping round the icon.")
+        end
+        Slider("Numbers size (%)", 50, 150, 10, function() return Pct(cfg().numSize) end,
+            function(v) cfg().numSize = (v ~= 100) and v / 100 or nil ns.ApplyOne(p) end, "The numbers on the icon." .. RELOAD)
+        Slider("Numbers X", -10, 10, 1, function() return cfg().numX or 0 end, function(v) cfg().numX = (v ~= 0) and v or nil ns.ApplyOne(p) end,
+            "Nudges the numbers on the icon: some fonts draw digits a little off the middle." .. RELOAD)
+        Slider("Numbers Y", -10, 10, 1, function() return cfg().numY or 0 end, function(v) cfg().numY = (v ~= 0) and v or nil ns.ApplyOne(p) end, RELOAD ~= "" and RELOAD or nil)
+    end
+
+    ------------------------------------------------------------------
+    if hasRings then
+        b.Card("rings", "RINGS AND ANIMATION", { get = ringsOn, set = function(v)
+                undots()
+                local c = cfg()
+                if v then if c.look == "none" then c.look = c.lookLast end
+                else c.lookLast = (c.look ~= "none") and c.look or nil c.look = "none" end
+                apply()
+            end,
+            switchTip = "The rings and glow around the icon. Off: only the icon and the marks." ..
+                (target and " In a fight the game draws this one: only this whole-alert choice counts there." .. RELOAD or ""),
+            chip = function() if ringsOn() and not quiet() then return ("Rings (%s)"):format(NameIn(RINGS, cfg().look or "default")) end end })
+        Drop("Rings", RINGS_ON, function() local v = cfg().look if v == nil or v == "none" then return "default" end return v end,
+            function(v) cfg().look = v ~= "default" and v or nil apply() end, "Which rings and glow." .. RELOAD)
+        Drop("Style", STYLES, function() return cfg().style == "calm" and "calm" or "full" end,
             function(v) cfg().style = v ~= "full" and v or nil apply() end,
-            "Full: everything moves. Calm: the art stands still." .. (p.maxStacks and " Stacks only: just the stack marks." or "") .. RELOAD,
+            "Full: everything moves. Calm: the art stands still." .. RELOAD,
             nil, p.kind == "spellcd" and function() return true end or nil, "A cooldown has one style. Animation speed 0 makes it stand still.")
         Slider("Animation speed (%)", 0, 200, 10, function() return Pct(cfg().animSpeed) end,
             function(v) cfg().animSpeed = v / 100 ns.ApplyOne(p) end, "0 = nothing moves.")
         Slider("Brightness (%)", 10, 100, 10, function() return Pct(ns.Bright(p)) end, function(v) cfg().bright = v / 100 apply() end,
             "How bright the rings, glow and embers are (the icon, texts and marks stay clear). Fire starts at 60%.")
-        Slider("Screen glow (%)", 10, 100, 10, function() return Pct(ns.EdgeBright(p)) end, function(v) cfg().edgeBright = v / 100 end,
-            "How strong the glow on the edges of your screen is.")
+        if p.kind == "proc" then
+            Tick("wings", "Side wings", nil, p.small and function() return true end or nil, "This alert is a small one: no wings.")
+        end
+        if max then
+            FromStack("Rings show", function(i) return own(i).look ~= "none" and own(i).style ~= "dots" end,
+                function(i, v) undotsFx(i) local l = own(i).look ns.SetFx(key, i, "look", (not v) and "none" or (l ~= "none" and l or nil)) end,
+                "From which stack the rings show. A stack's own ring art is picked in Each stack.")
+        end
     elseif p.kind == "shield" then
-        b.Header("LOOK")
+        b.Card("look", "LOOK", { chip = function() if not quiet() then return NameIn(SHIELD_LOOK, cfg().shLook or "art") end end })
         Drop("Look", SHIELD_LOOK, function() return cfg().shLook or "art" end,
             function(v) cfg().shLook = v ~= "art" and v or nil apply() ns.OptionsRefresh() end,
             "Bar: a plain straight bar that drains as the shield absorbs, with the amount and the time left.")
@@ -653,7 +866,9 @@ local function BuildAlert(b, p)
 
     ------------------------------------------------------------------
     if hasMarks then
-        b.Header("STACK MARKS", "How the stacks are drawn. For a minimal alert set Style to Stacks only." .. RELOAD)
+        b.Card("marks", "STACK MARKS", { get = marksOn, set = function(v) if v then cfg().marks = nil else cfg().marks = false end apply() end,
+            switchTip = "One mark per stack." .. RELOAD,
+            chip = function() if marksOn() and not quiet() then return ("Marks (%s)"):format(NameIn(MARKS, cfg().pipShape or "dot")) end end })
         Drop("Marks", MARKS, function() return cfg().pipShape or "dot" end,
             function(v) cfg().pipShape = v ~= "dot" and v or nil apply() end,
             "Bar: one section per stack that fills up. Arc: a curved arc beside the icon, a slice per stack.")
@@ -664,74 +879,36 @@ local function BuildAlert(b, p)
             function(v) cfg().pipSize = (v ~= 100) and v / 100 or nil apply() end)
         Toggle("Each one bigger", function() return cfg().pipGrow and true or false end, function(v) cfg().pipGrow = v or nil apply() end,
             "Each mark a bit bigger than the one before.")
-        Slider("Goal", 0, p.maxStacks, 1, function() return cfg().goal or 0 end,
+        Slider("Goal", 0, max, 1, function() return cfg().goal or 0 end,
             function(v) cfg().goal = (v and v > 0) and v or nil apply() end,
             "0 = off. How many stacks you want. Only that many marks are drawn (1 = a single section). More stacks than that: the marks turn red with +1, +2.")
-        if p.kind == "stacks" then
-            Sound("Sound over the goal", function() return cfg().goalSound or "alarm" end, function(v) cfg().goalSound = v end)
-        end
-    end
-
-    ------------------------------------------------------------------
-    b.Header("TEXTS AND ICON")
-    local function Tick(name, text, tip, dis, why)
-        Toggle(text, function() return Flag(p, name) end, function(v) cfg()[name] = v and true or false apply() end, tip, nil, dis, why)
-    end
-    if p.kind ~= "shield" then
-        Tick("icon", "Icon", "The spell icon. Off: only the effects, marks and texts.")
-        Tick("labels", "Label", p.kind == "spellcd" and "The READY word." or "The short text under the alert.")
-    end
-    if p.kind ~= "reminder" then
-        Tick("timers", "Time left", "The seconds left as a number, and the sweep on the icon." .. RELOAD)
-    end
-    if p.kind == "proc" then
-        Tick("timerNumbers", "Numbers on the timer", "Off: only the ring sweeping round the icon.")
-        Tick("wings", "Side wings", nil, p.small and function() return true end or nil, "This alert is a small one: no wings.")
-        Tick("estimate", "Estimated timer in combat", "When the real time left can't be read, count down the usual duration from when it was seen.")
-    elseif p.kind == "stacks" then
-        Tick("bigCountdown", "Big red countdown", "The last seconds as a big red number on the icon, in place of the normal time." .. RELOAD)
-        Tick("gameDraw", "Game draws target stacks",
-            "Scorch and Winter's Chill on your target are hidden from addons in combat. On: the game draws their real marks and time with our art. Off: counted from your casts. Needs a /reload.",
-            (not target) and function() return true end or nil, "Only for stacks on your target.")
-    elseif p.kind == "spellcd" then
-        Tick("showOnCd", "Show while on cooldown", "Off: hidden while on cooldown, except its warning seconds.")
-        Tick("showReady", "Show while ready in combat")
-        Tick("cdOutOfCombat", "Also out of combat")
-    end
-    if p.kind ~= "shield" then
-        Slider("Numbers size (%)", 50, 150, 10, function() return Pct(cfg().numSize) end,
-            function(v) cfg().numSize = (v ~= 100) and v / 100 or nil ns.ApplyOne(p) end, "The numbers on the icon." .. RELOAD)
-        Slider("Numbers X", -10, 10, 1, function() return cfg().numX or 0 end, function(v) cfg().numX = (v ~= 0) and v or nil ns.ApplyOne(p) end,
-            "Nudges the numbers on the icon: some fonts draw digits a little off the middle." .. RELOAD)
-        Slider("Numbers Y", -10, 10, 1, function() return cfg().numY or 0 end, function(v) cfg().numY = (v ~= 0) and v or nil ns.ApplyOne(p) end, RELOAD ~= "" and RELOAD or nil)
+        FromStack("Marks show", function(i) return not own(i).noMarks end, function(i, v) ns.SetFx(key, i, "noMarks", (not v) or nil) end,
+            "From which stack the marks show.")
     end
 
     ------------------------------------------------------------------
     if hasTime then
         if timeless then secOff, secWhy = function() return true end, "This proc has no fixed time: it lasts until you use it." end
-        if p.kind == "spellcd" then
-            b.Header("BEFORE IT IS READY")
-            Slider("Warn at (sec)", 0, 30, 1, function() return ns.Stacks.TickAt(p) or 0 end, function(v) cfg().tickAt = v end, "0 = off.", true)
-            Sound("Warning sound", function() return cfg().tickSound or p.tickSound or "tick" end, function(v) cfg().tickSound = v end)
-            Colour("Number colour while warning", function() return ns.Stacks.SoonColor(p) end, function(c) cfg().soonColor = c end,
-                "The colour of the countdown number from the Warn at time until it is ready.")
-        else
-            b.Header("RUNNING OUT", p.kind == "proc" and "For a proc this needs the real time left, which the game often hides in a fight." or nil)
-            Slider("Warn at (sec)", 0, 20, 1, function() return ns.WarnAt(p) end, function(v) cfg().warnAt = v ns.ApplyOne(p) end, "0 = off." .. RELOAD, true)
-            Sound("Warning sound", function() return ns.WarnSound(p) end, function(v) cfg().warnSound = v end)
-            Toggle("Screen glow while warning", function() return cfg().warnGlow and true or false end, function(v) cfg().warnGlow = v or nil end)
-        end
-
-        b.Header("TIME BAR", "The time left as something that drains: a line, a bar, or an arc beside the icon. Arcs, both sides: an arc on the left and one on the right that both drain; with stacks the left arc is the first stack and the right arc the second (empty until you have two; when the game hides the stack number in a fight, only the left arc runs). Bar and arc stack marks take the same design." ..
-            (p.kind == "shield" and " Shields are arcs already, so Arc here draws the line." or "") .. RELOAD)
+        b.Card("bar", "TIME BAR", { get = barOn, set = function(v)
+                local c = cfg()
+                if v then c.timeStrip = c.stripLast or true else c.stripLast = c.timeStrip c.timeStrip = nil end
+                apply()
+            end,
+            disabled = secOff, disabledTooltip = secWhy,
+            tip = "The time left as something that drains: a line, a bar, or an arc beside the icon. Arcs, both sides: an arc on the left and one on the right that both drain; with stacks the left arc is the first stack and the right arc the second (empty until you have two; when the game hides the stack number in a fight, only the left arc runs). Bar and arc stack marks take the same design." ..
+                (p.kind == "shield" and " Shields are arcs already, so Arc here draws the line." or "") .. RELOAD,
+            chip = function()
+                local v = cfg().timeStrip
+                if v and not quiet() and not timeless then return ("Time bar (%s)"):format(NameIn(STRIP_SHAPES, v == true and "line" or v)) end
+            end })
         local function noStrip() return not cfg().timeStrip end
-        local NOSTRIP = "Pick a shape first."
+        local NOSTRIP = "Turn the time bar on first."
         Drop("Shape", STRIP_SHAPES, function()
             local v = cfg().timeStrip
-            if not v then return "off" end
-            return v == true and "line" or v
+            if not v or v == true then return "line" end
+            return v
         end, function(v)
-            if v == "off" then cfg().timeStrip = nil elseif v == "line" then cfg().timeStrip = true else cfg().timeStrip = v end
+            if v == "line" then cfg().timeStrip = true else cfg().timeStrip = v end
             apply() ns.OptionsRefresh()
         end)
         Drop("Position", STRIP_SIDE, function() return cfg().stripSide or "under" end,
@@ -755,32 +932,158 @@ local function BuildAlert(b, p)
             c.stripRev = (v == "drainRev" or v == "fillRev") or nil
             apply()
         end, "Drains as the time runs out, or fills up as it passes; from either end.", nil, noStrip, NOSTRIP)
+        secOff, secWhy = nil, nil
+    end
 
-        b.Header("COLOUR BY TIME LEFT", "The stack marks, the time bar and the time number change colour together as the time runs out." ..
-            (target and (p.refresh and " On the target the game hides the time in a fight, so it is counted from your own casts."
-                or " On the target the game hides the time in a fight and this one can't be counted from your casts, so the colours only change out of a fight.") or "") ..
-            (p.kind == "proc" and " In a fight a proc's time is often only known near its end, so a change may come late." or ""))
+    ------------------------------------------------------------------
+    b.Card("texts", "TEXTS", { chip = function()
+        if quiet() then return end
+        local t = {}
+        if p.kind ~= "shield" and Flag(p, "labels") then t[#t + 1] = "label" end
+        if p.kind ~= "reminder" and Flag(p, "timers") then t[#t + 1] = "time" end
+        if #t > 0 then return ("Texts (%s)"):format(table.concat(t, ", ")) end
+    end })
+    if p.kind ~= "shield" then
+        Tick("labels", "Label", p.kind == "spellcd" and "The READY word." or "The short text under the alert.")
+    end
+    if p.kind ~= "reminder" then
+        Tick("timers", "Time left", "The seconds left as a number, and the sweep on the icon." .. RELOAD)
+    end
+    if p.kind == "proc" then
+        Tick("estimate", "Estimated timer in combat", "When the real time left can't be read, count down the usual duration from when it was seen.")
+    elseif p.kind == "stacks" then
+        Tick("bigCountdown", "Big red countdown", "The last seconds as a big red number on the icon, in place of the normal time." .. RELOAD)
+    end
+    if max then
+        FromStack("Texts show", function(i) return own(i).noText ~= true end, function(i, v) ns.SetFx(key, i, "noText", (not v) or nil) end,
+            "From which stack the label and the numbers show.")
+    end
+
+    ------------------------------------------------------------------
+    if hasTime then
+        if timeless then secOff, secWhy = function() return true end, "This proc has no fixed time: it lasts until you use it." end
+        if p.kind == "spellcd" then
+            local function at() return ns.Stacks.TickAt(p) or 0 end
+            b.Card("warn", "BEFORE IT IS READY", { get = function() return at() > 0 end, set = function(v)
+                    local c = cfg()
+                    if v then c.tickAt = (c.tickLast and c.tickLast > 0) and c.tickLast or 1 else c.tickLast = at() c.tickAt = 0 end
+                end,
+                chip = function() if at() > 0 then return ("Warning %d s before ready"):format(at()) end end })
+            Slider("Warn at (sec)", 0, 30, 1, at, function(v) cfg().tickAt = v end, "0 = off.", true)
+            Sound("Warning sound", function() return cfg().tickSound or p.tickSound or "tick" end, function(v) cfg().tickSound = v end)
+            Colour("Number colour while warning", function() return ns.Stacks.SoonColor(p) end, function(c) cfg().soonColor = c end,
+                "The colour of the countdown number from the Warn at time until it is ready.")
+        else
+            local function at() return ns.WarnAt(p) or 0 end
+            b.Card("warn", "RUNNING OUT", { get = function() return at() > 0 end, set = function(v)
+                    local c = cfg()
+                    if v then c.warnAt = (c.warnLast and c.warnLast > 0) and c.warnLast or 5 else c.warnLast = at() c.warnAt = 0 end
+                    ns.ApplyOne(p)
+                end,
+                disabled = secOff, disabledTooltip = secWhy,
+                tip = p.kind == "proc" and "For a proc this needs the real time left, which the game often hides in a fight." or nil,
+                chip = function() if at() > 0 and not timeless then return ("Warning at %d s left"):format(at()) end end })
+            Slider("Warn at (sec)", 0, 20, 1, at, function(v) cfg().warnAt = v ns.ApplyOne(p) end, "0 = off." .. RELOAD, true)
+            Sound("Warning sound", function() return ns.WarnSound(p) end, function(v) cfg().warnSound = v end)
+            Toggle("Screen glow while warning", function() return cfg().warnGlow and true or false end, function(v) cfg().warnGlow = v or nil end)
+        end
+
+        b.Card("tcolor", "COLOUR BY TIME LEFT", { get = function() return cfg().timeColor and true or false end,
+            set = function(v) cfg().timeColor = v or nil apply() end,
+            disabled = secOff, disabledTooltip = secWhy,
+            tip = "The stack marks, the time bar and the time number change colour together as the time runs out." ..
+                (target and (p.refresh and " On the target the game hides the time in a fight, so it is counted from your own casts."
+                    or " On the target the game hides the time in a fight and this one can't be counted from your casts, so the colours only change out of a fight.") or "") ..
+                (p.kind == "proc" and " In a fight a proc's time is often only known near its end, so a change may come late." or ""),
+            chip = function() if cfg().timeColor and not quiet() and not timeless then return "Colour by time" end end })
         local function noTc() return not cfg().timeColor end
         local NOTC = "Turn on Colour by time left first."
-        Toggle("Colour by time left", function() return cfg().timeColor and true or false end,
-            function(v) cfg().timeColor = v or nil apply() ns.OptionsRefresh() end)
-        b.Add({ type = "blank" })
         Slider("First change (sec)", 0, 60, 1, function() return cfg().lowAt or 10 end, function(v) cfg().lowAt = v ns.Tick() end, "0 = off.", nil, noTc, NOTC)
         Colour("First colour", function() return cfg().lowColor or { 1, 0.85, 0.2 } end, function(c) cfg().lowColor = c ns.Tick() end)
         Slider("Second change (sec)", 0, 60, 1, function() return cfg().lastAt or ns.WarnAt(p) end, function(v) cfg().lastAt = v ns.Tick() end,
             "0 = off. It starts at your Warn at time until you change it.", nil, noTc, NOTC)
         Colour("Second colour", function() return cfg().lastColor or { 1, 0.2, 0.15 } end, function(c) cfg().lastColor = c ns.Tick() end)
+        secOff, secWhy = nil, nil
     end
 
-    secOff, secWhy = nil, nil
+    ------------------------------------------------------------------
+    if hasRings then
+        local function glowFrom()
+            if not max then return nil end
+            for i = 1, max do if ns.Fx(p, i).glow then return i end end
+        end
+        b.Card("glow", "SCREEN GLOW", { tip = "The edges of your screen glow in the alert's colour.",
+            chip = function()
+                if quiet() then return end
+                local g = glowFrom()
+                if g then return g == 1 and "Screen glow" or ("Screen glow (stack %d)"):format(g) end
+            end })
+        Slider("Screen glow (%)", 10, 100, 10, function() return Pct(ns.EdgeBright(p)) end, function(v) cfg().edgeBright = v / 100 end,
+            "How strong the glow on the edges of your screen is.")
+        if max then
+            FromStack("Glow shows", function(i) return ns.Fx(p, i).glow and true or false end, function(i, v) ns.SetFx(key, i, "glow", v and true or false) end,
+                "From which stack the edges of your screen glow. Works with the icon hidden too.", true)
+        end
+    end
 
     ------------------------------------------------------------------
-    if p.maxStacks then
-        b.Header("EACH STACK", "Pick a stack, then set what happens when you reach it." ..
-            (target and " On the target, in a fight, the game draws the alert: Icon, Marks and Texts only count there when every stack has them off, after a /reload." or ""))
-        local function n() return math.min(stackPick[key] or p.maxStacks, p.maxStacks) end
+    b.Card("sounds", "SOUNDS", { chip = function()
+        if quiet() then return "Sounds only" end
+        local s = cfg().sound
+        if p.kind ~= "stacks" and p.kind ~= "shield" and s and s ~= "none" then return ("Sound (%s)"):format(s) end
+    end })
+    if p.kind ~= "stacks" and p.kind ~= "shield" then
+        Sound(p.kind == "spellcd" and "Sound when ready" or "Sound", function() return cfg().sound end, function(v) cfg().sound = v end)
+    end
+    Toggle("Sounds only", function() return cfg().soundOnly and true or false end,
+        function(v) cfg().soundOnly = v or nil apply() ns.OptionsRefresh() end,
+        "Draws nothing for this alert: no icon, rings, marks, texts or screen glow. Every sound still plays. While you move alerts it is shown so you can find it." .. RELOAD, true)
+    if hasMarks and p.kind == "stacks" then
+        Sound("Sound over the goal", function() return cfg().goalSound or "alarm" end, function(v) cfg().goalSound = v end)
+    end
+
+    ------------------------------------------------------------------
+    if p.act then
+        b.Card("active", "WHILE ACTIVE", { get = function() return cfg().activeShow ~= false end,
+            set = function(v) if v then cfg().activeShow = nil else cfg().activeShow = false end ns.Tick() end,
+            tip = "What the alert looks like while the spell's effect is running." ..
+                (p.activeStacks and " Shown with its stacks." or (p.activeFor and " Shown with the time left." or "")),
+            chip = function() if cfg().activeShow ~= false and not quiet() then return "While active" end end })
+        Toggle("Screen glow", function() return cfg().activeGlow and true or false end, function(v) cfg().activeGlow = v or nil end)
+        Colour("Colour", function() return cfg().activeColor or ns.ColorOf(p) end, function(c) cfg().activeColor = c end)
+        Drop("Rings", RINGS, function() return cfg().activeLook or "default" end, function(v) cfg().activeLook = v ~= "default" and v or nil end)
+        Drop("Style", STYLES, function() return cfg().activeStyle or "full" end, function(v) cfg().activeStyle = v ~= "full" and v or nil end)
+        Sound("Sound when it starts", function() return cfg().activeSound or p.activeSound or "none" end, function(v) cfg().activeSound = v end)
+        Sound("Sound when it ends", function() return cfg().activeEndSound or "none" end, function(v) cfg().activeEndSound = v end)
+    end
+
+    ------------------------------------------------------------------
+    if p.kind == "shield" or (p.kind == "stacks" and target) then
+        b.Card("missing", "MISSING", { get = function() return cfg().missing and true or false end,
+            set = function(v) cfg().missing = v or nil ns.Tick() end,
+            tip = p.kind == "shield" and "Shows it empty in combat when it is down." or "Shows it in combat when the target has none.",
+            chip = function() if cfg().missing then return "When missing" end end })
+        Sound("Sound", function() return cfg().missingSound or "none" end, function(v) cfg().missingSound = v end)
+    end
+
+    ------------------------------------------------------------------
+    b.Card("pos", "POSITION", { fold = true, tip = "The Move button at the top shows only this alert so you can drag it. It snaps to the screen centre, the other alerts and the grid; hold Shift to place it freely." })
+    Button("Place", "Reset", function()
+        local c = cfg()
+        c.x, c.y = p.defaults.x, p.defaults.y
+        ns.ApplyOne(p) ns.OptionsRefresh()
+    end, "Back to where this alert started.")
+    b.Add({ type = "blank" })
+    Slider("X", -1200, 1200, 1, function() return math.floor((cfg().x or 0) + 0.5) end, function(v) cfg().x = v ns.ApplyOne(p) end, nil, true)
+    Slider("Y", -700, 700, 1, function() return math.floor((cfg().y or 0) + 0.5) end, function(v) cfg().y = v ns.ApplyOne(p) end, nil, true)
+
+    ------------------------------------------------------------------
+    if max then
+        b.Card("each", "EACH STACK (ADVANCED)", { fold = true, tip = "For the rare cases the cards above can't do: pick a stack, then set what happens when you reach it." ..
+            (target and " On the target, in a fight, the game draws the alert: Icon, Marks and Texts only count there when every stack has them off, after a /reload." or "") })
+        local function n() return math.min(stackPick[key] or max, max) end
         local items = {}
-        for i = 1, p.maxStacks do items[i] = { i, i == p.maxStacks and ("Stack %d (full)"):format(i) or ("Stack %d"):format(i) } end
+        for i = 1, max do items[i] = { i, i == max and ("Stack %d (full)"):format(i) or ("Stack %d"):format(i) } end
         Drop("Stack", items, n, function(v) stackPick[key] = v ns.OptionsRefresh() end, "Which stack the settings below are for.", true)
         Button("See it", "Preview", function() ns.PreviewStack(key, n()) end, "Shows the alert at this stack.")
         Drop("Show", STACK_SHOW, function()
@@ -807,29 +1110,7 @@ local function BuildAlert(b, p)
     end
 
     ------------------------------------------------------------------
-    if p.act then
-        b.Header("WHILE ACTIVE", "What the alert looks like while the spell's effect is running.")
-        Toggle(p.activeStacks and "Show it while active, with its stacks" or (p.activeFor and "Show it while active, with the time left" or "Show it while active"),
-            function() return cfg().activeShow ~= false end, function(v) cfg().activeShow = (not v) and false or nil ns.Tick() end)
-        Toggle("Screen glow", function() return cfg().activeGlow and true or false end, function(v) cfg().activeGlow = v or nil end)
-        Drop("Rings", RINGS, function() return cfg().activeLook or "default" end, function(v) cfg().activeLook = v ~= "default" and v or nil end)
-        Drop("Style", STYLES, function() return cfg().activeStyle or "full" end, function(v) cfg().activeStyle = v ~= "full" and v or nil end)
-        Colour("Colour", function() return cfg().activeColor or ns.ColorOf(p) end, function(c) cfg().activeColor = c end)
-        b.Add({ type = "blank" })
-        Sound("Sound when it starts", function() return cfg().activeSound or p.activeSound or "none" end, function(v) cfg().activeSound = v end)
-        Sound("Sound when it ends", function() return cfg().activeEndSound or "none" end, function(v) cfg().activeEndSound = v end)
-    end
-
-    ------------------------------------------------------------------
-    if p.kind == "shield" or (p.kind == "stacks" and target) then
-        b.Header("MISSING")
-        Toggle(p.kind == "shield" and "Show it empty in combat when it is down" or "Show it in combat when the target has none",
-            function() return cfg().missing and true or false end, function(v) cfg().missing = v or nil ns.Tick() end)
-        Sound("Sound", function() return cfg().missingSound or "none" end, function(v) cfg().missingSound = v end)
-    end
-
-    ------------------------------------------------------------------
-    b.Header("COPY")
+    b.Card("copy", "COPY", { fold = true })
     Button("Texts, timers, size to all alerts", "Copy", function()
         local c = cfg()
         for _, q in ipairs(ns.PROCS) do
@@ -1021,12 +1302,15 @@ local function Build()
                 test:SetLabel("Test")
             else
                 title:SetText("General")
-                sub:SetText("Every alert has its own page on the left, with the same sections in the same order.")
+                sub:SetText("Every alert has its own page on the left, with the same cards in the same order.")
                 move:SetLabel(ns.unlocked and "Lock" or "Move all")
                 test:SetLabel("Test all")
             end
         end
-        if f.page then for _, h in ipairs(f.page.halves) do h.Refresh() end end
+        if f.page then
+            for _, h in ipairs(f.page.halves) do h.Refresh() end
+            if f.page.RefreshSummary then f.page.RefreshSummary() end
+        end
         PlaceBar()
     end
     f.Refresh = Refresh
@@ -1046,11 +1330,12 @@ local function Build()
         Refresh()
     end)
 
-    local function Select(k)
+    local function Select(k, keepScroll)
         local e = EntryOf(k)
         if not e then return end
         Kit.CloseMenu()
         f.selected = k
+        local pos = keepScroll and (scroll:GetVerticalScroll() or 0) or 0
         if not pages[k] then
             local page = CreateFrame("Frame", nil, scroll)
             page:SetSize(CONTENT_W, 10)
@@ -1058,6 +1343,13 @@ local function Build()
             if e.p then BuildAlert(b, e.p) else BuildGeneral(b) end
             page.height = b.Height()
             page.halves = b.halves
+            page.cards, page.RefreshSummary = b.cards, b.RefreshSummary
+            page.builder = b
+            page.Jump = function(y)
+                local max = math.max(0, page.height - (scroll:GetHeight() or 0))
+                scroll:SetVerticalScroll(U.Clamp(y or 0, 0, max))
+                PlaceBar()
+            end
             page:SetHeight(page.height)
             pages[k] = page
         end
@@ -1065,9 +1357,19 @@ local function Build()
         f.page = pages[k]
         scroll:SetScrollChild(f.page)
         scroll:SetVerticalScroll(0)
+        if pos > 0 then f.page.Jump(pos) end
         Refresh()
     end
     f.Select = Select
+    -- a card was switched or folded: build this page again, at the same place
+    f.Rebuild = function()
+        local k = f.selected
+        if not k then return end
+        -- (every page: folding is the same on all alerts, so the others are stale too)
+        for ek, pg in pairs(pages) do pg:Hide() pages[ek] = nil end
+        Select(k, true)
+    end
+    ns.OptionsRebuild = function() if frame then frame.Rebuild() end end
 
     -- the list
     local y = -52

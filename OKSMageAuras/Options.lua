@@ -711,7 +711,7 @@ local function BuildPage(parent, p)
         Head("While active")
         local ac = add(Check(page, p.activeStacks and "Show it while active, with its stacks"
             or (p.activeFor and "Show it while active, with the time left" or "Show it while active"),
-            function() return cfg().activeShow ~= false end, function(v) cfg().activeShow = (not v) and false or nil ns.Tick() end))
+            function() return cfg().activeShow ~= false end, function(v) if v then cfg().activeShow = nil else cfg().activeShow = false end ns.Tick() end))
         ac:SetPoint("TOPLEFT", 12, y)
         y = y - 26
         local arl = Text(page, "Rings")

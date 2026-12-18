@@ -476,7 +476,7 @@ function ns.Fx(p, n)
     out.color = own.color
     out.hide = own.hide            -- the alert stays hidden at this stack
     out.noIcon = own.noIcon or (cfg.icon == false) or nil   -- the spell icon is hidden (this stack, or the whole alert)
-    out.noMarks = own.noMarks      -- the stack marks are hidden at this stack
+    out.noMarks = own.noMarks or (cfg.marks == false) or nil   -- the stack marks are hidden (this stack, or the whole alert)
     out.noText = own.noText        -- true: no texts at this stack; false: keep them even with "Stacks only"
     if n == 0 and p.maxStacks then
         -- the alert as a whole (what the game-drawn target stacks follow)
@@ -486,7 +486,7 @@ function ns.Fx(p, n)
             if not (fi and fi.noMarks) then allM = false end
             if not (fi and fi.noText) then allT = false end
         end
-        out.noMarks, out.noText = allM or nil, allT or nil
+        out.noMarks, out.noText = (allM or cfg.marks == false) or nil, allT or nil
     end
     -- (stack 0 = the alert's own settings, which every stack starts from)
     if n == 0 and p.maxStacks and not out.noIcon then
@@ -752,12 +752,12 @@ local function EvalProc(p, now, inCombat)
     elseif m.active and m.seenAt and now - m.seenAt < 0.4 then active, stacks = true, m.stacks end
     if not active then
         if m.active then
-            if inCombat then
-                -- /oma lost: why an alert went away in a fight
+            do
+                -- /oma lost: why an alert went away (in a fight or between pulls)
                 local function v(x) if x == nil then return "?" end return x and "yes" or "no" end
                 local log = ns.lostLog
-                log[#log + 1] = ("%s %s: gone after %.1f s (%s stacks). buff %s, Cooldown Manager %s, spell effect %s, glow %s"):format(
-                    date("%H:%M:%S"), p.key, now - (m.since or now), tostring(m.stacks or "-"), v(aOn), v(mOn), v(sOn), v(gOn))
+                log[#log + 1] = ("%s %s%s: gone after %.1f s (%s stacks). buff %s, Cooldown Manager %s, spell effect %s, glow %s"):format(
+                    date("%H:%M:%S"), p.key, inCombat and "" or " (out of combat)", now - (m.since or now), tostring(m.stacks or "-"), v(aOn), v(mOn), v(sOn), v(gOn))
                 if #log > 30 then table.remove(log, 1) end
             end
             m.active, m.since, m.stacks, m.durObj, m.durAt, m.estSince, m.maybeAt, m.realUntil, m.graceUntil, m.realUntil0 = false, nil, nil, nil, nil, nil, nil, nil, nil, nil
