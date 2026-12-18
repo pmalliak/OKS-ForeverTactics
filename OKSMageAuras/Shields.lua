@@ -77,7 +77,7 @@ local function Build(d)
     local cfgArt = MEDIA .. d.art
     local f = CreateFrame("Frame", "OKSMageAuras_" .. d.key, UIParent)
     f:SetSize(d.w, d.h)
-    f:SetFrameStrata("MEDIUM")
+    f:SetFrameStrata(ns.Strata())
     f:SetClampedToScreen(true)
     f:Hide()
     f.proc = d

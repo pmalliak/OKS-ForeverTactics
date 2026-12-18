@@ -392,7 +392,7 @@ function St.BuildFrame(p)
     local w = max(110, p.maxStacks * (PIP + GAP) + 30)
     local f = CreateFrame("Frame", "OKSMageAuras_" .. p.key, UIParent)
     f:SetSize(w, 96)
-    f:SetFrameStrata("HIGH")
+    f:SetFrameStrata(ns.Strata())
     f:SetClampedToScreen(true)
     f:Hide()
     f.proc = p
@@ -596,6 +596,7 @@ end
 local container
 local game = {}      -- proc key -> { slots = { key = button }, contents = { frame } }
 St.game = game
+function St.Container() return container or nil end
 local pendingApply = false
 
 local function ContainerOK()
@@ -611,6 +612,7 @@ local function ContainerOK()
     pcall(c.SetUnit, c, "target")
     pcall(c.SetEnabled, c, true)
     container = c
+    if c.SetFrameStrata then pcall(c.SetFrameStrata, c, ns.Strata()) end
     return c
 end
 
@@ -1213,7 +1215,7 @@ St.cdState = cdState
 local function BuildCd(p)
     local f = CreateFrame("Frame", "OKSMageAuras_" .. p.key, UIParent)
     f:SetSize(80, 80)
-    f:SetFrameStrata("HIGH")
+    f:SetFrameStrata(ns.Strata())
     f:SetClampedToScreen(true)
     f:Hide()
     f.proc = p

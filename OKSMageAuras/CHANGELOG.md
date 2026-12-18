@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2
+
+- Alerts are now drawn on a low layer, so they no longer show on top of the map, bags or other windows. General has a new "Layer" dropdown (Lowest, Low, Same as windows, Above windows) if you want it different. While Move is on, alerts still come to the top so you can drag them.
+
 ## 0.5.1
 
 - Time bar sections are now real sections with gaps between them, like the shield arcs, instead of thin dark lines drawn over the bar. Works on lines, bars and arcs, in every design.

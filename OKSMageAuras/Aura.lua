@@ -201,7 +201,7 @@ local function Build(p)
 
     local f = CreateFrame("Frame", "OKSMageAuras_" .. p.key, UIParent)
     f:SetSize(size, size)
-    f:SetFrameStrata("HIGH")
+    f:SetFrameStrata(ns.Strata())
     f:SetClampedToScreen(true)
     f:Hide()
     f.proc = p

@@ -537,6 +537,27 @@ end
 -- Sounds only: the alert draws nothing (no art, texts or screen glow) and keeps every
 -- sound. Its frame moves under a hidden holder, so all the show/hide logic and the
 -- sounds run as usual; while you move alerts it is shown so it can be found.
+-- Layer: which game layer the alerts are drawn on. Low keeps them under the map,
+-- bags and every other window. While Move is on they come to the top to be dragged.
+ns.STRATA = { "BACKGROUND", "LOW", "MEDIUM", "HIGH" }
+function ns.Strata()
+    if ns.unlocked then return "HIGH" end
+    local v = ns.db and ns.db.strata
+    for _, s in ipairs(ns.STRATA) do if s == v then return s end end
+    return "LOW"
+end
+function ns.ApplyStrata()
+    local s = ns.Strata()
+    local function Set(f) if f and f.SetFrameStrata then pcall(f.SetFrameStrata, f, s) end end
+    for _, p in ipairs(ns.PROCS) do
+        if p.kind == "stacks" then Set(St.Get(p))
+        elseif p.kind == "spellcd" then Set(St.GetCd(p))
+        elseif p.kind ~= "shield" then Set(A.Get(p)) end
+    end
+    for _, d in ipairs(ns.Shields.DEFS) do Set(ns.Shields.Get(d)) end
+    if not (InCombatLockdown and InCombatLockdown()) then Set(St.Container and St.Container()) end
+end
+
 local parkHolder
 function ns.SoundOnly(p) return ns.Cfg(p.key).soundOnly and not ns.unlocked and true or false end
 function ns.Park(f, p)
@@ -564,6 +585,7 @@ function ns.ParkAll()
         elseif p.kind ~= "shield" then ns.Park(A.Get(p), p) end
     end
     for _, d in ipairs(ns.Shields.DEFS) do ns.Park(ns.Shields.Get(d), d) end
+    ns.ApplyStrata()
 end
 
 -- Which module draws an entry
@@ -916,6 +938,7 @@ function ns.ApplyAll()
     A.SetUnlocked(ns.unlocked)
     St.SetUnlocked(ns.unlocked)
     ns.Shields.ApplyAll()
+    ns.ApplyStrata()
 end
 
 ----------------------------------------------------------------------

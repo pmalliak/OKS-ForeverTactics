@@ -857,7 +857,10 @@ local function BuildGeneral(b)
     T("Minimap button", "minimap", nil, function(v) ns.SetMinimap(v) end)
     b.Add({ type = "slider", text = "Size of all alerts (%)", min = 40, max = 250, step = 10,
         getValue = function() return Pct(db.scale) end, setValue = function(v) db.scale = v / 100 ns.ApplyAll() end })
-    b.Add({ type = "blank" })
+    b.Add({ type = "dropdown", text = "Layer", tooltip = "How high the alerts are drawn. Low and Lowest keep them under the map, bags and every other window. While Move is on they come to the top so you can drag them.",
+        items = { { "BACKGROUND", "Lowest" }, { "LOW", "Low (under windows)" }, { "MEDIUM", "Same as windows" }, { "HIGH", "Above windows" } },
+        getValue = function() return db.strata or "LOW" end,
+        setValue = function(v) db.strata = v ns.ApplyStrata() end })
 
     b.Header("MOVING ALERTS", "The Move button at the top shows every alert so you can drag them. Each alert's own page has a Move for that one alone.")
     b.Add({ type = "labeledButton", text = "All places", buttonText = "Reset", onClick = function() SlashCmdList.OKSMAGEAURAS("reset") end })
