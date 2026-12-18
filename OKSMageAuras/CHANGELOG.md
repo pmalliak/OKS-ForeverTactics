@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.1
+
+- Card switches follow what really shows: a part that every stack has hidden reads as off, and turning it on clears those per-stack hides (before, Icon or Rings could say on with nothing to see).
+- Turning Icon or Rings on for an alert that was "Stacks only" no longer brings the texts back at the low stacks.
+- "Texts show from stack" reads what is really shown.
+- The reason a card is greyed out is in its title's tooltip.
+- Preset "Icon only" also turns the stack marks and the time bar off.
+- What shows: room for three rows; the sound is listed by its name.
+
 ## 0.6.0
 
 The options of every alert are rebuilt around the parts you see, so one thing is set in one place. Nothing was removed and your saved settings carry over.

@@ -752,7 +752,8 @@ local function EvalProc(p, now, inCombat)
     elseif m.active and m.seenAt and now - m.seenAt < 0.4 then active, stacks = true, m.stacks end
     if not active then
         if m.active then
-            do
+            -- (between pulls only when it went before its real end: a normal run-out is no news)
+            if inCombat or (m.realUntil0 and now < m.realUntil0 - 1) then
                 -- /oma lost: why an alert went away (in a fight or between pulls)
                 local function v(x) if x == nil then return "?" end return x and "yes" or "no" end
                 local log = ns.lostLog

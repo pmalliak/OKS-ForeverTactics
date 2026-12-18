@@ -478,7 +478,11 @@ local function Builder(parent, onChange)
         line:SetPoint("BOTTOMLEFT", 0, 3)
         line:SetPoint("BOTTOMRIGHT", 0, 3)
         local hint = on and (open and "Click to fold this card." or "Click to open this card.") or "Off. Turn it on with its switch to see its settings."
-        Tip(h, title, (o.tip and (o.tip .. " ") or "") .. hint)
+        Tip(h, title, function()
+            if o.disabled and o.disabled() then return o.disabledTooltip or "Not available on this alert." end
+            local t = o.tip or o.switchTip
+            return (t and (t .. " ") or "") .. hint
+        end)
         h:SetScript("OnClick", function()
             if not on then return end
             ns.db.fold = ns.db.fold or {}
@@ -511,7 +515,7 @@ local function Builder(parent, onChange)
         none:SetPoint("TOPLEFT", 84, -9)
         local chips = {}
         b.chips = chips
-        b.y = b.y - 56
+        b.y = b.y - 81   -- (room for three rows of parts)
         b.RefreshSummary = function()
             local x, y, i = 84, -3, 0
             for _, c in ipairs(b.cards) do
@@ -686,18 +690,41 @@ local function BuildAlert(b, p)
     end
 
     -- the parts of the look. "Stacks only" from older versions = no icon and no rings.
-    local function dots() return cfg().style == "dots" end
-    local function undots() local c = cfg() if c.style == "dots" then c.style = nil c.icon = false c.look = "none" end end
-    local function iconOn() return Flag(p, "icon") and not dots() end
-    local function ringsOn() return cfg().look ~= "none" and not dots() end
-    local function marksOn() return cfg().marks ~= false end
-    local function barOn() return cfg().timeStrip and true or false end
     local function own(i) local c = cfg() return (c.fx and type(c.fx[i]) == "table" and c.fx[i]) or {} end
-    -- (a stack saved as "Stacks only" = that stack without icon and rings)
+    local function dots() return cfg().style == "dots" end
+    -- (a stack saved as "Stacks only" = that stack without icon and rings; that style
+    -- also kept the texts quiet unless Texts was ticked, so that is written down too)
     local function undotsFx(i)
         if own(i).style == "dots" then
             ns.SetFx(key, i, "style", nil) ns.SetFx(key, i, "noIcon", true) ns.SetFx(key, i, "look", "none")
+            if own(i).noText == nil then ns.SetFx(key, i, "noText", true) end
         end
+    end
+    local function undots()
+        local c = cfg()
+        if c.style == "dots" then
+            for i = 1, max or 0 do if own(i).noText == nil and not own(i).style then ns.SetFx(key, i, "noText", true) end end
+            c.style = nil c.icon = false c.look = "none"
+        end
+    end
+    -- every stack has this part off: the part is off, whatever the alert's own setting says
+    local function allOff(test)
+        if not max then return false end
+        for i = 1, max do if not test(own(i)) then return false end end
+        return true
+    end
+    local function fxNoIcon(fx) return fx.noIcon or fx.style == "dots" end
+    local function fxNoRings(fx) return fx.look == "none" or fx.style == "dots" end
+    local function fxNoMarks(fx) return fx.noMarks end
+    local function iconOn() return Flag(p, "icon") and not dots() and not allOff(fxNoIcon) end
+    local function ringsOn() return cfg().look ~= "none" and not dots() and not allOff(fxNoRings) end
+    local function marksOn() return cfg().marks ~= false and not allOff(fxNoMarks) end
+    local function barOn() return cfg().timeStrip and true or false end
+    -- a part switched on while every stack had it off: those per-stack hides go, or the
+    -- switch would say on with nothing to see
+    local function freeStacks(test, field)
+        if not allOff(test) then return end
+        for i = 1, max do undotsFx(i) ns.SetFx(key, i, field, nil) end
     end
 
     -- "from stack N": a part shows from that stack on. Reads and writes the per-stack
@@ -706,14 +733,14 @@ local function BuildAlert(b, p)
         local function now()
             local first
             for i = 1, max do if isOn(i) then first = i break end end
-            if not first then return never and (max + 1) or "custom" end
+            if not first then return max + 1 end
             for i = first, max do if not isOn(i) then return "custom" end end
             return first
         end
         Drop(text, function()
             local items = { { 1, "Every stack" } }
             for i = 2, max do items[#items + 1] = { i, i == max and ("Only at %d (full)"):format(i) or ("From stack %d"):format(i) } end
-            if never then items[#items + 1] = { max + 1, "Never" } end
+            if never or now() == max + 1 then items[#items + 1] = { max + 1, "Never" } end
             if now() == "custom" then items[#items + 1] = { "custom", "Mixed (see Each stack)" } end
             return items
         end, now, function(v)
@@ -767,8 +794,10 @@ local function BuildAlert(b, p)
             elseif v == "minimal" then
                 c.icon, c.look, c.labels, c.marks = false, "none", false, nil
                 if hasTime and not timeless and not c.timeStrip then c.timeStrip = c.stripLast or true end
-            elseif v == "icon" then c.icon, c.look, c.labels, c.timers = true, "none", false, true
-            elseif v == "full" then c.icon, c.look, c.labels, c.timers = true, nil, true, true end
+            elseif v == "icon" then
+                c.icon, c.look, c.labels, c.timers, c.marks = true, "none", false, true, false
+                if c.timeStrip then c.stripLast = c.timeStrip c.timeStrip = nil end
+            elseif v == "full" then c.icon, c.look, c.labels, c.timers, c.marks = true, nil, true, true, nil end
             apply() ns.OptionsRefresh() rebuild()
         end, "A quick start: sets the cards below for you, then change what you like. Minimal: no icon and no rings, only the stack marks and a time bar. Picking one also clears this alert's per-stack show and hide choices.", true,
             (not hasRings) and function() return true end or nil, "Shields and reminders have one look.")
@@ -802,7 +831,7 @@ local function BuildAlert(b, p)
 
     ------------------------------------------------------------------
     if p.kind ~= "shield" then
-        b.Card("icon", "ICON", { get = iconOn, set = function(v) undots() cfg().icon = v and true or false apply() end,
+        b.Card("icon", "ICON", { get = iconOn, set = function(v) undots() if v then freeStacks(fxNoIcon, "noIcon") end cfg().icon = v and true or false apply() end,
             switchTip = "The spell icon. Off: only the effects, marks and texts.",
             chip = function() if iconOn() and not quiet() then return "Icon" end end })
         if max then
@@ -825,7 +854,7 @@ local function BuildAlert(b, p)
         b.Card("rings", "RINGS AND ANIMATION", { get = ringsOn, set = function(v)
                 undots()
                 local c = cfg()
-                if v then if c.look == "none" then c.look = c.lookLast end
+                if v then freeStacks(fxNoRings, "look") if c.look == "none" then c.look = c.lookLast end
                 else c.lookLast = (c.look ~= "none") and c.look or nil c.look = "none" end
                 apply()
             end,
@@ -866,7 +895,7 @@ local function BuildAlert(b, p)
 
     ------------------------------------------------------------------
     if hasMarks then
-        b.Card("marks", "STACK MARKS", { get = marksOn, set = function(v) if v then cfg().marks = nil else cfg().marks = false end apply() end,
+        b.Card("marks", "STACK MARKS", { get = marksOn, set = function(v) if v then freeStacks(fxNoMarks, "noMarks") cfg().marks = nil else cfg().marks = false end apply() end,
             switchTip = "One mark per stack." .. RELOAD,
             chip = function() if marksOn() and not quiet() then return ("Marks (%s)"):format(NameIn(MARKS, cfg().pipShape or "dot")) end end })
         Drop("Marks", MARKS, function() return cfg().pipShape or "dot" end,
@@ -955,7 +984,7 @@ local function BuildAlert(b, p)
         Tick("bigCountdown", "Big red countdown", "The last seconds as a big red number on the icon, in place of the normal time." .. RELOAD)
     end
     if max then
-        FromStack("Texts show", function(i) return own(i).noText ~= true end, function(i, v) ns.SetFx(key, i, "noText", (not v) or nil) end,
+        FromStack("Texts show", function(i) return not ns.Fx(p, i).quiet end, function(i, v) ns.SetFx(key, i, "noText", not v) end,
             "From which stack the label and the numbers show.")
     end
 
@@ -1030,7 +1059,11 @@ local function BuildAlert(b, p)
     b.Card("sounds", "SOUNDS", { chip = function()
         if quiet() then return "Sounds only" end
         local s = cfg().sound
-        if p.kind ~= "stacks" and p.kind ~= "shield" and s and s ~= "none" then return ("Sound (%s)"):format(s) end
+        if p.kind ~= "stacks" and p.kind ~= "shield" and s and s ~= "none" then
+            local name = s
+            for _, it in ipairs(ns.SOUNDS) do if it.key == s then name = it.name end end
+            return ("Sound (%s)"):format(name)
+        end
     end })
     if p.kind ~= "stacks" and p.kind ~= "shield" then
         Sound(p.kind == "spellcd" and "Sound when ready" or "Sound", function() return cfg().sound end, function(v) cfg().sound = v end)
