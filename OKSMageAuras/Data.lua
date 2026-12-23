@@ -214,7 +214,8 @@ ns.PROCS = {
 }
 
 ns.PROC_BY = {}
-for _, p in ipairs(ns.PROCS) do
+-- (also used for the alerts you add yourself: Core.lua, "Your own alerts")
+function ns.IndexProc(p)
     ns.PROC_BY[p.key] = p
     -- quick look-up sets
     p.buffSet = {}
@@ -231,5 +232,6 @@ for _, p in ipairs(ns.PROCS) do
         for _, id in ipairs(p.glow) do p.glowSet[id] = true end
     end
 end
+for _, p in ipairs(ns.PROCS) do p.class = "MAGE" ns.IndexProc(p) end
 
 ns.FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"

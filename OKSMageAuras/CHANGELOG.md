@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0
+
+The addon now works on every class, with alerts of your own.
+
+- General has a new section, "Your own alerts": pick a kind (a buff or proc on you, a spell cooldown, your debuff on the target, a reminder for a missing buff), give the spell, and Add. For a buff you can pick it from the buffs you have right now instead of typing its ID.
+- An alert of your own has every card the built-in ones have, plus its spell, how many stacks it has, how long it lasts and its art. Those four need a /reload after a change.
+- Every alert can be deleted. One of yours is gone for good; a built-in one comes back with "Restore" in General and a /reload.
+- The mage alerts and shields are only there on a mage. Other classes start empty and add their own.
+- The list of alerts on the left scrolls with the mouse wheel.
+- In a fight the game hides buffs from addons. A buff of your own alert is seen there only when its spell is in the game's Cooldown Manager under Tracked Buffs. Cooldowns and target debuffs have no such limit.
+- Rings switch off also clears a stack's own ring art. /oma lost lists procs that went early between pulls.
+
 ## 0.6.1
 
 - Card switches follow what really shows: a part that every stack has hidden reads as off, and turning it on clears those per-stack hides (before, Icon or Rings could say on with nothing to see).

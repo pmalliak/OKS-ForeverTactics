@@ -379,6 +379,32 @@ function Kit.Half(parent, spec, onChange)
             spec.tooltip = (old and (old .. " ") or "") .. "Click: pick a colour. Right click: back to the default."
         end
         f.control = sw
+    elseif spec.type == "input" then
+        -- a line of text (a spell name or ID): saved on Enter or when you click away
+        local box = CreateFrame("EditBox", nil, f)
+        box:SetSize(CONTROL_W, 20)
+        box:SetPoint("RIGHT", -8, 0)
+        box:SetAutoFocus(false)
+        if not box:SetFont(FontPath(), 12, "") then box:SetFont(STANDARD_TEXT_FONT, 12, "") end
+        box:SetTextColor(C.text[1], C.text[2], C.text[3])
+        if box.SetTextInsets then box:SetTextInsets(5, 5, 0, 0) end
+        box.bg = Fill(box, "BACKGROUND", C.field[1], C.field[2], C.field[3], 1)
+        box.bg:SetAllPoints()
+        Border(box, 1, 1, 1, 0.12)
+        local function set(v)
+            if off() then return end
+            v = tostring(v or "")
+            if v ~= tostring(spec.getValue() or "") then spec.setValue(v) changed() end
+        end
+        box:SetScript("OnEnterPressed", function(self) set(self:GetText()) self:ClearFocus() end)
+        box:SetScript("OnEscapePressed", function(self) self:SetText(tostring(spec.getValue() or "")) self:ClearFocus() end)
+        box:SetScript("OnEditFocusLost", function(self) set(self:GetText()) end)
+        refresh = function()
+            f.value = tostring(spec.getValue() or "")
+            if not (box.HasFocus and box:HasFocus()) then box:SetText(f.value) end
+        end
+        f.Set = set
+        f.box = box
     elseif spec.type == "labeledButton" then
         local btn = Kit.Button(f, spec.buttonText or "", spec.width or 110, function()
             if off() then return end
@@ -558,7 +584,10 @@ local NAMES = {
     remArmor = "Armor", remIntellect = "Intellect",
     shIceBarrier = "Ice Barrier", shManaShield = "Mana Shield", shFireWard = "Fire Ward", shFrostWard = "Frost Ward",
 }
-local function NameOf(p) return NAMES[p.key] or p.label or p.key end
+local function NameOf(p)
+    if p.custom then return U.SpellName(p.nameId) or ("Spell " .. tostring(p.nameId)) end
+    return NAMES[p.key] or p.label or p.key
+end
 
 -- The groups of the sidebar, in order
 local GROUPS = {
@@ -810,6 +839,25 @@ local function BuildAlert(b, p)
         if c.fx then for _, fx in pairs(c.fx) do if type(fx) == "table" then fx.color = nil end end end
         apply() ns.OptionsRefresh()
     end, "Puts every colour of this alert back: its own, each stack's, the time colours.")
+    if p.custom then
+        local c = p.custom
+        local RL = " Takes effect after a /reload."
+        b.Add({ type = "input", text = "Spell ID", tooltip = "The buff, debuff or spell this alert watches: its ID, or the name of a spell you know." .. RL,
+            getValue = function() return tostring(c.spell or "") end,
+            setValue = function(v) local id = ns.FindSpell(v) if id then c.spell = id end end })
+        Slider("Stacks", 0, 10, 1, function() return c.stacks or 0 end, function(v) c.stacks = (v and v > 1) and v or nil end,
+            "How many stacks it can have. 0 or 1 = it does not stack." .. RL, true,
+            (c.kind ~= "proc" and c.kind ~= "stacks") and function() return true end or nil, "Only a buff or a debuff has stacks.")
+        Slider("Lasts (sec)", 0, 600, 1, function() return c.lasts or 0 end, function(v) c.lasts = (v and v > 0) and v or nil end,
+            "How long it lasts. 0 = no fixed time (until it is used)." .. RL, true,
+            (c.kind ~= "proc" and c.kind ~= "stacks") and function() return true end or nil, "Only a buff or a debuff has a length.")
+        Drop("Art", RINGS_ON, function() return c.school or "arcane" end, function(v) if v ~= "default" then c.school = v end end,
+            "The alert's own art and colour family." .. RL, true)
+    end
+    Button(p.custom and "Delete this alert" or "Remove this alert", p.custom and "Delete" or "Remove", function()
+        if ns.RemoveAlert(key) and ns.OptionsReopen then ns.OptionsReopen("_general") end
+    end, p.custom and "Deletes this alert of yours for good, with its settings." or
+        "Takes this built-in alert off the list. General has a button that brings every removed one back.")
     if max then
         FromStack("Show alert", function(i) return not own(i).hide end, function(i, v) ns.SetFx(key, i, "hide", (not v) or nil) end,
             "From which stack the alert shows at all (for example Heating Up only at 3). Below that nothing is drawn; sounds and the screen glow still work.")
@@ -855,7 +903,11 @@ local function BuildAlert(b, p)
                 undots()
                 local c = cfg()
                 if v then freeStacks(fxNoRings, "look") if c.look == "none" then c.look = c.lookLast end
-                else c.lookLast = (c.look ~= "none") and c.look or nil c.look = "none" end
+                else
+                    c.lookLast = (c.look ~= "none") and c.look or nil c.look = "none"
+                    -- (a stack with ring art of its own would keep its rings)
+                    for i = 1, max or 0 do if own(i).look and own(i).look ~= "none" then ns.SetFx(key, i, "look", nil) end end
+                end
                 apply()
             end,
             switchTip = "The rings and glow around the icon. Off: only the icon and the marks." ..
@@ -1180,6 +1232,41 @@ local function BuildGeneral(b)
         getValue = function() return db.strata or "LOW" end,
         setValue = function(v) db.strata = v ns.ApplyStrata() end })
 
+    b.Header("YOUR OWN ALERTS", "Add an alert for any buff, cooldown or debuff, on any class. In a fight the game hides buffs from addons: a buff of your own is seen there only when the spell is in the game's Cooldown Manager, under Tracked Buffs. Cooldowns and target debuffs have no such limit.")
+    local new = ns.newAlert or { kind = "proc", spell = "", pick = 0 }
+    ns.newAlert = new
+    b.Add({ type = "dropdown", text = "Kind", items = ns.CUSTOM_KINDS, getValue = function() return new.kind end,
+        setValue = function(v) new.kind = v new.pick = 0 end })
+    b.Add({ type = "dropdown", text = "Pick from now", tooltip = "The buffs on you right now (for a target debuff: your debuffs on your target). Get the buff, then pick it here. Out of a fight only.",
+        items = function()
+            local items = { { 0, "Pick one you have now" } }
+            local list = new.kind == "stacks" and ns.AurasNow("target", "HARMFUL|PLAYER") or ns.AurasNow("player", "HELPFUL")
+            for _, it in ipairs(list) do items[#items + 1] = it end
+            if #list == 0 then items[#items + 1] = { -1, "(none right now)" } end
+            local found
+            for _, it in ipairs(items) do if it[1] == new.pick then found = true end end
+            if not found then items[#items + 1] = { new.pick, tostring(new.pick) } end
+            return items
+        end,
+        getValue = function() return new.pick or 0 end,
+        setValue = function(v) new.pick = v if type(v) == "number" and v > 0 then new.spell = tostring(v) end end,
+        disabled = function() return new.kind == "spellcd" end, disabledTooltip = "For a cooldown type the spell's name or ID." })
+    b.Add({ type = "input", text = "Spell name or ID", tooltip = "The spell's ID, or the name of a spell you know. For a buff you do not cast yourself use its ID, or pick it from the list on the left while you have it.",
+        getValue = function() return new.spell end, setValue = function(v) new.spell = v end })
+    b.Add({ type = "labeledButton", text = "New alert", buttonText = "Add", onClick = function()
+        local id = ns.FindSpell(new.spell)
+        if not id then U.Print("type a spell ID, or the name of a spell you know, first.") return end
+        local key = ns.AddAlert(new.kind, id)
+        new.spell, new.pick = "", 0
+        if key and ns.OptionsReopen then ns.OptionsReopen(key) end
+    end })
+    b.Add({ type = "labeledButton", text = "Removed built-in alerts", buttonText = "Restore", onClick = function()
+        if ns.RemovedCount() == 0 then U.Print("no built-in alert is removed.") return end
+        ns.db.removed = {}
+        U.Print("the removed alerts are back after a /reload.")
+    end, tooltip = "Brings back every built-in alert you removed. Needs a /reload." })
+    b.Add({ type = "blank" })
+
     b.Header("MOVING ALERTS", "The Move button at the top shows every alert so you can drag them. Each alert's own page has a Move for that one alone.")
     b.Add({ type = "labeledButton", text = "All places", buttonText = "Reset", onClick = function() SlashCmdList.OKSMAGEAURAS("reset") end })
     b.Add({ type = "blank" })
@@ -1324,6 +1411,7 @@ local function Build()
     local function EntryOf(k) for _, e in ipairs(entries) do if e.key == k then return e end end end
 
     local function Refresh()
+        if f.dead then return end   -- (an older window, replaced after an alert was added or deleted)
         foot:SetShown(not ns.db.sound)
         for _, b in ipairs(buttons) do b:Refresh() end
         local e = EntryOf(f.selected)
@@ -1404,8 +1492,16 @@ local function Build()
     end
     ns.OptionsRebuild = function() if frame then frame.Rebuild() end end
 
-    -- the list
-    local y = -52
+    -- the list: scrolls with the wheel when there are more alerts than fit
+    local listScroll = CreateFrame("ScrollFrame", nil, side)
+    listScroll:SetPoint("TOPLEFT", 0, -48)
+    listScroll:SetPoint("BOTTOMRIGHT", 0, 6)
+    local side0 = side
+    side = CreateFrame("Frame", nil, listScroll)
+    side:SetSize(SIDE, 10)
+    listScroll:SetScrollChild(side)
+    listScroll:EnableMouseWheel(true)
+    local y = -4
     for _, e in ipairs(entries) do
         if e.group then
             y = y - 8
@@ -1444,6 +1540,13 @@ local function Build()
         y = y - 22
     end
     f.listBottom = -y
+    side:SetHeight(-y + 8)
+    listScroll:SetScript("OnMouseWheel", function(self, d)
+        local max = math.max(0, (-y + 8) - (self:GetHeight() or 0))
+        self:SetVerticalScroll(U.Clamp((self:GetVerticalScroll() or 0) - d * 44, 0, max))
+    end)
+    f.listScroll = listScroll
+    side = side0
 
     f:SetScript("OnShow", Refresh)
     f:SetScript("OnHide", function() Kit.CloseMenu() end)
@@ -1464,5 +1567,14 @@ ns.ToggleOptions = function(key)
         return
     end
     frame:SetShown(not frame:IsShown())
+end
+-- an alert was added or deleted: the window is built again with the new list
+ns.OptionsReopen = function(key)
+    local was = frame
+    if was then was.dead = true was:Hide() end
+    frame = Build()
+    ns.optionsWindow = frame
+    frame:Show()
+    if key and ns.PROC_BY[key] then frame.Select(key) else frame.Select("_general") end
 end
 ns.OptionsKit = Kit   -- (tests)

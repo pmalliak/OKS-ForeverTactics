@@ -630,6 +630,136 @@ end
 ns.mem = mem
 ns.lostLog = {}
 
+----------------------------------------------------------------------
+-- Your own alerts, and which of the built-in ones are there
+--
+-- db.custom  = { { key, kind, spell, stacks, lasts }, ... }: alerts you added, on any
+--              class. kind: "proc" (a buff on you), "spellcd" (a spell's cooldown),
+--              "stacks" (your debuff on the target), "reminder" (a buff that is missing).
+-- db.removed = { [key] = true }: built-in alerts you deleted (back after Restore + /reload)
+-- The built-in alerts and shields belong to a class and are only there on that class.
+--
+-- In a fight a buff of your own alert is seen through the game's Cooldown Manager
+-- (Tracked Buffs), as the built-in ones without a trick of their own are.
+----------------------------------------------------------------------
+ns.CUSTOM_KINDS = { { "proc", "Buff or proc on me" }, { "spellcd", "Spell cooldown" }, { "stacks", "My debuff on the target" }, { "reminder", "Reminder: buff is missing" } }
+local function BaseCd(id)
+    local ms = GetSpellBaseCooldown and U.Num(U.Call(GetSpellBaseCooldown, id))
+    return (ms and ms > 1500) and ms / 1000 or 10
+end
+function ns.CustomDef(c, n)
+    local id = c.spell
+    local stacks = (c.stacks and c.stacks > 1) and math.min(c.stacks, 10) or nil
+    local lasts = (c.lasts and c.lasts > 0) and c.lasts or nil
+    local p = { key = c.key, custom = c, kind = c.kind, school = c.school or "arcane", nameId = id, iconIds = { id },
+        defaults = { x = -200 + ((n - 1) % 5) * 100, y = -120 - math.floor((n - 1) / 5) * 90 } }
+    if c.kind == "spellcd" then
+        p.small, p.spell, p.baseCd, p.needs = true, { id }, BaseCd(id), { id }
+        p.sound, p.tickSound, p.tickAt = "ready", "tick", 1
+    elseif c.kind == "stacks" then
+        p.unit, p.buffs, p.maxStacks, p.duration = "target", { id }, stacks or 5, lasts or 30
+        p.warn, p.sound, p.warnSound = 0, "maxstack", "expire"
+        p.label = U.SpellName(id) or "Stacks"
+        p.maxLabel = ("%d STACKS"):format(p.maxStacks)
+    elseif c.kind == "reminder" then
+        p.small, p.buffs, p.castable, p.sound = true, { id }, { { id } }, "none"
+        p.label = (U.SpellName(id) or "Buff") .. " missing"
+    else
+        p.kind = "proc"
+        p.buffs, p.duration, p.maxStacks, p.pips = { id }, lasts, stacks, stacks and true or nil
+        p.sound, p.label = "chime", U.SpellName(id) or "Proc"
+    end
+    return p
+end
+local function DropFromList(list, key)
+    for i = #list, 1, -1 do if list[i].key == key then table.remove(list, i) end end
+end
+local function Forget(key)
+    DropFromList(ns.PROCS, key)
+    DropFromList(ns.Shields.DEFS, key)
+    ns.Shields.BY[key] = nil
+    ns.PROC_BY[key] = nil
+end
+-- at login: only this class's built-in alerts, without the deleted ones, plus your own
+function ns.LoadAlerts()
+    local db = ns.db
+    db.custom, db.removed = db.custom or {}, db.removed or {}
+    local _, class = UnitClass("player")
+    local gone = {}
+    for _, p in ipairs(ns.PROCS) do if (p.class and p.class ~= class) or db.removed[p.key] then gone[#gone + 1] = p.key end end
+    for _, d in ipairs(ns.Shields.DEFS) do if (d.class or "MAGE") ~= class or db.removed[d.key] then gone[#gone + 1] = d.key end end
+    for _, key in ipairs(gone) do Forget(key) end
+    for i, c in ipairs(db.custom) do
+        if type(c) == "table" and c.key and c.spell and not ns.PROC_BY[c.key] then
+            local p = ns.CustomDef(c, i)
+            ns.PROCS[#ns.PROCS + 1] = p
+            ns.IndexProc(p)
+        end
+    end
+end
+function ns.AddAlert(kind, spell)
+    spell = tonumber(spell)
+    if not spell or spell <= 0 then return nil end
+    local db = ns.db
+    db.customSeq = (db.customSeq or 0) + 1
+    local c = { key = "custom" .. db.customSeq, kind = kind or "proc", spell = math.floor(spell) }
+    db.custom[#db.custom + 1] = c
+    local p = ns.CustomDef(c, #db.custom)
+    ns.PROCS[#ns.PROCS + 1] = p
+    ns.IndexProc(p)
+    ns.ApplyOne(p)
+    if ns.Tick then ns.Tick() end
+    return c.key
+end
+-- delete an alert: one of yours for good, a built-in one until you restore them
+function ns.RemoveAlert(key)
+    local p = ns.PROC_BY[key]
+    if not p then return false end
+    if p.kind == "shield" then
+        local f = ns.Shields.Get(p)
+        if f then f:Hide() end
+    else
+        pcall(ns.HideOne, p, true)
+        pcall(A.Edge, p, false)
+    end
+    mem[key] = nil
+    if p.custom then
+        for i = #ns.db.custom, 1, -1 do if ns.db.custom[i].key == key then table.remove(ns.db.custom, i) end end
+        ns.db.procs[key] = nil
+    else
+        ns.db.removed[key] = true
+    end
+    Forget(key)
+    return true
+end
+function ns.RemovedCount()
+    local n = 0
+    for _ in pairs(ns.db.removed or {}) do n = n + 1 end
+    return n
+end
+-- a spell by its ID, or by its name when you know the spell
+function ns.FindSpell(text)
+    text = tostring(text or ""):match("^%s*(.-)%s*$")
+    if text == "" then return nil end
+    local id = tonumber(text)
+    local info = C_Spell and C_Spell.GetSpellInfo and U.Call(C_Spell.GetSpellInfo, id or text)
+    if type(info) == "table" and U.Num(info.spellID) then return U.Num(info.spellID), U.Str(info.name) end
+    if id and id > 0 then return math.floor(id), U.SpellName(id) end
+    return nil
+end
+-- the buffs on you (or your debuffs on the target) right now: to pick one for a new alert
+function ns.AurasNow(unit, filter)
+    local out = {}
+    if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return out end
+    for i = 1, 40 do
+        local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, filter)
+        if not ok or type(a) ~= "table" or U.IsSecret(a) then break end
+        local id, name = U.Num(a.spellId), U.Str(a.name)
+        if id then out[#out + 1] = { id, ("%s (%d)"):format(name or "?", id) } end
+    end
+    return out
+end
+
 local function InLists(lists, id)
     if not lists then return false end
     for _, list in ipairs(lists) do
@@ -753,7 +883,9 @@ local function EvalProc(p, now, inCombat)
     if not active then
         if m.active then
             -- (between pulls only when it went before its real end: a normal run-out is no news)
-            if inCombat or (m.realUntil0 and now < m.realUntil0 - 1) then
+            local from0 = m.estSince or m.since
+            if inCombat or (m.realUntil0 and now < m.realUntil0 - 1)
+                or (not m.realUntil0 and from0 and now - from0 < (p.duration or 15) - 1) then
                 -- /oma lost: why an alert went away (in a fight or between pulls)
                 local function v(x) if x == nil then return "?" end return x and "yes" or "no" end
                 local log = ns.lostLog
@@ -916,7 +1048,7 @@ local function Eval(p, now, inCombat)
 end
 
 local function Tick()
-    if not ns.db or not ns.isMage then return end
+    if not ns.db or not ns.ready then return end
     local now = GetTime()
     Safe("shields", ns.Shields.Tick, now, U.InCombat())
     if ns.unlocked or (ns.testUntil and now < ns.testUntil) then
@@ -970,7 +1102,7 @@ local function SpellsChanged()
     U.ClearSpellCache()
     D.ResetSide()
     D.ResetManager()
-    if ns.db and ns.isMage then ns.ApplyAll() end
+    if ns.db and ns.ready then ns.ApplyAll() end
 end
 
 local handlers = {}
@@ -978,7 +1110,8 @@ function handlers.PLAYER_LOGIN()
     InitDB()
     local _, class = UnitClass("player")
     ns.isMage = class == "MAGE"
-    if not ns.isMage then return end
+    ns.LoadAlerts()
+    ns.ready = true
     ns.ApplyAll()
     if ns.Pack then ns.Pack.RegisterMedia() end
     if ns.BuildMinimap then ns.BuildMinimap() end
@@ -1150,7 +1283,6 @@ SLASH_OKSMAGEAURAS2 = "/oksmage"
 SlashCmdList.OKSMAGEAURAS = function(msg)
     if not ns.db then return end
     msg = (msg or ""):lower():match("^%s*(.-)%s*$")
-    if not ns.isMage then U.Print("this addon is for Mages.") return end
     if msg == "scorch" or msg == "gametext" then
         local log = ns.gameTextLog or {}
         if #log == 0 then U.Print("nothing set up yet (the target stacks are drawn by the game after a /reload, out of combat)") end
