@@ -1,4 +1,4 @@
--- OKS Mage Auras: the animated alerts.
+-- OKS Auras: the animated alerts.
 --
 -- Each alert is a layered emblem drawn from our own textures (Media/Textures, made by
 -- tools/make_textures.py), tinted per school and animated with the game's animation
@@ -199,7 +199,7 @@ local function Build(p)
     local size = small and 76 or 150
     local look = A.LOOKS[p.school] or A.LOOKS.arcane
 
-    local f = CreateFrame("Frame", "OKSMageAuras_" .. p.key, UIParent)
+    local f = CreateFrame("Frame", "OKSAuras_" .. p.key, UIParent)
     f:SetSize(size, size)
     f:SetFrameStrata(ns.Strata())
     f:SetClampedToScreen(true)

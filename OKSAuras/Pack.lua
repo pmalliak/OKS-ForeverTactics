@@ -1,4 +1,4 @@
--- OKS Mage Auras: our media for other addons, and a ready-made ForeverAuras pack.
+-- OKS Auras: our media for other addons, and a ready-made ForeverAuras pack.
 --
 -- 1. Every texture and sound is registered with LibSharedMedia (loaded by ForeverAuras),
 --    so they show up in ForeverAuras' texture and sound pickers as "OKS ...".
@@ -184,7 +184,7 @@ local function CooldownGroup(p, parentId, out)
 end
 
 function Pack.Build()
-    local top = "OKS Mage Auras"
+    local top = "OKS Auras"
     local list = {}
     local kids = {}
     local root = Group(top, nil, kids, 0, 0)

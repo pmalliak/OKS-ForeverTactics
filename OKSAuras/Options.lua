@@ -1,4 +1,4 @@
--- OKS Mage Auras: the options window (/oma).
+-- OKS Auras: the options window (/oma).
 --
 -- Left: every alert and shield. Right: the picked alert's own page (colour, size,
 -- sound, what each stack does, running out, cooldown, missing, display), or the
@@ -808,7 +808,7 @@ local function BuildGeneral(parent)
     for _, g in ipairs(rows) do
         local cb = Check(page, g[1], function() return db[g[2]] end, function(v)
             db[g[2]] = v
-            if g[2] == "sound" and OKSMageAurasOptions and OKSMageAurasOptions.RefreshSoundsOff then OKSMageAurasOptions.RefreshSoundsOff() end
+            if g[2] == "sound" and OKSAurasOptions and OKSAurasOptions.RefreshSoundsOff then OKSAurasOptions.RefreshSoundsOff() end
             if g[2] == "minimap" then ns.SetMinimap(v) end
             if g[2] == "grid" and ns.unlocked then ns.ShowGuides(true) end
         end, g[3])
@@ -860,7 +860,7 @@ local function BuildGeneral(parent)
     move.Refresh = function() move:SetText(ns.unlocked and "Lock" or "Move") end
     move:SetScript("OnClick", function() ns.SetUnlocked(not ns.unlocked) move.Refresh() end)
     widgets[#widgets + 1] = move
-    local reset = Button(page, "Reset places", 110, function() SlashCmdList.OKSMAGEAURAS("reset") end)
+    local reset = Button(page, "Reset places", 110, function() SlashCmdList.OKSAURAS("reset") end)
     reset:SetPoint("LEFT", move, "RIGHT", 8, 0)
     local fa = Button(page, "ForeverAuras pack", 140, function() ns.Pack.Import() end)
     fa:SetPoint("LEFT", reset, "RIGHT", 8, 0)
@@ -880,9 +880,9 @@ end
 -- The window
 ----------------------------------------------------------------------
 local function Build()
-    local ok, f = pcall(CreateFrame, "Frame", "OKSMageAurasOptions", UIParent, "BasicFrameTemplateWithInset")
+    local ok, f = pcall(CreateFrame, "Frame", "OKSAurasOptions", UIParent, "BasicFrameTemplateWithInset")
     if not ok then
-        f = CreateFrame("Frame", "OKSMageAurasOptions", UIParent, "BackdropTemplate")
+        f = CreateFrame("Frame", "OKSAurasOptions", UIParent, "BackdropTemplate")
         if f.SetBackdrop then
             f:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
                 edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
@@ -900,11 +900,11 @@ local function Build()
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     f:SetClampedToScreen(true)
-    tinsert(UISpecialFrames, "OKSMageAurasOptions")
+    tinsert(UISpecialFrames, "OKSAurasOptions")
 
     local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOP", 0, -6)
-    title:SetText("|cff8a5cffOKS|r Mage Auras")
+    title:SetText("|cff8a5cffOKS|r Auras")
 
     local area = CreateFrame("Frame", nil, f)
     area:SetPoint("TOPLEFT", LIST_W + 14, -30)

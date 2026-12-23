@@ -1,5 +1,5 @@
 ----------------------------------------------------------------------
--- OKS Mage Auras: the options window.
+-- OKS Auras: the options window.
 --
 -- Our own window, drawn here from flat colours only, following the design logic of
 -- EllesmereUI's options (nothing of it is copied): a list of pages on the left, and
@@ -613,6 +613,7 @@ end
 ----------------------------------------------------------------------
 local RINGS = { { "default", "Default" }, { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" }, { "none", "None (icon only)" } }
 local RINGS_ON = { { "default", "Default" }, { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" } }
+local SCHOOLS = { { "arcane", "Arcane" }, { "fire", "Fire" }, { "frost", "Frost" }, { "gold", "Gold" } }
 local STYLES = { { "full", "Full (everything moves)" }, { "calm", "Calm (stands still)" } }
 local STYLES_STACKS = { { "full", "Full (everything moves)" }, { "calm", "Calm (stands still)" }, { "dots", "Stacks only" } }
 local STACK_SHOW = { { "full", "Full" }, { "calm", "Calm" }, { "dots", "Stacks only" }, { "hidden", "Hidden" } }
@@ -851,7 +852,7 @@ local function BuildAlert(b, p)
         Slider("Lasts (sec)", 0, 600, 1, function() return c.lasts or 0 end, function(v) c.lasts = (v and v > 0) and v or nil end,
             "How long it lasts. 0 = no fixed time (until it is used)." .. RL, true,
             (c.kind ~= "proc" and c.kind ~= "stacks") and function() return true end or nil, "Only a buff or a debuff has a length.")
-        Drop("Art", RINGS_ON, function() return c.school or "arcane" end, function(v) if v ~= "default" then c.school = v end end,
+        Drop("Art", SCHOOLS, function() return c.school or "arcane" end, function(v) c.school = v end,
             "The alert's own art and colour family." .. RL, true)
     end
     Button(p.custom and "Delete this alert" or "Remove this alert", p.custom and "Delete" or "Remove", function()
@@ -1268,7 +1269,7 @@ local function BuildGeneral(b)
     b.Add({ type = "blank" })
 
     b.Header("MOVING ALERTS", "The Move button at the top shows every alert so you can drag them. Each alert's own page has a Move for that one alone.")
-    b.Add({ type = "labeledButton", text = "All places", buttonText = "Reset", onClick = function() SlashCmdList.OKSMAGEAURAS("reset") end })
+    b.Add({ type = "labeledButton", text = "All places", buttonText = "Reset", onClick = function() SlashCmdList.OKSAURAS("reset") end })
     b.Add({ type = "blank" })
     T("Snap when moving", "snap", "Alerts snap to the screen centre, the other alerts' lines and the grid (green lines show while you drag). Hold Shift to place freely.")
     T("Grid when moving", "grid", "A faint grid with the centre lines while Move is on.", function() if ns.unlocked then ns.ShowGuides(true) end end)
@@ -1306,7 +1307,7 @@ local function Entries()
 end
 
 local function Build()
-    local f = CreateFrame("Frame", "OKSMageAurasWindow", UIParent)
+    local f = CreateFrame("Frame", "OKSAurasWindow", UIParent)
     f:SetSize(W, H)
     f:SetFrameStrata("DIALOG")
     f:SetPoint("CENTER")
@@ -1319,7 +1320,7 @@ local function Build()
     -- (fits on small screens)
     local sh = UIParent.GetHeight and UIParent:GetHeight()
     if type(sh) == "number" and sh > 0 and sh < H + 40 then f:SetScale((sh - 40) / H) end
-    tinsert(UISpecialFrames, "OKSMageAurasWindow")
+    tinsert(UISpecialFrames, "OKSAurasWindow")
     local bg = Fill(f, "BACKGROUND", C.bg[1], C.bg[2], C.bg[3], 0.97)
     bg:SetAllPoints()
     Border(f, 0, 0, 0, 1)
@@ -1332,7 +1333,7 @@ local function Build()
     local sbg = Fill(side, "BACKGROUND", C.side[1], C.side[2], C.side[3], 1)
     sbg:SetAllPoints()
     local ar, ag, ab = Accent()
-    local brand = Label(side, 15, "OKS Mage Auras")
+    local brand = Label(side, 15, "OKS Auras")
     brand:SetPoint("TOPLEFT", 14, -14)
     local ver = Label(side, 10, "", C.dim)
     ver:SetPoint("TOPLEFT", brand, "BOTTOMLEFT", 0, -3)

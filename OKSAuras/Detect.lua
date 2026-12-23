@@ -1,4 +1,4 @@
--- OKS Mage Auras: how each proc is seen.
+-- OKS Auras: how each proc is seen.
 --
 -- Forever hides the player's buffs from addons in combat and closes the combat log, so
 -- a proc is read from several sources, each returning true (up), false (not up) or nil

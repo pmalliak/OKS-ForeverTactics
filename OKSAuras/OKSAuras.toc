@@ -1,0 +1,21 @@
+## Interface: 16001
+## Title: |cff8a5cffOKS|r Auras
+## Notes: Animated alerts for WoW Forever, on any class: procs, stacks on your target, cooldowns, absorb shields and missing-buff reminders. Add your own for any spell, change every part of how they look and sound, delete what you do not use. Comes with a full Mage set. Made for One Knight Stands. /oma
+## Author: OKS (One Knight Stands)
+## Version: 0.8.0
+## IconTexture: Interface\Icons\Spell_Arcane_Arcane04
+## SavedVariables: OKSAurasDB
+## OptionalDeps: ForeverAuras, OKSMageAuras
+
+Util.lua
+Data.lua
+Detect.lua
+Aura.lua
+Templates.xml
+Stacks.lua
+Shields.lua
+Core.lua
+Options.lua
+OptionsUI.lua
+Minimap.lua
+Pack.lua

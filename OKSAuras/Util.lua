@@ -1,4 +1,4 @@
--- OKS Mage Auras: small helpers. Every read of game data goes through here, so that a
+-- OKS Auras: small helpers. Every read of game data goes through here, so that a
 -- secret value (Forever hides many values from addons in combat) or a missing API
 -- can never break the addon: they simply read as nil ("can't tell").
 local ADDON, ns = ...
@@ -136,7 +136,7 @@ end
 ----------------------------------------------------------------------
 -- Output
 ----------------------------------------------------------------------
-local PREFIX = "|cff8a5cffOKS Mage Auras|r: "
+local PREFIX = "|cff8a5cffOKS Auras|r: "
 function U.Print(fmt, ...)
     local msg = select("#", ...) > 0 and fmt:format(...) or fmt
     DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg)

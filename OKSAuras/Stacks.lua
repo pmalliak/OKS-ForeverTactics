@@ -1,4 +1,4 @@
--- OKS Mage Auras: stack trackers (Scorch, Winter's Chill, Arcane Blast) and Fire Blast.
+-- OKS Auras: stack trackers (Scorch, Winter's Chill, Arcane Blast) and Fire Blast.
 --
 -- A stack display is a small emblem with the spell icon, a row of dots (one per stack),
 -- the time left, a big glow and sound at full stacks, and a red countdown and sound
@@ -391,7 +391,7 @@ end
 
 function St.BuildFrame(p)
     local w = max(110, p.maxStacks * (PIP + GAP) + 30)
-    local f = CreateFrame("Frame", "OKSMageAuras_" .. p.key, UIParent)
+    local f = CreateFrame("Frame", "OKSAuras_" .. p.key, UIParent)
     f:SetSize(w, 96)
     f:SetFrameStrata(ns.Strata())
     f:SetClampedToScreen(true)
@@ -685,7 +685,7 @@ local function AddSlot(p, g, name, minApps, maxApps, build)
     local ids = {}
     for _, id in ipairs(p.buffs) do ids[id] = true end
     local ok, btn = pcall(container.AddAuraSlot, container, key, "HARMFUL|PLAYER", {
-        templateNames = { "OKSMageAurasSlotTemplate" },
+        templateNames = { "OKSAurasSlotTemplate" },
         candidateFilters = { includeSpellIDs = ids },
     })
     if not ok or type(btn) ~= "table" or not btn.bar then
@@ -816,6 +816,14 @@ end
 
 local function TalentOK(p)
     return ns.Specced(p)
+end
+
+-- an alert was deleted: the game stops drawing its target stacks (out of a fight; in
+-- one it can't be changed, and a /reload clears it)
+function St.GameOff(p)
+    local g = game[p.key]
+    if not g or not container or U.InCombat() then return end
+    for name in pairs(g.slots or {}) do pcall(container.SetAuraSlotEnabled, container, "OKSMA_" .. p.key .. "_" .. name, false) end
 end
 
 function St.ApplyGame(p)
@@ -1215,7 +1223,7 @@ local cds, cdState = {}, {}
 St.cdState = cdState
 
 local function BuildCd(p)
-    local f = CreateFrame("Frame", "OKSMageAuras_" .. p.key, UIParent)
+    local f = CreateFrame("Frame", "OKSAuras_" .. p.key, UIParent)
     f:SetSize(80, 80)
     f:SetFrameStrata(ns.Strata())
     f:SetClampedToScreen(true)

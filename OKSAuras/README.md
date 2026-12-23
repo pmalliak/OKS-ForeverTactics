@@ -1,4 +1,4 @@
-# OKS Mage Auras
+# OKS Auras
 
 Animated mage alerts for WoW: Forever, with our own art and sounds. Made for One Knight Stands.
 

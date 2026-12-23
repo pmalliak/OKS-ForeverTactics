@@ -1,4 +1,4 @@
--- OKS Mage Auras: settings, the engine that decides what shows, events and /oma.
+-- OKS Auras: settings, the engine that decides what shows, events and /oma.
 local ADDON, ns = ...
 local U, D, A, St = ns.U, ns.Detect, ns.Aura, ns.Stacks
 
@@ -603,8 +603,14 @@ function ns.HideOne(p, instant)
 end
 
 local function InitDB()
-    OKSMageAurasDB = OKSMageAurasDB or {}
-    local db = OKSMageAurasDB
+    -- the addon was called OKS Mage Auras: its settings are taken over once. The old
+    -- folder stays as an empty addon that only carries them (its toc lists no files).
+    if type(OKSAurasDB) ~= "table" and type(OKSMageAurasDB) == "table" then
+        OKSAurasDB = OKSMageAurasDB
+        OKSAurasDB.adoptedFrom = "OKSMageAuras"
+    end
+    OKSAurasDB = OKSAurasDB or {}
+    local db = OKSAurasDB
     for k, v in pairs(DEFAULTS) do if db[k] == nil then db[k] = v end end
     db.procs = db.procs or {}
     ns.db = db
@@ -651,8 +657,10 @@ function ns.CustomDef(c, n)
     local id = c.spell
     local stacks = (c.stacks and c.stacks > 1) and math.min(c.stacks, 10) or nil
     local lasts = (c.lasts and c.lasts > 0) and c.lasts or nil
+    -- (its starting place comes from its own number, so it does not move when another is deleted)
+    n = tonumber((c.key or ""):match("(%d+)$")) or n
     local p = { key = c.key, custom = c, kind = c.kind, school = c.school or "arcane", nameId = id, iconIds = { id },
-        defaults = { x = -200 + ((n - 1) % 5) * 100, y = -120 - math.floor((n - 1) / 5) * 90 } }
+        defaults = { x = -200 + ((n - 1) % 5) * 100, y = -120 - (math.floor((n - 1) / 5) % 3) * 90 } }
     if c.kind == "spellcd" then
         p.small, p.spell, p.baseCd, p.needs = true, { id }, BaseCd(id), { id }
         p.sound, p.tickSound, p.tickAt = "ready", "tick", 1
@@ -721,6 +729,7 @@ function ns.RemoveAlert(key)
     else
         pcall(ns.HideOne, p, true)
         pcall(A.Edge, p, false)
+        if p.kind == "stacks" then pcall(St.GameOff, p) end
     end
     mem[key] = nil
     if p.custom then
@@ -1278,9 +1287,11 @@ local function Status()
     end
 end
 
-SLASH_OKSMAGEAURAS1 = "/oma"
-SLASH_OKSMAGEAURAS2 = "/oksmage"
-SlashCmdList.OKSMAGEAURAS = function(msg)
+SLASH_OKSAURAS1 = "/oma"
+SLASH_OKSAURAS2 = "/oksmage"
+SLASH_OKSAURAS3 = "/oksauras"
+SLASH_OKSAURAS4 = "/oka"
+SlashCmdList.OKSAURAS = function(msg)
     if not ns.db then return end
     msg = (msg or ""):lower():match("^%s*(.-)%s*$")
     if msg == "scorch" or msg == "gametext" then
@@ -1299,6 +1310,8 @@ SlashCmdList.OKSMAGEAURAS = function(msg)
             local info = C_Spell and C_Spell.GetSpellCooldown and U.Tbl(U.Call(C_Spell.GetSpellCooldown, id))
             local function v(x) if U.IsSecret(x) then return "secret" end return tostring(x) end
             if info then U.Print("Combustion now: isEnabled %s, isActive %s, duration %s", v(info.isEnabled), v(info.isActive), v(info.duration)) end
+            local cb = ns.PROC_BY.cdCombustion
+            if not (cb and cb.act) then U.Print("no Combustion alert here.") return end
             local on = ns.Detect.Aura(ns.PROC_BY.cdCombustion.act)
             U.Print("aura: %s, Cooldown Manager: %s", v(on), v((ns.Detect.Manager(ns.PROC_BY.cdCombustion.act, GetTime()))))
         end

@@ -1,4 +1,4 @@
--- OKS Mage Auras: the Mage effects it knows, as data.
+-- OKS Auras: the Mage effects it knows, as data.
 --
 -- Spell IDs: Classic ranks plus the Forever/Season-style IDs seen on Wowhead Forever
 -- (Nov 2026). Forever-only IDs are UNVERIFIED in game: /oma status shows what the

@@ -1,4 +1,4 @@
--- OKS Mage Auras: a small round button on the minimap rim (the same look as the other
+-- OKS Auras: a small round button on the minimap rim (the same look as the other
 -- OKS addons). Left click: options. Right click: test. Drag it round the rim.
 local ADDON, ns = ...
 
@@ -35,7 +35,7 @@ end
 
 function ns.BuildMinimap()
     if button or not Minimap then return end
-    button = CreateFrame("Button", "OKSMageAurasMinimapButton", Minimap)
+    button = CreateFrame("Button", "OKSAurasMinimapButton", Minimap)
     button:SetSize(31, 31)
     button:SetFrameStrata("MEDIUM")
     button:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 8)
@@ -85,7 +85,7 @@ function ns.BuildMinimap()
     end)
     button:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText("OKS Mage Auras", 1, 1, 1)
+        GameTooltip:SetText("OKS Auras", 1, 1, 1)
         GameTooltip:AddLine("Left click: options")
         GameTooltip:AddLine("Right click: show every aura for 8 sec")
         GameTooltip:AddLine("Drag: move it around the minimap", 0.6, 0.6, 0.6)

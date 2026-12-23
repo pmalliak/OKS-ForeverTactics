@@ -1,4 +1,4 @@
--- OKS Mage Auras: shield arcs. One glowing arc per shield (Ice Barrier, Mana Shield,
+-- OKS Auras: shield arcs. One glowing arc per shield (Ice Barrier, Mana Shield,
 -- Fire Ward, Frost Ward) that drains as the shield absorbs damage, with the amount
 -- left and the time left.
 --
@@ -92,7 +92,7 @@ local PAD_TOP, PAD_BOTTOM = 22, 26
 
 local function Build(d)
     local cfgArt = MEDIA .. d.art
-    local f = CreateFrame("Frame", "OKSMageAuras_" .. d.key, UIParent)
+    local f = CreateFrame("Frame", "OKSAuras_" .. d.key, UIParent)
     f:SetSize(d.w, d.h)
     f:SetFrameStrata(ns.Strata())
     f:SetClampedToScreen(true)
