@@ -605,7 +605,8 @@ end
 local function InitDB()
     -- the addon was called OKS Mage Auras: its settings are taken over once. The old
     -- folder stays as an empty addon that only carries them (its toc lists no files).
-    if type(OKSAurasDB) ~= "table" and type(OKSMageAurasDB) == "table" then
+    -- (also when OKS Auras already ran once without them: the old settings win, once)
+    if type(OKSMageAurasDB) == "table" and not (type(OKSAurasDB) == "table" and OKSAurasDB.adoptedFrom) then
         OKSAurasDB = OKSMageAurasDB
         OKSAurasDB.adoptedFrom = "OKSMageAuras"
     end

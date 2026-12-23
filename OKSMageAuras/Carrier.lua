@@ -1,0 +1,2 @@
+-- OKS Mage Auras is now OKS Auras. This file is empty on purpose: the addon only loads
+-- so its saved settings (OKSMageAurasDB) are there for OKS Auras to take over.

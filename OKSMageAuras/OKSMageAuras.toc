@@ -1,6 +1,8 @@
 ## Interface: 16001
 ## Title: |cff8a5cffOKS|r Mage Auras (old: now OKS Auras)
-## Notes: Renamed to OKS Auras. This empty addon only hands your old settings over to OKS Auras the first time you log in. After that you can delete the OKSMageAuras folder.
+## Notes: Renamed to OKS Auras. This empty addon only hands your old settings over to OKS Auras. Keep the folder: older ForeverAuras packs still use its pictures.
 ## Author: OKS (One Knight Stands)
-## Version: 0.8.0
+## Version: 0.8.1
 ## SavedVariables: OKSMageAurasDB
+
+Carrier.lua

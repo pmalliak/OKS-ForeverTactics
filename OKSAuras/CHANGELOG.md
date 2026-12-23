@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- The handover of your OKS Mage Auras settings also works when OKS Auras was started once without them.
+
 ## 0.8.0
 
 - The addon is now called OKS Auras (folder OKSAuras). Your settings from OKS Mage Auras are taken over the first time you log in: for that, the old OKSMageAuras folder stays for now as an empty addon that only carries them. /oma still opens the options; /oksauras and /oka work too.
